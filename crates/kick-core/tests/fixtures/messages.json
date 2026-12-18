@@ -1,0 +1,694 @@
+{
+  "status": {
+    "error": false,
+    "code": 200,
+    "message": "SUCCESS"
+  },
+  "data": {
+    "messages": [
+      {
+        "id": "b2f36f2d-398d-4045-8062-750bdd113964",
+        "chat_id": 669746,
+        "user_id": 143646963,
+        "content": "[emote:37226:KEKW][emote:37226:KEKW][emote:37226:KEKW]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558091346\"}",
+        "created_at": "2026-12-18T01:41:32Z",
+        "sender": {
+          "id": 143646963,
+          "slug": "alexander-official33",
+          "username": "Alexander_official33",
+          "identity": {
+            "color": "#E5FFAB",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      },
+      {
+        "id": "9041433c-4484-4cad-b9cc-e58e2e9b9f9d",
+        "chat_id": 669746,
+        "user_id": 143017300,
+        "content": "[emote:5756678:WeirdChamp]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558092019\"}",
+        "created_at": "2026-12-18T01:41:32Z",
+        "sender": {
+          "id": 143017300,
+          "slug": "deymera-d",
+          "username": "DeymerA_D",
+          "identity": {
+            "color": "#FFFFFF",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/12_68faed31-5665-40e5-8f8d-0d3a42d8bf5f.png",
+                "metadata": {
+                  "level": 12
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "01a286cf-c29c-7327-894d-96e0afa68890",
+        "chat_id": 669746,
+        "user_id": 110606066,
+        "content": "BRODEEEEEEER",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"2e3383f7-bab7-4661-9aaa-7cf20865c5c1\"}",
+        "created_at": "2026-12-18T01:41:32Z",
+        "sender": {
+          "id": 110606066,
+          "slug": "madjuayz",
+          "username": "MADJUAYZ",
+          "identity": {
+            "color": "#E9113C",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      },
+      {
+        "id": "ed3202ac-52e7-4237-b8fc-9a982dcdecc1",
+        "chat_id": 669746,
+        "user_id": 142376983,
+        "content": "buenas",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558091992\"}",
+        "created_at": "2026-12-18T01:41:32Z",
+        "sender": {
+          "id": 142376983,
+          "slug": "maismi20",
+          "username": "maismi20",
+          "identity": {
+            "color": "#E5FFAB",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      },
+      {
+        "id": "01a286cf-c1c6-7e79-8a00-5e9f039a84b2",
+        "chat_id": 669746,
+        "user_id": 4735555,
+        "content": "hpts estupidos",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"aa5fd6f5-280d-4216-b955-ee28791a41b3\"}",
+        "created_at": "2026-12-18T01:41:32Z",
+        "sender": {
+          "id": 4735555,
+          "slug": "prodigius",
+          "username": "Prodigius",
+          "identity": {
+            "color": "#00CCB3",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      },
+      {
+        "id": "9c21ae85-6147-492c-af2c-580560661c1e",
+        "chat_id": 669746,
+        "user_id": 640334,
+        "content": "[emote:4148128:mericCat]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558091706\"}",
+        "created_at": "2026-12-18T01:41:31Z",
+        "sender": {
+          "id": 640334,
+          "slug": "cz-eider",
+          "username": "CZ_eider",
+          "identity": {
+            "color": "#FF2C56",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      },
+      {
+        "id": "01a286cf-bfa9-737f-ab60-60c4d91a9961",
+        "chat_id": 669746,
+        "user_id": 23399884,
+        "content": "the most delicious drink ever",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"10c5dbf2-5e23-4d46-b778-9b337319dba0\"}",
+        "created_at": "2026-12-18T01:41:31Z",
+        "sender": {
+          "id": 23399884,
+          "slug": "enzosb2",
+          "username": "enzosb2",
+          "identity": {
+            "color": "#93EBE0",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      },
+      {
+        "id": "01a286cf-bdfc-735e-a327-8dd7f5889fe0",
+        "chat_id": 669746,
+        "user_id": 30616899,
+        "content": "[emote:37226:KEKW]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"efc67022-f2ab-490c-a941-6a506f14676f\"}",
+        "created_at": "2026-12-18T01:41:31Z",
+        "sender": {
+          "id": 30616899,
+          "slug": "diei1",
+          "username": "DIEI1",
+          "identity": {
+            "color": "#FBCFD8",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      },
+      {
+        "id": "01a286cf-bd69-7437-8c48-5ff0c7aee313",
+        "chat_id": 669746,
+        "user_id": 30616899,
+        "content": "[emote:37226:KEKW]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"8c8fb8d7-4525-42c3-9cc1-6e13307ce751\"}",
+        "created_at": "2026-12-18T01:41:31Z",
+        "sender": {
+          "id": 30616899,
+          "slug": "diei1",
+          "username": "DIEI1",
+          "identity": {
+            "color": "#FBCFD8",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      },
+      {
+        "id": "95ac484b-9fb9-41f5-8f53-97dafe5b71b6",
+        "chat_id": 669746,
+        "user_id": 20092376,
+        "content": "[emote:37225:KEKLEO]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558090825\"}",
+        "created_at": "2026-12-18T01:41:31Z",
+        "sender": {
+          "id": 20092376,
+          "slug": "joseph781",
+          "username": "Joseph781",
+          "identity": {
+            "color": "#FF2C56",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/23_9d2886b2-cddf-410f-9af5-424c72d7d4a9.png",
+                "metadata": {
+                  "level": 23
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ea43f2e6-9839-421f-8c22-53aa262ac5e0",
+        "chat_id": 669746,
+        "user_id": 138769139,
+        "content": "un antioqueño era hay para que se pongan pilas las minas",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558090734\"}",
+        "created_at": "2026-12-18T01:41:31Z",
+        "sender": {
+          "id": 138769139,
+          "slug": "ikersoun",
+          "username": "ikersoun",
+          "identity": {
+            "color": "#4CFF75",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/4_f84754ee-17ab-49dc-ac78-734e429d7291.png",
+                "metadata": {
+                  "level": 4
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "aa64ff29-c19b-424b-97df-25a6246071d1",
+        "chat_id": 669746,
+        "user_id": 106105878,
+        "content": "aunq no lo crean de ahí chanty es el q más jode con las chicas(lo o rechazan)",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558090351\"}",
+        "created_at": "2026-12-18T01:41:31Z",
+        "sender": {
+          "id": 106105878,
+          "slug": "michi-bu",
+          "username": "michi_bu",
+          "identity": {
+            "color": "#E4D88F",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/43_385f1c39-bfd7-4f12-ba32-9cd8d7f7360d.png",
+                "metadata": {
+                  "level": 43
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "01a286cf-bcdb-7985-aa2f-adcafcfcc4ae",
+        "chat_id": 669746,
+        "user_id": 30616899,
+        "content": "[emote:37226:KEKW]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"6f49552d-e84f-42dc-8743-95be53250b63\"}",
+        "created_at": "2026-12-18T01:41:30Z",
+        "sender": {
+          "id": 30616899,
+          "slug": "diei1",
+          "username": "DIEI1",
+          "identity": {
+            "color": "#FBCFD8",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      },
+      {
+        "id": "3d9e083b-7db3-4180-979a-8ad7171d44cd",
+        "chat_id": 669746,
+        "user_id": 45478561,
+        "content": "[emote:37217:Bwop]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558090347\"}",
+        "created_at": "2026-12-18T01:41:30Z",
+        "sender": {
+          "id": 45478561,
+          "slug": "juandavid204",
+          "username": "JuanDavid204",
+          "identity": {
+            "color": "#FF9D00",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      },
+      {
+        "id": "01a286cf-bca1-742d-a412-6d3da91d7de6",
+        "chat_id": 669746,
+        "user_id": 3883521,
+        "content": "[emote:37226:KEKW]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"38795144-0601-4835-9510-7e479aa25637\"}",
+        "created_at": "2026-12-18T01:41:30Z",
+        "sender": {
+          "id": 3883521,
+          "slug": "nano-lr",
+          "username": "Nano_LR",
+          "identity": {
+            "color": "#E9113C",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/23_9d2886b2-cddf-410f-9af5-424c72d7d4a9.png",
+                "metadata": {
+                  "level": 23
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "b29dd18e-33e9-4792-aa79-a71bcb5cb5ee",
+        "chat_id": 669746,
+        "user_id": 89508269,
+        "content": "realy nigga?",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558090303\"}",
+        "created_at": "2026-12-18T01:41:30Z",
+        "sender": {
+          "id": 89508269,
+          "slug": "g4briel-8",
+          "username": "g4briel_8",
+          "identity": {
+            "color": "#FFFFFF",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/19_5d6341dc-feee-4a6d-becd-1f9cdef30a53.png",
+                "metadata": {
+                  "level": 19
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "01a286cf-baf6-7d5a-9bd6-ad860b1a361f",
+        "chat_id": 669746,
+        "user_id": 53937673,
+        "content": "frfrfrfr?",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"d65d9e26-a705-4980-b2c1-3c51d8807fb9\"}",
+        "created_at": "2026-12-18T01:41:30Z",
+        "sender": {
+          "id": 53937673,
+          "slug": "guillermx1",
+          "username": "Guillermx1",
+          "identity": {
+            "color": "#FFD899",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      },
+      {
+        "id": "60ab27c5-d77e-4ca9-a4ce-6adcb0386f9a",
+        "chat_id": 669746,
+        "user_id": 38414432,
+        "content": "[emote:37226:KEKW]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558089970\"}",
+        "created_at": "2026-12-18T01:41:30Z",
+        "sender": {
+          "id": 38414432,
+          "slug": "axel27210",
+          "username": "Axel27210",
+          "identity": {
+            "color": "#93EBE0",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/29_36298231-50cc-41fa-b3e6-5401d216386d.png",
+                "metadata": {
+                  "level": 29
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "01a286cf-b968-7065-bfea-a1d26b4be405",
+        "chat_id": 669746,
+        "user_id": 3927671,
+        "content": "nos vendieron humo no hay conejas",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"af4c2231-4031-469a-9bc3-9d6584fa3e0d\"}",
+        "created_at": "2026-12-18T01:41:30Z",
+        "sender": {
+          "id": 3927671,
+          "slug": "salchipapamasiva",
+          "username": "salchipapamasiva",
+          "identity": {
+            "color": "#00F1FF",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "Flyby",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/Flyby_019f591a-e1bb-7a1a-be0a-97d8d1ae1a91.png",
+                "selected": true,
+                "sort_order": 4
+              },
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/37_019f35ce-472c-749c-8e50-5f53afb1de7b.png",
+                "metadata": {
+                  "level": 37
+                },
+                "selected": true,
+                "sort_order": 1
+              },
+              {
+                "name": "DEDsafioNutria",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/DEDsafioNutria_01a0cbff-5134-75df-9dd4-8b073e36da21.png",
+                "selected": true,
+                "sort_order": 4
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "67b94cc5-0d1d-4a31-a7cc-d8d77d563c02",
+        "chat_id": 669746,
+        "user_id": 58663203,
+        "content": "[emote:37226:KEKW]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558088808\"}",
+        "created_at": "2026-12-18T01:41:29Z",
+        "sender": {
+          "id": 58663203,
+          "slug": "matiaxam",
+          "username": "matiaxam",
+          "identity": {
+            "color": "#00F1FF",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/18_cd2f7f82-87c8-418b-8758-93789e5d1a14.png",
+                "metadata": {
+                  "level": 18
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "2d1163f5-578b-4462-a331-d4b192e02e63",
+        "chat_id": 669746,
+        "user_id": 20092376,
+        "content": "[emote:37226:KEKW]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558089338\"}",
+        "created_at": "2026-12-18T01:41:29Z",
+        "sender": {
+          "id": 20092376,
+          "slug": "joseph781",
+          "username": "Joseph781",
+          "identity": {
+            "color": "#FF2C56",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/23_9d2886b2-cddf-410f-9af5-424c72d7d4a9.png",
+                "metadata": {
+                  "level": 23
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "e1474a54-1722-471f-9407-5b11103ffb69",
+        "chat_id": 669746,
+        "user_id": 58663203,
+        "content": "[emote:37226:KEKW]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558088625\"}",
+        "created_at": "2026-12-18T01:41:29Z",
+        "sender": {
+          "id": 58663203,
+          "slug": "matiaxam",
+          "username": "matiaxam",
+          "identity": {
+            "color": "#00F1FF",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/18_cd2f7f82-87c8-418b-8758-93789e5d1a14.png",
+                "metadata": {
+                  "level": 18
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0a2c8d1f-1071-415a-b3c8-2ee662432a8c",
+        "chat_id": 669746,
+        "user_id": 20092376,
+        "content": "[emote:37226:KEKW]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558089148\"}",
+        "created_at": "2026-12-18T01:41:29Z",
+        "sender": {
+          "id": 20092376,
+          "slug": "joseph781",
+          "username": "Joseph781",
+          "identity": {
+            "color": "#FF2C56",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/23_9d2886b2-cddf-410f-9af5-424c72d7d4a9.png",
+                "metadata": {
+                  "level": 23
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "39e6e12a-90a5-4c8b-ae9c-86359cf15123",
+        "chat_id": 669746,
+        "user_id": 58663203,
+        "content": "[emote:37226:KEKW]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558088444\"}",
+        "created_at": "2026-12-18T01:41:29Z",
+        "sender": {
+          "id": 58663203,
+          "slug": "matiaxam",
+          "username": "matiaxam",
+          "identity": {
+            "color": "#00F1FF",
+            "badges": [],
+            "badges_v2": [
+              {
+                "name": "level",
+                "badge_type": "global",
+                "image_url": "https://ext.cdn.kick.com/chat/badges/18_cd2f7f82-87c8-418b-8758-93789e5d1a14.png",
+                "metadata": {
+                  "level": 18
+                },
+                "selected": true,
+                "sort_order": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ec3fcbf1-4d81-4033-b26c-564d29e466d4",
+        "chat_id": 669746,
+        "user_id": 640334,
+        "content": "[emote:4148128:mericCat]",
+        "type": "message",
+        "metadata": "{\"message_ref\":\"1797558089039\"}",
+        "created_at": "2026-12-18T01:41:29Z",
+        "sender": {
+          "id": 640334,
+          "slug": "cz-eider",
+          "username": "CZ_eider",
+          "identity": {
+            "color": "#FF2C56",
+            "badges": [],
+            "badges_v2": []
+          }
+        }
+      }
+    ],
+    "cursor": "1797558089356642",
+    "pinned_message": {
+      "message": {
+        "id": "9c86269b-c45f-4785-b08c-266720419ac7",
+        "chat_id": 669746,
+        "user_id": 40810447,
+        "content": "🎄CELEBREN NAVIDAD REPRODUCIENDO LA NUEVA WSOUND 11 X DE LA ROSE https://open.spotify.com/track/4JHDGUA2KSuqCNYtxQj44s?",
+        "type": "message",
+        "metadata": null,
+        "sender": {
+          "id": 40810447,
+          "slug": "dunsitow",
+          "username": "Dunsitow",
+          "identity": {
+            "color": "#FFFFFF",
+            "badges": [
+              {
+                "type": "moderator",
+                "text": "Moderator"
+              },
+              {
+                "type": "subscriber",
+                "text": "Subscriber",
+                "count": 1
+              }
+            ]
+          }
+        },
+        "created_at": "2026-12-18T01:05:33.604511Z"
+      },
+      "duration": 0,
+      "pinned_by": {
+        "id": 40810447,
+        "slug": "dunsitow",
+        "username": "Dunsitow",
+        "identity": {
+          "color": "#FFFFFF",
+          "badges": [
+            {
+              "type": "moderator",
+              "text": "Moderator"
+            },
+            {
+              "type": "subscriber",
+              "text": "Subscriber",
+              "count": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

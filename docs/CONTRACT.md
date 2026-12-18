@@ -1,0 +1,153 @@
+# Kicik: frontend ↔ backend contract
+
+Kicik is a Windows desktop client that fully replaces kick.com's UI: live video, chat, followed channels, past broadcasts, clips, categories and search, signed in with the user's own kick.com account.
+
+- **Backend:** `crates/kick-core` is UI-agnostic Rust that talks to Kick. `src-tauri` exposes it as Tauri commands and events.
+- **Frontend:** React and TypeScript in `src/`, rendered in WebView2. All Kick data comes through the commands below.
+- **The frontend never calls Kick itself**, with one exception: media URLs (images, VOD/clip HLS playlists) load directly in the webview. Live HLS goes through `media_stream` (see "Live media"), because the live playlist's token only allows kick.com origins.
+
+Field names are camelCase in JSON; on the Rust side use `#[serde(rename_all = "camelCase")]`. Times are ISO 8601 UTC strings. Image fields are absolute `https://` URLs, or `null`.
+
+## Errors
+
+Every command returns `Result<T, ApiError>`. `ApiError` is `{ kind, message }`, where `kind` is one of:
+
+| `kind` | Meaning |
+|---|---|
+| `network` | The request failed or timed out |
+| `notFound` | The channel, video or clip doesn't exist (404) |
+| `unauthorized` | Needs sign-in, or the session expired |
+| `blocked` | 403 or a security policy refusal |
+| `rateLimited` | 429 |
+| `invalid` | Bad input |
+| `internal` | Anything else |
+
+The frontend shows its own toast or inline state for each kind; it never shows a raw message.
+
+## Types (TypeScript view, the source of truth for both sides)
+
+```ts
+type Category = { id: number; slug: string; name: string; thumbnail: string | null; viewers?: number; tags?: string[] };
+type Live = {
+  id: number; title: string; viewers: number; startedAt: string;
+  category: Category | null; language: string | null; tags: string[]; mature: boolean;
+  thumbnail: string | null;   // current frame
+  playbackUrl: string | null; // signed HLS master playlist; treat as secret: never log it
+};
+type ChatModes = { slow: number | null /* seconds */; followersOnly: number | null /* minutes */; subscribersOnly: boolean; emotesOnly: boolean };
+type Channel = {
+  id: number; userId: number; slug: string; name: string; verified: boolean;
+  followers: number; bio: string; avatar: string | null; banner: string | null;
+  chatroomId: number; chatModes: ChatModes; live: Live | null;
+  following: boolean | null; // null when signed out
+};
+type LiveCard = { slug: string; name: string; avatar: string | null; title: string; category: Category | null; language: string | null; viewers: number; viewersHidden: boolean /* the streamer hides the count: never show it */; mature: boolean; startedAt: string; thumbnail: string | null };
+type Page<T> = { items: T[]; nextCursor: string | null };
+type Vod = { id: string /* uuid */; title: string; startedAt: string; durationMs: number; views: number; category: Category | null; thumbnail: string | null };
+type VodSource = { id: string; playbackUrl: string; durationMs: number };
+type Clip = { id: string; title: string; durationS: number; views: number; createdAt: string; creator: string; category: Category | null; thumbnail: string | null; channelSlug: string };
+type ClipSource = { id: string; videoUrl: string }; // HLS playlist (.m3u8), like live and VOD
+type Badge = { type: string; text: string; count: number | null }; // moderator, vip, og, broadcaster, founder, verified, staff, subscriber, sub_gifter, bot …
+type Token = { text: string } | { emote: { id: number; name: string; src: string } };
+type ChatUser = { id: number; username: string; slug: string; color: string | null };
+type ChatMessage = {
+  id: string; at: string; user: ChatUser; badges: Badge[];
+  replyTo: { id: string; user: string; text: string } | null;
+  tokens: Token[];
+};
+type Emote = { id: number; name: string; src: string; subscribersOnly: boolean };
+type EmoteSet = { name: string; owner: string | null; emotes: Emote[] }; // channel set, then global/emoji sets
+type SearchResult = { channels: { slug: string; name: string; avatar: string | null; followers: number; verified: boolean; isLive: boolean }[]; categories: Category[] };
+type Me = { id: number; username: string; slug: string; avatar: string | null };
+type FollowedChannel = { slug: string; name: string; avatar: string | null; live: { title: string; viewers: number; category: Category | null; thumbnail: string | null; startedAt: string } | null };
+```
+
+## Commands (`invoke(name, args)`)
+
+### Public: no sign-in needed
+
+| Command | Arguments | Returns |
+|---|---|---|
+| `channel_get` | `{ slug }` | `Channel` |
+| `channel_videos` | `{ slug }` | `Vod[]` (newest first; finished broadcasts only) |
+| `vod_source` | `{ channelId, id }` | `VodSource`. Kick serves a VOD's playlist per channel, so the channel id is required |
+| `channel_clips` | `{ slug, sort: "view" \| "date", time: "day" \| "week" \| "month" \| "all" }` | `Clip[]` |
+| `clip_source` | `{ id }` | `ClipSource` |
+| `livestreams` | `{ category?: string /* slug */, language?: string /* comma-separated codes */, cursor?: string }` | `Page<LiveCard>`, sorted by viewers, top first; 24 a page, 100 within a category. Kick ignores any other filter, so viewer range, age, title and the rest run in `src/browse` |
+| `channel_user` | `{ slug, username }` | `ChannelUser`: account age, follow date and sub months in that channel |
+| `chat_rules` | `{ slug }` | `string`, empty when the channel has none |
+| `categories_top` | `{}` | `Category[]` with `viewers`, sorted by viewers |
+| `search` | `{ query }` | `SearchResult` |
+| `chat_history` | `{ channelId }` | `ChatMessage[]`, oldest first. Also emits `chat:pinned` with the chat's current pin (or `null`) |
+| `channel_emotes` | `{ slug }` | `EmoteSet[]` |
+
+### Session: kick.com account
+
+| Command | Arguments | Returns |
+|---|---|---|
+| `auth_status` | `{}` | `Me \| null` |
+| `auth_login` | `{}` | `Me`. Opens Kicik's own login window on kick.com and resolves once the session is captured; rejects with `invalid` if the user closes the window |
+| `auth_logout` | `{}` | `null`. Clears the session and the login webview's cookies |
+| `followed_list` | `{}` | `FollowedChannel[]`, live first by viewers, then offline by name |
+| `follow_set` | `{ slug, follow }` | `null` |
+| `chat_send` | `{ chatroomId, content, replyTo?: { id, content, userId, username } }` | `null` |
+
+### Realtime chat
+
+| Command | Arguments | Returns |
+|---|---|---|
+| `chat_join` | `{ channelId, chatroomId }` | `null`. Idempotent; one Centrifugo connection is shared by every joined chat |
+| `chat_leave` | `{ channelId }` | `null` |
+
+## Events (`listen(name, cb)`)
+
+All realtime payloads carry `channelId`.
+
+| Event | Payload |
+|---|---|
+| `chat:message` | `{ channelId, message: ChatMessage }` |
+| `chat:deleted` | `{ channelId, messageId }` |
+| `chat:userBanned` | `{ channelId, username, permanent, expiresAt: string \| null }`. The frontend marks that user's messages deleted |
+| `chat:cleared` | `{ channelId }` |
+| `chat:pinned` | `{ channelId, message: ChatMessage \| null, finishAt: string \| null }` |
+| `chat:modes` | `{ channelId, chatModes: ChatModes }` |
+| `chat:status` | `{ channelId, state: "connecting" \| "connected" \| "reconnecting" \| "offline" }` |
+| `channel:live` | `{ channelId, live: boolean }` |
+| `channel:host` | `{ channelId, target: { slug, name } }`. The watched channel is hosting another channel |
+| `auth:changed` | `Me \| null` |
+
+## Live media
+
+`media_stream { id, url, onPiece: Channel }` fetches a live playlist or segment as kick.com's player would and hands over the bytes **as they arrive**; it resolves to `{ status, bytes }` at the end. `media_abort { id }` cancels it. Only `https` URLs on `kick.com`, `*.kick.com`, `*.live-video.net` and `*.ttvnw.net`.
+
+Delay comes from three places, and the player handles each:
+
+- The playlist announces the segments being produced right now (`#EXT-X-PREFETCH`). `src/player/playlist.ts` rewrites them into normal segments.
+- Those segments stream at encoder speed. Pieces go to hls.js as they come (`src/player/ipcLoader.ts`).
+- `src/player/liveSync.ts` keeps the chosen margin by nudging the playback rate, and picks the quality itself, because a download at encoder speed says nothing about the connection.
+
+## Saving
+
+| Command | Arguments | Returns |
+|---|---|---|
+| `grab_start` | `{ id, target: GrabTarget, name: string[], height: number \| null }` | `null`; progress arrives as `grab:update` (`GrabUpdate`) |
+| `grab_control` | `{ id, action: "stop" \| "pause" \| "resume" }` | `null` |
+| `screenshot_save` | raw PNG body, ASCII `x-name` header | the file's path |
+
+Files are the original stream (`.ts`, or `.mp4` where it has an init map) in Videos\Kicik and Pictures\Kicik. A live recording also includes what the playlist still holds from just before.
+
+## Rate limits
+
+At most 4 reads run at once. After "too many requests" every read pauses (Kick's `Retry-After`, or 2 s then 5 s) and is tried again twice. Requests that change something are never repeated.
+
+## Window
+
+- The window is frameless (`decorations: false`) and starts hidden. The frontend calls `getCurrentWindow().show()` after its first render. The backend also shows the window after 3 s as a fallback.
+- The title bar is drawn by the frontend: a drag region (`data-tauri-drag-region`) plus minimize, maximize and close buttons through the window API.
+- Capabilities must allow `show`, `minimize`, `toggleMaximize`, `close`, `startDragging` and `isMaximized`, plus window resize events.
+
+## Dev QA (no desktop input)
+
+- Run `npm run tauri dev` with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`.
+- Drive and screenshot the app over CDP at `http://127.0.0.1:9222`, using `Page.captureScreenshot` and `Runtime.evaluate`.
+- Never use SendInput, SetCursorPos or SendKeys.

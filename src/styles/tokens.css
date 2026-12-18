@@ -1,0 +1,65 @@
+:root {
+  /* surfaces: OLED black app, tonal steps for regions and controls */
+  --bg: #000;
+  --s0: #0b0b0c; /* sidebar, chat */
+  --s1: #0e0e10; /* content island */
+  --s2: #141416; /* hover rows, inputs */
+  --s3: #1c1c1f; /* selected nav, skeleton, bordered button hover */
+  --s4: #222226; /* menus, tooltips, toasts */
+  --s5: #2c2c31; /* hover inside floating surfaces */
+  --line: #222225; /* hairline: track list border, separators, player bar top */
+  --line-strong: #2e2e33; /* control borders */
+
+  --t1: #f4f4f5;
+  --t2: #b3b3b9;
+  --t3: #7d7d85;
+  --t4: #55555c;
+
+  --live: #d6484d;
+  --mention: rgb(214 177 92 / 0.09);
+  --mention-edge: rgb(214 177 92 / 0.55);
+
+  /* glass: player bar, video controls, popovers, menus */
+  --glass: rgb(16 16 19 / 0.58);
+  --glass-strong: rgb(20 20 23 / 0.74);
+  /* over arbitrary video, where a white frame must not wash the controls out */
+  --glass-video: rgb(12 12 14 / 0.72);
+  --glass-line: rgb(255 255 255 / 0.1);
+  --glass-hover: rgb(255 255 255 / 0.09);
+  --glass-blur: blur(28px) saturate(1.25);
+
+  --r4: 4px;
+  --r6: 6px;
+  --r8: 8px;
+  --r10: 10px;
+  --r12: 12px;
+
+  --topbar: 32px;
+  --playerbar: 66px;
+  --sidebar: 200px;
+  --chat: clamp(288px, 21vw, 360px);
+  --gap: 8px;
+
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+
+  --fast: 120ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 0ms;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: #101013;
+    --glass-strong: #18181b;
+    --glass-video: #101013;
+    --glass-blur: none;
+  }
+}

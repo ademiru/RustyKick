@@ -1,0 +1,703 @@
+import Hls, { ErrorTypes, Events, type ErrorData } from "hls.js";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { api, toApiError } from "../api/commands";
+import type { Channel, Clip, Live, Vod } from "../api/types";
+import { fetchQuery, updateQueryData } from "../lib/query";
+import { createStore, useStore } from "../lib/store";
+import { createIpcLoader } from "../player/ipcLoader";
+import { LiveSync } from "../player/liveSync";
+import { addRecent, library, setProgress } from "./library";
+import { noteChannel } from "./live";
+import { prefs } from "./prefs";
+import { ERROR_COPY, toast } from "./toasts";
+
+export type PlayChannel = {
+  id: number;
+  slug: string;
+  name: string;
+  avatar: string | null;
+  verified: boolean;
+  chatroomId: number;
+};
+
+export type Source =
+  | { kind: "live"; channel: PlayChannel; live: Live }
+  | { kind: "vod"; channel: PlayChannel; vod: Vod }
+  | { kind: "clip"; channel: PlayChannel; clip: Clip };
+
+export const sourceTitle = (s: Source) =>
+  s.kind === "live" ? s.live.title : s.kind === "vod" ? s.vod.title : s.clip.title;
+export const sourceThumb = (s: Source) =>
+  s.kind === "live" ? s.live.thumbnail : s.kind === "vod" ? s.vod.thumbnail : s.clip.thumbnail;
+
+export type Quality = { index: number; height: number; fps: number; label: string };
+
+export type Phase = "idle" | "loading" | "playing" | "paused" | "waiting" | "ended" | "error";
+
+/** "cinema" fills the window: theater mode and fullscreen are the same view. */
+export type SlotName = "cinema" | "stage" | "mini";
+const SLOT_ORDER: SlotName[] = ["cinema", "stage", "mini"];
+
+export type PlayerState = {
+  source: Source | null;
+  phase: Phase;
+  /** What the user asked for. Controls show this, so they never flicker while media loads or stalls. */
+  intent: boolean;
+  /** User-facing error copy when phase is "error". */
+  error: string | null;
+  /** Seconds; 0 until known. VOD and clip only. */
+  duration: number;
+  levels: Quality[];
+  /** Selected level index, -1 = automatic. */
+  level: number;
+  /** Level index hls.js is currently playing. */
+  activeLevel: number;
+  behindLive: boolean;
+  /** Playback speed; VOD and clip only. */
+  speed: number;
+  slot: SlotName | null;
+  theater: boolean;
+  fullscreen: boolean;
+};
+
+export const player = createStore<PlayerState>({
+  source: null,
+  phase: "idle",
+  intent: false,
+  error: null,
+  duration: 0,
+  levels: [],
+  level: -1,
+  activeLevel: -1,
+  behindLive: false,
+  speed: 1,
+  slot: null,
+  theater: false,
+  fullscreen: false,
+});
+
+/** Media position in seconds. Live: `start`..`edge` is the seekable window; VOD/clip: 0..duration. */
+export type ClockState = { t: number; buffered: number; start: number; edge: number };
+
+/** ~4 Hz clock for time labels; seekbars read the element directly per frame. */
+export const clock = createStore<ClockState>({ t: 0, buffered: 0, start: 0, edge: 0 });
+
+export const video = document.createElement("video");
+video.className = "kv-video";
+video.playsInline = true;
+video.preload = "auto";
+video.disableRemotePlayback = true;
+video.disablePictureInPicture = true;
+
+let hls: Hls | null = null;
+let loadSeq = 0;
+let sync: LiveSync | null = null;
+/** Consecutive reconnects of the current source; forgotten once playback has been healthy for a while. */
+let attempts = 0;
+let retryTimer = 0;
+let healthySince = 0;
+let lastProgressSave = 0;
+
+const toPlayChannel = (c: Channel): PlayChannel => ({
+  id: c.id,
+  slug: c.slug,
+  name: c.name,
+  avatar: c.avatar,
+  verified: c.verified,
+  chatroomId: c.chatroomId,
+});
+
+// ---------------------------------------------------------------- slots
+
+const slots = new Map<SlotName, HTMLElement>();
+
+function placeVideo() {
+  const name = SLOT_ORDER.find((n) => slots.has(n)) ?? null;
+  const host = name ? slots.get(name)! : null;
+  // appendChild moves the element in one step, so playback never pauses or restarts.
+  if (host && video.parentElement !== host) host.appendChild(video);
+  player.set({ slot: name });
+}
+
+export function registerSlot(name: SlotName, el: HTMLElement): () => void {
+  slots.set(name, el);
+  placeVideo();
+  return () => {
+    if (slots.get(name) === el) slots.delete(name);
+    placeVideo();
+  };
+}
+
+// ---------------------------------------------------------------- volume
+
+function applyVolume() {
+  const { volume, muted } = prefs.get();
+  video.volume = volume;
+  video.muted = muted || volume === 0;
+}
+applyVolume();
+prefs.subscribe(applyVolume);
+
+export function setVolume(v: number) {
+  const volume = Math.min(1, Math.max(0, v));
+  prefs.set({ volume, muted: volume === 0 ? prefs.get().muted : false });
+}
+
+export function toggleMute() {
+  const { muted, volume } = prefs.get();
+  if (muted || volume === 0) prefs.set({ muted: false, volume: volume === 0 ? 0.5 : volume });
+  else prefs.set({ muted: true });
+}
+
+// ---------------------------------------------------------------- picture
+
+export type Picture = { brightness: number; contrast: number; saturation: number; flipX: boolean; flipY: boolean };
+export const PICTURE_DEFAULTS: Picture = { brightness: 1, contrast: 1, saturation: 1, flipX: false, flipY: false };
+/** Picture adjustments last until the app closes: a forgotten filter should not greet the next day. */
+export const picture = createStore<Picture>(PICTURE_DEFAULTS);
+picture.subscribe(() => {
+  const p = picture.get();
+  const plain = p.brightness === 1 && p.contrast === 1 && p.saturation === 1;
+  video.style.filter = plain ? "" : `brightness(${p.brightness}) contrast(${p.contrast}) saturate(${p.saturation})`;
+  video.style.transform = p.flipX || p.flipY ? `scale(${p.flipX ? -1 : 1}, ${p.flipY ? -1 : 1})` : "";
+});
+
+// ---------------------------------------------------------------- loading
+
+/** Lets go of the current stream but keeps the last frame on screen. */
+function detach() {
+  window.clearTimeout(retryTimer);
+  sync?.destroy();
+  sync = null;
+  hls?.destroy();
+  hls = null;
+}
+
+function teardown() {
+  saveProgress();
+  detach();
+  video.removeAttribute("src");
+  video.load();
+  attempts = 0;
+  clock.set({ t: 0, buffered: 0, start: 0, edge: 0 });
+}
+
+function fail(message: string) {
+  detach();
+  player.set({ phase: "error", error: message, intent: false });
+}
+
+function saveProgress() {
+  const { source, duration, phase } = player.get();
+  if (source?.kind === "vod" && phase !== "ended" && video.currentTime > 0) {
+    lastProgressSave = Date.now();
+    setProgress(source.vod.id, video.currentTime, duration);
+  }
+}
+
+function qualityLabel(height: number, fps: number) {
+  return `${height}p${fps > 31 ? Math.round(fps) : ""}`;
+}
+
+function startPlayback(seq: number) {
+  if (seq !== loadSeq || !player.get().intent) return;
+  video.play().catch((e: unknown) => {
+    if (seq !== loadSeq || !player.get().intent) return;
+    if (e instanceof DOMException && e.name === "AbortError") return;
+    // Autoplay restrictions are not a user mute preference. Retry on a gesture.
+    player.set({ phase: "paused", intent: false });
+    if (e instanceof DOMException && e.name === "NotAllowedError") {
+      toast("Oynatmak için videoya tıkla.");
+    }
+  });
+}
+
+function attachHls(url: string, seq: number, opts: { live: boolean; startAt?: number }) {
+  const h = new Hls({
+    enableWorker: true,
+    lowLatencyMode: false, // LiveSync holds the distance to live; hls.js would fight it
+    backBufferLength: opts.live ? 30 : 90,
+    maxBufferLength: opts.live ? 60 : 30,
+    startPosition: opts.startAt ?? -1,
+    abrEwmaDefaultEstimate: prefs.get().bandwidth,
+    ...(opts.live
+      ? {
+          // Live playlists only allow kick.com origins (CORS), so they stream through the backend.
+          loader: createIpcLoader({
+            onPlaylist: (p) => sync?.onPlaylist(p),
+            onFragment: (f) => sync?.onFragment(f),
+          }),
+        }
+      : {}),
+  });
+  // Segments are appended while they download. hls.js only refuses this option for unknown loaders
+  // at construction; ours reports progress the way its own fetch loader does.
+  if (opts.live) h.config.progressive = true;
+  hls = h;
+  sync = opts.live
+    ? new LiveSync(h, video, {
+        mode: () => prefs.get().latency,
+        bandwidth: prefs.get().bandwidth,
+        onBandwidth: (bps) => prefs.set({ bandwidth: Math.round(bps) }),
+        onDead: () => reconnect(seq, opts.live),
+      })
+    : null;
+  h.on(Events.MANIFEST_PARSED, () => {
+    if (seq !== loadSeq) return;
+    const levels = h.levels
+      .map((l, index) => ({
+        index,
+        height: l.height,
+        fps: l.frameRate || 0,
+        label: qualityLabel(l.height, l.frameRate || 0),
+      }))
+      .filter((l) => l.height > 0)
+      .sort((a, b) => b.height - a.height || b.fps - a.fps);
+    const want = prefs.get().quality;
+    const pick = want ? (levels.find((l) => l.height <= want) ?? levels[levels.length - 1]) : undefined;
+    if (sync) sync.setLevel(pick ? pick.index : -1);
+    else if (pick) {
+      h.startLevel = pick.index;
+      h.loadLevel = pick.index;
+    }
+    player.set({ levels, level: pick ? pick.index : -1 });
+    startPlayback(seq);
+  });
+  h.on(Events.LEVEL_SWITCHED, (_e, d) => {
+    if (seq === loadSeq) player.set({ activeLevel: d.level });
+  });
+  if (!opts.live) {
+    h.on(Events.FRAG_BUFFERED, () => {
+      const bps = h.bandwidthEstimate;
+      if (Number.isFinite(bps) && bps > 0) prefs.set({ bandwidth: Math.round(bps) });
+    });
+  }
+  h.on(Events.ERROR, (_e, d) => {
+    if (seq === loadSeq && d.fatal) recover(d, seq, opts.live);
+  });
+  h.loadSource(url);
+  h.attachMedia(video);
+}
+
+function recover(d: ErrorData, seq: number, live: boolean) {
+  if (!hls) return;
+  if (d.type === ErrorTypes.MEDIA_ERROR && attempts === 0) {
+    attempts++;
+    hls.recoverMediaError();
+    startPlayback(seq);
+    return;
+  }
+  reconnect(seq, live);
+}
+
+const RETRY_MS = [300, 1000, 2000, 4000, 8000, 15_000, 15_000, 15_000];
+
+/**
+ * Starts the current source again with a fresh address, waiting longer each time. Signed live
+ * addresses expire and streamers' connections drop, so a dead stream is asked for again before
+ * the user hears about it.
+ */
+function reconnect(seq: number, live: boolean) {
+  if (seq !== loadSeq) return;
+  const { source, intent } = player.get();
+  if (!source) return;
+  if (attempts >= RETRY_MS.length) {
+    fail(live ? "Yayına ulaşılamıyor" : "Video oynatılamıyor");
+    return;
+  }
+  const wait = RETRY_MS[attempts++];
+  const at = live ? undefined : video.currentTime;
+  loadSeq++;
+  const next = loadSeq;
+  detach();
+  if (intent) player.set({ phase: "waiting" });
+  retryTimer = window.setTimeout(() => {
+    void load(source, next, at).catch((e: unknown) => {
+      if (next !== loadSeq) return;
+      const err = toApiError(e);
+      if (err.kind === "network" || err.kind === "internal" || err.kind === "rateLimited") reconnect(next, live);
+      else fail(ERROR_COPY[err.kind].title);
+    });
+  }, wait);
+}
+
+/** Asks Kick for the source's current address and plays it. */
+async function load(source: Source, seq: number, startAt?: number) {
+  if (source.kind === "live") {
+    const ch = await fetchQuery(`channel:${source.channel.slug}`, () => api.channelGet(source.channel.slug));
+    if (seq !== loadSeq) return;
+    noteChannel(ch);
+    if (!ch.live?.playbackUrl) {
+      endLive();
+      return;
+    }
+    player.set({ source: { ...source, live: ch.live } });
+    attachHls(ch.live.playbackUrl, seq, { live: true });
+  } else {
+    const url =
+      source.kind === "vod"
+        ? (await api.vodSource(source.channel.id, source.vod.id)).playbackUrl
+        : (await api.clipSource(source.clip.id)).videoUrl;
+    if (seq === loadSeq) attachHls(url, seq, { live: false, startAt });
+  }
+}
+
+window.addEventListener("pagehide", saveProgress);
+window.addEventListener("online", () => {
+  const { source, phase } = player.get();
+  if (!source || (phase !== "waiting" && phase !== "error")) return;
+  attempts = 0;
+  player.set({ intent: true, error: null, phase: "waiting" });
+  reconnect(loadSeq, source.kind === "live");
+});
+
+function begin(source: Source, poster: string | null): number {
+  loadSeq++;
+  teardown();
+  video.poster = poster ?? "";
+  player.set({
+    source,
+    phase: "loading",
+    intent: true,
+    speed: 1,
+    error: null,
+    duration: source.kind === "vod" ? source.vod.durationMs / 1000 : source.kind === "clip" ? source.clip.durationS : 0,
+    levels: [],
+    level: -1,
+    activeLevel: -1,
+    behindLive: false,
+  });
+  updateMediaSession(source);
+  return loadSeq;
+}
+
+export function playLive(channel: Channel) {
+  const live = channel.live;
+  if (!live) return;
+  const pc = toPlayChannel(channel);
+  const seq = begin({ kind: "live", channel: pc, live }, live.thumbnail);
+  addRecent({ type: "channel", at: Date.now(), slug: pc.slug, name: pc.name, avatar: pc.avatar });
+  if (!live.playbackUrl) {
+    fail("Yayın adresi alınamadı");
+    return;
+  }
+  attachHls(live.playbackUrl, seq, { live: true });
+  if (prefs.get().autoTheater) player.set({ theater: true });
+}
+
+export async function playVod(channel: Channel, vod: Vod) {
+  const pc = toPlayChannel(channel);
+  const seq = begin({ kind: "vod", channel: pc, vod }, vod.thumbnail);
+  addRecent({
+    type: "vod",
+    at: Date.now(),
+    id: vod.id,
+    title: vod.title,
+    thumbnail: vod.thumbnail,
+    durationMs: vod.durationMs,
+    startedAt: vod.startedAt,
+    channel: { slug: pc.slug, name: pc.name, avatar: pc.avatar },
+  });
+  try {
+    const src = await api.vodSource(channel.id, vod.id);
+    if (seq !== loadSeq) return;
+    const saved = library.get().progress[vod.id];
+    const dur = src.durationMs / 1000;
+    const startAt = saved && saved.t > 10 && saved.t < dur - 30 ? saved.t : undefined;
+    player.set({ duration: dur || player.get().duration });
+    attachHls(src.playbackUrl, seq, { live: false, startAt });
+  } catch (e) {
+    if (seq === loadSeq) fail(ERROR_COPY[toApiError(e).kind].title);
+  }
+}
+
+export async function playClip(channel: Channel, clip: Clip) {
+  const pc = toPlayChannel(channel);
+  const seq = begin({ kind: "clip", channel: pc, clip }, clip.thumbnail);
+  addRecent({
+    type: "clip",
+    at: Date.now(),
+    id: clip.id,
+    title: clip.title,
+    thumbnail: clip.thumbnail,
+    durationS: clip.durationS,
+    channel: { slug: pc.slug, name: pc.name, avatar: pc.avatar },
+  });
+  try {
+    const src = await api.clipSource(clip.id);
+    if (seq !== loadSeq) return;
+    attachHls(src.videoUrl, seq, { live: false });
+  } catch (e) {
+    if (seq === loadSeq) fail(ERROR_COPY[toApiError(e).kind].title);
+  }
+}
+
+/** Fetches (or reuses) the channel, then plays. For lists that only know the slug. */
+export async function withChannel(slug: string, run: (c: Channel) => void | Promise<void>) {
+  try {
+    const ch = await fetchQuery(`channel:${slug}`, () => api.channelGet(slug));
+    noteChannel(ch);
+    await run(ch);
+  } catch (e) {
+    toast(ERROR_COPY[toApiError(e).kind].title);
+  }
+}
+
+export function stop() {
+  loadSeq++;
+  teardown();
+  video.poster = "";
+  player.set({
+    source: null,
+    phase: "idle",
+    intent: false,
+    speed: 1,
+    error: null,
+    duration: 0,
+    levels: [],
+    level: -1,
+    activeLevel: -1,
+    behindLive: false,
+    theater: false,
+  });
+  if ("mediaSession" in navigator) navigator.mediaSession.metadata = null;
+  if (player.get().fullscreen) void setFullscreen(false);
+}
+
+/** The watched channel's broadcast ended. */
+export function endLive() {
+  const src = player.get().source;
+  if (src?.kind !== "live") return;
+  loadSeq++;
+  detach();
+  video.pause();
+  player.set({ phase: "ended", intent: false, behindLive: false, levels: [] });
+  updateQueryData<Channel>(`channel:${src.channel.slug}`, (c) => ({ ...c, live: null }));
+}
+
+// ---------------------------------------------------------------- controls
+
+export function togglePlay() {
+  const { source, phase, intent } = player.get();
+  if (!source) return;
+  if (phase === "ended" || phase === "error") replay();
+  else if (intent) pause();
+  else resume();
+}
+
+export function pause() {
+  if (!player.get().source) return;
+  player.set({ intent: false, phase: "paused" });
+  video.pause();
+  saveProgress();
+}
+
+function resume() {
+  player.set({ intent: true, phase: video.readyState >= 3 ? "playing" : "waiting" });
+  // A live stream goes on without us: continue with what is happening now.
+  if (player.get().source?.kind === "live" && sync?.follow) sync.jump();
+  startPlayback(loadSeq);
+}
+
+/** Ended VOD/clip: play again from the start. Errors and ended streams: load the source again. */
+function replay() {
+  const { source, phase } = player.get();
+  if (!source) return;
+  if (source.kind !== "live" && phase === "ended") {
+    video.currentTime = 0;
+    player.set({ phase: "loading", error: null, intent: true });
+    startPlayback(loadSeq);
+    return;
+  }
+  void withChannel(source.channel.slug, (ch) => {
+    if (source.kind === "live") {
+      if (ch.live) playLive(ch);
+      else toast("Yayın şu an kapalı");
+    } else if (source.kind === "vod") return playVod(ch, source.vod);
+    else return playClip(ch, source.clip);
+  });
+}
+
+export function seekTo(t: number) {
+  const { source, duration, phase } = player.get();
+  if (!source || phase === "error") return;
+  if (source.kind === "live") {
+    if (!sync) return;
+    const { start, edge } = clock.get();
+    // Letting go near the right end means "live", not "two seconds ago".
+    if (t >= edge - 1.5) {
+      goLive();
+      return;
+    }
+    sync.follow = false;
+    video.currentTime = Math.max(t, start);
+  } else {
+    video.currentTime = Math.min(Math.max(0, t), duration || video.duration || 0);
+    if (phase === "ended") {
+      player.set({ phase: "waiting", intent: true });
+      startPlayback(loadSeq);
+    }
+  }
+  tick();
+}
+
+export function seekBy(dt: number) {
+  seekTo(video.currentTime + dt);
+}
+
+export function goLive() {
+  if (!sync) return;
+  sync.jump();
+  if (!player.get().intent) player.set({ intent: true, phase: "waiting" });
+  startPlayback(loadSeq);
+  tick();
+}
+
+export function setLevel(index: number) {
+  const { levels } = player.get();
+  if (sync) sync.setLevel(index);
+  else if (hls) hls.nextLevel = index;
+  player.set({ level: index });
+  prefs.set({ quality: index === -1 ? 0 : (levels.find((l) => l.index === index)?.height ?? 0) });
+}
+
+export function setSpeed(speed: number) {
+  if (player.get().source?.kind === "live") return;
+  video.playbackRate = speed;
+  player.set({ speed });
+}
+
+/** Seconds between the broadcast reaching Kick and it being on screen; null when not live or unknown. */
+export const liveLatency = () => sync?.latency ?? null;
+
+export type PlaybackStats = {
+  latency: number | null;
+  buffer: number;
+  width: number;
+  height: number;
+  fps: number;
+  bitrate: number;
+  bandwidth: number;
+  dropped: number;
+  total: number;
+  rate: number;
+};
+
+export function playbackStats(): PlaybackStats {
+  const q = video.getVideoPlaybackQuality();
+  const level = hls?.levels[player.get().activeLevel];
+  return {
+    latency: liveLatency(),
+    buffer: Math.max(0, clock.get().buffered - video.currentTime),
+    width: video.videoWidth,
+    height: video.videoHeight,
+    fps: level?.frameRate ?? 0,
+    bitrate: level?.bitrate ?? 0,
+    bandwidth: prefs.get().bandwidth,
+    dropped: q.droppedVideoFrames,
+    total: q.totalVideoFrames,
+    rate: video.playbackRate,
+  };
+}
+
+export function setTheater(on: boolean) {
+  if (on && !player.get().source) return;
+  player.set({ theater: on });
+}
+
+export async function setFullscreen(on: boolean) {
+  if (on && !player.get().source) return;
+  player.set({ fullscreen: on });
+  try {
+    await getCurrentWindow().setFullscreen(on);
+  } catch {
+    // Without the window permission the overlay still fills the window, which is the best possible here.
+  }
+}
+
+// ---------------------------------------------------------------- element events
+
+function tick() {
+  const t = video.currentTime;
+  let buffered = 0;
+  for (let i = 0; i < video.buffered.length; i++) {
+    if (video.buffered.start(i) <= t + 0.5 && video.buffered.end(i) >= t) buffered = video.buffered.end(i);
+  }
+  const src = player.get().source;
+  if (src?.kind === "live") {
+    const b = video.buffered;
+    // Only what is already here can be rewound to without a wait.
+    const start = b.length ? b.start(0) : t;
+    const newest = sync?.edge ?? t;
+    const edge = Math.max(t, newest - (sync?.margin ?? 0));
+    clock.set({ t, buffered, start, edge });
+    player.set({ behindLive: !!sync && (!sync.follow || edge - t > 8) });
+  } else {
+    clock.set({ t, buffered, start: 0, edge: player.get().duration });
+    if (Date.now() - lastProgressSave > 5000) saveProgress();
+  }
+  const { phase, intent } = player.get();
+  if (intent && phase === "waiting" && !video.paused && !video.seeking && video.readyState >= 3) {
+    player.set({ phase: "playing" });
+  }
+  if (phase !== "playing") healthySince = 0;
+  else if (!healthySince) healthySince = Date.now();
+  else if (Date.now() - healthySince > 20_000) attempts = 0;
+}
+
+video.addEventListener("timeupdate", tick);
+video.addEventListener("progress", tick);
+video.addEventListener("playing", () => {
+  if (player.get().intent) player.set({ phase: "playing", error: null });
+});
+video.addEventListener("pause", () => {
+  // Only a pause nobody asked for matters here: the system took the media away.
+  const { intent, phase } = player.get();
+  if (intent && phase === "playing" && !video.ended && hls) player.set({ intent: false, phase: "paused" });
+  tick();
+});
+video.addEventListener("waiting", () => {
+  const { intent, phase } = player.get();
+  if (intent && phase === "playing") player.set({ phase: "waiting" });
+});
+video.addEventListener("ended", () => {
+  const src = player.get().source;
+  if (src?.kind === "vod") setProgress(src.vod.id, player.get().duration, player.get().duration);
+  if (src?.kind === "live") {
+    // The playlist was closed: the broadcast ended, or it restarted under a new address.
+    reconnect(loadSeq, true);
+    return;
+  }
+  player.set({ phase: "ended", intent: false });
+});
+video.addEventListener("loadedmetadata", () => {
+  const src = player.get().source;
+  if (src && src.kind !== "live" && Number.isFinite(video.duration) && video.duration > 0) {
+    player.set({ duration: video.duration });
+  }
+});
+
+// ---------------------------------------------------------------- media session (media keys)
+
+function updateMediaSession(src: Source) {
+  if (!("mediaSession" in navigator)) return;
+  const art = sourceThumb(src);
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: sourceTitle(src),
+    artist: src.channel.name,
+    artwork: art ? [{ src: art }] : [],
+  });
+}
+
+if ("mediaSession" in navigator) {
+  navigator.mediaSession.setActionHandler("play", () => togglePlay());
+  navigator.mediaSession.setActionHandler("pause", () => pause());
+  navigator.mediaSession.setActionHandler("seekbackward", () => seekBy(-10));
+  navigator.mediaSession.setActionHandler("seekforward", () => seekBy(10));
+}
+
+// ---------------------------------------------------------------- hooks
+
+export function usePlayer<T>(select: (s: PlayerState) => T): T {
+  return useStore(player, select);
+}

@@ -1,0 +1,134 @@
+import { useState, type ReactNode } from "react";
+import { Slider } from "../shell/Slider";
+import { Icon } from "./Icon";
+
+/** One setting: name, optional one-line explanation, control on the right. */
+export function Field({ label, hint, children, stack }: { label: string; hint?: string; children: ReactNode; stack?: boolean }) {
+  return (
+    <div className="field" data-stack={stack ? "" : undefined}>
+      <div className="field-text">
+        <span className="field-label">{label}</span>
+        {hint && <span className="field-hint">{hint}</span>}
+      </div>
+      <div className="field-control">{children}</div>
+    </div>
+  );
+}
+
+export function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" role="switch" className="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}>
+      <span />
+    </button>
+  );
+}
+
+export function Segmented<T extends string | number>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="segmented" role="radiogroup" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={v === value}
+          data-active={v === value ? "" : undefined}
+          onClick={() => onChange(v)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Range({
+  value,
+  min,
+  max,
+  step,
+  format,
+  label,
+  onChange,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  format: (v: number) => string;
+  label: string;
+  onChange: (v: number) => void;
+}) {
+  const real = (v: number) => Math.round((min + v * (max - min)) / step) * step;
+  return (
+    <div className="range">
+      <Slider
+        label={label}
+        className="slider-knobbed"
+        value={(value - min) / (max - min)}
+        step={step / (max - min)}
+        onInput={(v) => onChange(Number(real(v).toFixed(3)))}
+      />
+      <span className="range-value tnum">{format(value)}</span>
+    </div>
+  );
+}
+
+/** Editable list of short words. Enter or a comma adds one. */
+export function WordList({
+  values,
+  placeholder,
+  onChange,
+  lower,
+}: {
+  values: string[];
+  placeholder: string;
+  onChange: (v: string[]) => void;
+  lower?: boolean;
+}) {
+  const [text, setText] = useState("");
+  const add = () => {
+    const next = text
+      .split(",")
+      .map((w) => w.trim().replace(/^@/, ""))
+      .map((w) => (lower ? w.toLowerCase() : w))
+      .filter((w) => w && !values.some((v) => v.toLowerCase() === w.toLowerCase()));
+    if (next.length) onChange([...values, ...next].slice(0, 200));
+    setText("");
+  };
+  return (
+    <div className="words">
+      {values.map((v) => (
+        <span key={v} className="word">
+          {v}
+          <button type="button" aria-label={`${v} sil`} onClick={() => onChange(values.filter((x) => x !== v))}>
+            <Icon name="x" size={10} />
+          </button>
+        </span>
+      ))}
+      <input
+        value={text}
+        placeholder={placeholder}
+        spellCheck={false}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={add}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === ",") {
+            e.preventDefault();
+            add();
+          } else if (e.key === "Backspace" && !text && values.length) onChange(values.slice(0, -1));
+        }}
+      />
+    </div>
+  );
+}

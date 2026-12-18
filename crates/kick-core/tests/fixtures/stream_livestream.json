@@ -1,0 +1,73 @@
+{
+  "id": 144308346,
+  "slug": "885e131b9d4d4284-en-buenos-aires-argentina-con-la-crew",
+  "channel_id": 669746,
+  "created_at": "2026-12-17 18:47:50",
+  "session_title": "EN BUENOS AIRES ARGENTINA CON LA CREW",
+  "is_live": true,
+  "risk_level_id": null,
+  "start_time": "2026-12-17 18:47:46",
+  "source": null,
+  "twitch_channel": null,
+  "duration": 0,
+  "language": "Spanish",
+  "is_mature": false,
+  "viewer_count": 82272,
+  "order": 5,
+  "tags": [],
+  "thumbnail": {
+    "srcset": "https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=480 640w",
+    "src": "https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=720"
+  },
+  "viewers": 82272,
+  "show_view_count": true,
+  "channel": {
+    "id": 669746,
+    "user_id": 690420,
+    "slug": "westcol",
+    "is_banned": false,
+    "name_updated_at": null,
+    "vod_enabled": true,
+    "subscription_enabled": true,
+    "is_affiliate": false,
+    "can_host": true,
+    "user": {
+      "id": 690420,
+      "username": "Westcol",
+      "agreed_to_terms": true,
+      "bio": null,
+      "instagram": "westcol",
+      "twitter": "WestCOL",
+      "youtube": "channel/UCEg_iK8FKwZfpRMn4-AnnnQ",
+      "discord": null,
+      "tiktok": "westcol",
+      "facebook": null,
+      "club": "westcol",
+      "profilepic": "https://files.kick.com/images/user/690420/profile_image/conversion/2b9d7205-908d-4f77-bc1d-8a3130b5b816-thumb.webp"
+    }
+  },
+  "categories": [
+    {
+      "id": 261,
+      "category_id": 2,
+      "name": "Special Events",
+      "slug": "special-events",
+      "tags": [
+        "IRL",
+        "special events",
+        "festivals"
+      ],
+      "description": null,
+      "deleted_at": null,
+      "is_mature": false,
+      "viewers": 140156,
+      "is_fallback": false,
+      "category": {
+        "id": 2,
+        "name": "IRL",
+        "slug": "irl",
+        "icon": "🎙️"
+      }
+    }
+  ]
+}

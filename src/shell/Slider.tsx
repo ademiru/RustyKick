@@ -1,0 +1,117 @@
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+
+/**
+ * Thin 3 px track with a white fill and a knob that appears on hover/drag.
+ * `value` and `buffered` are 0..1. While dragging the slider shows the drag position;
+ * `onCommit` fires on release (seek), `onInput` on every move (volume).
+ */
+export function Slider({
+  value,
+  buffered,
+  disabled,
+  label,
+  onInput,
+  onCommit,
+  format,
+  step = 0.05,
+  className,
+}: {
+  value: number;
+  buffered?: number;
+  disabled?: boolean;
+  label: string;
+  onInput?: (v: number) => void;
+  onCommit?: (v: number) => void;
+  format?: (v: number) => string;
+  step?: number;
+  className?: string;
+}) {
+  const el = useRef<HTMLDivElement | null>(null);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+
+  const at = (e: PointerEvent) => {
+    const r = el.current!.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  };
+
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (disabled || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const v = at(e);
+    setDrag(v);
+    onInput?.(v);
+  };
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    const v = at(e);
+    setHover(v);
+    if (drag !== null) {
+      setDrag(v);
+      onInput?.(v);
+    }
+  };
+  const up = (e: PointerEvent<HTMLDivElement>) => {
+    if (drag === null) return;
+    const v = at(e);
+    setDrag(null);
+    onCommit?.(v);
+  };
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    let v: number | null = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") v = Math.min(1, value + step);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") v = Math.max(0, value - step);
+    else if (e.key === "Home") v = 0;
+    else if (e.key === "End") v = 1;
+    if (v === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onInput?.(v);
+    onCommit?.(v);
+  };
+
+  useEffect(() => {
+    if (disabled) setDrag(null);
+  }, [disabled]);
+
+  const shown = drag ?? value;
+  const style = {
+    "--v": String(shown),
+    "--b": String(Math.max(shown, buffered ?? 0)),
+  } as CSSProperties;
+
+  return (
+    <div
+      ref={el}
+      className={`slider ${className ?? ""}`}
+      style={style}
+      role="slider"
+      tabIndex={disabled ? -1 : 0}
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(shown * 100)}
+      aria-valuetext={format ? format(shown) : undefined}
+      aria-disabled={disabled}
+      data-dragging={drag !== null ? "" : undefined}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={() => setDrag(null)}
+      onPointerLeave={() => setHover(null)}
+      onKeyDown={key}
+    >
+      <div className="slider-track">
+        {buffered !== undefined && <div className="slider-buffer" />}
+        <div className="slider-fill" />
+      </div>
+      <div className="slider-knob" />
+      {format && !disabled && (drag ?? hover) !== null && (
+        <div className="slider-bubble tnum" style={{ left: `${(drag ?? hover)! * 100}%` }}>
+          {format((drag ?? hover)!)}
+        </div>
+      )}
+    </div>
+  );
+}

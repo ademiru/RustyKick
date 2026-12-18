@@ -1,0 +1,26 @@
+{
+  "data": {
+    "allow_links": {
+      "enabled": true
+    },
+    "channel_id": 669746,
+    "emotes_only_mode": {
+      "enabled": false
+    },
+    "followers_only_mode": {
+      "enabled": false
+    },
+    "minimum_account_age": {
+      "duration_seconds": 86400,
+      "enabled": true
+    },
+    "rules": "",
+    "slow_mode": {
+      "enabled": false
+    },
+    "subscribers_only_mode": {
+      "enabled": false
+    }
+  },
+  "message": "success"
+}

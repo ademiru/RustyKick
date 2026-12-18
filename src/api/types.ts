@@ -1,0 +1,193 @@
+// Mirrors docs/CONTRACT.md "Types". Keep in sync with the contract, not with Kick.
+
+export type ApiErrorKind =
+  | "network"
+  | "notFound"
+  | "unauthorized"
+  | "blocked"
+  | "rateLimited"
+  | "invalid"
+  | "internal";
+
+export type Category = {
+  id: number;
+  slug: string;
+  name: string;
+  thumbnail: string | null;
+  viewers?: number;
+  tags?: string[];
+};
+
+export type Live = {
+  id: number;
+  title: string;
+  viewers: number;
+  startedAt: string;
+  category: Category | null;
+  language: string | null;
+  tags: string[];
+  mature: boolean;
+  thumbnail: string | null;
+  playbackUrl: string | null;
+};
+
+export type ChatModes = {
+  slow: number | null;
+  followersOnly: number | null;
+  subscribersOnly: boolean;
+  emotesOnly: boolean;
+};
+
+export type Channel = {
+  id: number;
+  userId: number;
+  slug: string;
+  name: string;
+  verified: boolean;
+  followers: number;
+  bio: string;
+  avatar: string | null;
+  banner: string | null;
+  chatroomId: number;
+  chatModes: ChatModes;
+  live: Live | null;
+  following: boolean | null;
+};
+
+export type LiveCard = {
+  slug: string;
+  name: string;
+  avatar: string | null;
+  title: string;
+  category: Category | null;
+  language: string | null;
+  viewers: number;
+  /** The streamer chose not to show the count. */
+  viewersHidden: boolean;
+  mature: boolean;
+  startedAt: string;
+  thumbnail: string | null;
+};
+
+export type Page<T> = { items: T[]; nextCursor: string | null };
+
+export type Vod = {
+  id: string;
+  title: string;
+  startedAt: string;
+  durationMs: number;
+  views: number;
+  category: Category | null;
+  thumbnail: string | null;
+};
+
+export type VodSource = { id: string; playbackUrl: string; durationMs: number };
+
+export type Clip = {
+  id: string;
+  title: string;
+  durationS: number;
+  views: number;
+  createdAt: string;
+  creator: string;
+  category: Category | null;
+  thumbnail: string | null;
+  channelSlug: string;
+};
+
+export type ClipSource = { id: string; videoUrl: string };
+
+export type Badge = { type: string; text: string; count: number | null };
+
+export type EmoteRef = { id: number; name: string; src: string };
+export type Token = { text: string } | { emote: EmoteRef };
+
+export type ChatUser = { id: number; username: string; slug: string; color: string | null };
+
+export type ChatMessage = {
+  id: string;
+  at: string;
+  user: ChatUser;
+  badges: Badge[];
+  replyTo: { id: string; user: string; text: string } | null;
+  tokens: Token[];
+};
+
+export type Emote = { id: number; name: string; src: string; subscribersOnly: boolean };
+export type EmoteSet = { name: string; owner: string | null; emotes: Emote[] };
+
+export type SearchChannel = {
+  slug: string;
+  name: string;
+  avatar: string | null;
+  followers: number;
+  verified: boolean;
+  isLive: boolean;
+};
+
+export type SearchResult = { channels: SearchChannel[]; categories: Category[] };
+
+export type Me = { id: number; username: string; slug: string; avatar: string | null };
+
+export type FollowedLive = {
+  title: string;
+  viewers: number;
+  category: Category | null;
+  thumbnail: string | null;
+  startedAt: string;
+};
+
+export type FollowedChannel = {
+  slug: string;
+  name: string;
+  avatar: string | null;
+  live: FollowedLive | null;
+};
+
+export type ClipSort = "view" | "date";
+export type ClipTime = "day" | "week" | "month" | "all";
+
+export type ReplyTarget = { id: string; content: string; userId: number; username: string };
+
+export type ChatStatus = "connecting" | "connected" | "reconnecting" | "offline";
+
+export type ChannelUser = {
+  id: number;
+  username: string;
+  slug: string;
+  avatar: string | null;
+  createdAt: string | null;
+  followingSince: string | null;
+  subscribedMonths: number;
+  moderator: boolean;
+  owner: boolean;
+  banned: boolean;
+};
+
+export type GrabTarget =
+  | { kind: "live"; slug: string }
+  | { kind: "vod"; channelId: number; id: string; range?: [number, number] }
+  | { kind: "clip"; id: string };
+
+export type GrabUpdate = {
+  id: number;
+  state: "running" | "done" | "failed";
+  bytes: number;
+  seconds: number;
+  total: number | null;
+  path: string | null;
+};
+
+export type EventMap = {
+  "grab:update": GrabUpdate;
+  "chat:message": { channelId: number; message: ChatMessage };
+  "chat:deleted": { channelId: number; messageId: string };
+  "chat:userBanned": { channelId: number; username: string; permanent: boolean; expiresAt: string | null };
+  "chat:cleared": { channelId: number };
+  "chat:pinned": { channelId: number; message: ChatMessage | null; finishAt: string | null };
+  "chat:modes": { channelId: number; chatModes: ChatModes };
+  "chat:status": { channelId: number; state: ChatStatus };
+  "channel:live": { channelId: number; live: boolean };
+  "channel:host": { channelId: number; target: { slug: string; name: string } };
+  "auth:changed": Me | null;
+};

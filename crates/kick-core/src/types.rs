@@ -1,0 +1,282 @@
+//! The contract types (`docs/CONTRACT.md`), serialized camelCase.
+
+use serde::Serialize;
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Category {
+    pub id: u64,
+    pub slug: String,
+    pub name: String,
+    pub thumbnail: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub viewers: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Live {
+    pub id: u64,
+    pub title: String,
+    pub viewers: u64,
+    pub started_at: String,
+    pub category: Option<Category>,
+    pub language: Option<String>,
+    pub tags: Vec<String>,
+    pub mature: bool,
+    pub thumbnail: Option<String>,
+    /// Signed HLS master playlist. A credential: never log it.
+    pub playback_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatModes {
+    /// Seconds between messages.
+    pub slow: Option<u64>,
+    /// Minutes a viewer must have followed.
+    pub followers_only: Option<u64>,
+    pub subscribers_only: bool,
+    pub emotes_only: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Channel {
+    pub id: u64,
+    pub user_id: u64,
+    pub slug: String,
+    pub name: String,
+    pub verified: bool,
+    pub followers: u64,
+    pub bio: String,
+    pub avatar: Option<String>,
+    pub banner: Option<String>,
+    pub chatroom_id: u64,
+    pub chat_modes: ChatModes,
+    pub live: Option<Live>,
+    pub following: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveCard {
+    pub slug: String,
+    pub name: String,
+    pub avatar: Option<String>,
+    pub title: String,
+    pub category: Option<Category>,
+    pub language: Option<String>,
+    pub viewers: u64,
+    /// The streamer chose not to show the count.
+    pub viewers_hidden: bool,
+    pub mature: bool,
+    pub started_at: String,
+    pub thumbnail: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Page<T> {
+    pub items: Vec<T>,
+    pub next_cursor: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Vod {
+    pub id: String,
+    pub title: String,
+    pub started_at: String,
+    pub duration_ms: u64,
+    pub views: u64,
+    pub category: Option<Category>,
+    pub thumbnail: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VodSource {
+    pub id: String,
+    pub playback_url: String,
+    pub duration_ms: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Clip {
+    pub id: String,
+    pub title: String,
+    pub duration_s: u64,
+    pub views: u64,
+    pub created_at: String,
+    pub creator: String,
+    pub category: Option<Category>,
+    pub thumbnail: Option<String>,
+    pub channel_slug: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClipSource {
+    pub id: String,
+    pub video_url: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Badge {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub text: String,
+    pub count: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EmoteRef {
+    pub id: u64,
+    pub name: String,
+    pub src: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(untagged)]
+pub enum Token {
+    Text { text: String },
+    Emote { emote: EmoteRef },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatUser {
+    pub id: u64,
+    pub username: String,
+    pub slug: String,
+    pub color: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplyTo {
+    pub id: String,
+    pub user: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatMessage {
+    pub id: String,
+    pub at: String,
+    pub user: ChatUser,
+    pub badges: Vec<Badge>,
+    pub reply_to: Option<ReplyTo>,
+    pub tokens: Vec<Token>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Emote {
+    pub id: u64,
+    pub name: String,
+    pub src: String,
+    pub subscribers_only: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EmoteSet {
+    pub name: String,
+    pub owner: Option<String>,
+    pub emotes: Vec<Emote>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchChannel {
+    pub slug: String,
+    pub name: String,
+    pub avatar: Option<String>,
+    pub followers: u64,
+    pub verified: bool,
+    pub is_live: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResult {
+    pub channels: Vec<SearchChannel>,
+    pub categories: Vec<Category>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Me {
+    pub id: u64,
+    pub username: String,
+    pub slug: String,
+    pub avatar: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FollowedLive {
+    pub title: String,
+    pub viewers: u64,
+    pub category: Option<Category>,
+    pub thumbnail: Option<String>,
+    pub started_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FollowedChannel {
+    pub slug: String,
+    pub name: String,
+    pub avatar: Option<String>,
+    pub live: Option<FollowedLive>,
+}
+
+/// The message a `chat_send` replies to.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplyTarget {
+    pub id: String,
+    pub content: String,
+    pub user_id: u64,
+    pub username: String,
+}
+
+/// The current pin of a chat (`chat:pinned`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Pin {
+    pub message: Option<ChatMessage>,
+    pub finish_at: Option<String>,
+}
+
+/// Messages and the current pin, as `chat_history` reads them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChatHistory {
+    pub messages: Vec<ChatMessage>,
+    pub pin: Pin,
+}
+
+/// A chatter as seen from one channel.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelUser {
+    pub id: u64,
+    pub username: String,
+    pub slug: String,
+    pub avatar: Option<String>,
+    pub created_at: Option<String>,
+    pub following_since: Option<String>,
+    pub subscribed_months: u64,
+    pub moderator: bool,
+    pub owner: bool,
+    pub banned: bool,
+}

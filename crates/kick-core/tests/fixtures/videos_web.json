@@ -1,0 +1,806 @@
+{
+  "data": [
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "ja",
+        "pl",
+        "pt",
+        "th",
+        "zh"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 0,
+      "id": "01a2860c-f5b0-7acd-9379-5dc46be9efbe",
+      "is_live": true,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2027-01-16T22:08:46Z",
+      "recording_url": "",
+      "start_time": "2026-12-17T22:08:46Z",
+      "status": "public",
+      "thumbnail": {
+        "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🦺LIVE🦺DRAMA🦺NEWS🦺VIDEOS🦺REACTS🦺VIBE DEV🦺HANK FINALE🦺TRYING TO GET THIS GAME FINISHED🦺AND OTHER PROJECTS🦺",
+      "viewer_count": 0
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "ja",
+        "pl",
+        "pt",
+        "th",
+        "zh"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 29594,
+      "end_time": "2026-12-17T09:45:30Z",
+      "id": "01a2819f-75e8-7a5f-aa76-bbb6d787dd5f",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2027-01-16T01:30:41Z",
+      "recording_url": "",
+      "start_time": "2026-12-17T01:30:41Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 14797000,
+        "src": "https://web.kick.com/api/v1/videos/01a2819f-75e8-7a5f-aa76-bbb6d787dd5f/thumbnails/14797000.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🌉LIVE🌉DRAMA🌉NEWS🌉ALERT🌉VIBECODE SESSION🌉LATE NIGHT GAME DEV🌉TLB PRODUCTIONS🌉SWARMLABS🌉WHATEVER YOU CALL IT🌉LIVE SESSION🌉",
+      "viewer_count": 115062
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "ja",
+        "pl",
+        "pt",
+        "th",
+        "zh"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 40947,
+      "end_time": "2026-12-16T08:54:06Z",
+      "id": "01a27b9c-cb78-77b5-b7ca-409f9e53b393",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2027-01-14T21:30:03Z",
+      "recording_url": "",
+      "start_time": "2026-12-15T21:30:03Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 20473500,
+        "src": "https://web.kick.com/api/v1/videos/01a27b9c-cb78-77b5-b7ca-409f9e53b393/thumbnails/20473500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🐃LIVE🐃ALERT🐃DRAMA🐃NEWS🐃VIDEOS🐃REACTS🐃THINGS🐃LOCK IN🐃SLOP CODDING A LITTLE🐃BIG PROGRESS🐃ON GAME🐃MAYBE RELEASE TODAY?🐃BOOP🐃",
+      "viewer_count": 201518
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "ja",
+        "pt",
+        "th",
+        "pl"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 41929,
+      "end_time": "2026-12-14T06:48:22Z",
+      "id": "01a270cd-fac8-71fa-94f6-f3f3c0af0ee8",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2027-01-12T19:07:57Z",
+      "recording_url": "",
+      "start_time": "2026-12-13T19:07:57Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 20964500,
+        "src": "https://web.kick.com/api/v1/videos/01a270cd-fac8-71fa-94f6-f3f3c0af0ee8/thumbnails/20964500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🛜LIVE🛜ALERT🛜LOCKIN🛜BIG🛜DAY🛜DRAMA🛜NEWS🛜VIDEOS🛜HYPERCODING🛜REAL VIDEO GAMES🛜FOR EVERYONE🛜ASTRA MEGACOOKING TODAY🛜PULL UP🛜",
+      "viewer_count": 245046
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "ja",
+        "pt",
+        "th",
+        "pl"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 30880,
+      "end_time": "2026-12-12T08:01:55Z",
+      "id": "01a2676d-9e98-72ff-9889-0a9285168dce",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2027-01-10T23:26:07Z",
+      "recording_url": "",
+      "start_time": "2026-12-11T23:26:07Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 15475500,
+        "src": "https://web.kick.com/api/v1/videos/01a2676d-9e98-72ff-9889-0a9285168dce/thumbnails/15475500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🦺LIVE🦺ALERT🦺DRAMA🦺NEWS🦺VIDEOS🦺REACTS🦺VIBE CODE IDEAS🦺COOKING🦺NEW PROJECTS HAPPENING🦺DISCOVERING🦺NEW POWERS🦺NO ANTI-CLANKERS🦺",
+      "viewer_count": 197218
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "ja",
+        "pt",
+        "th",
+        "pl"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 24842,
+      "end_time": "2026-12-11T07:01:20Z",
+      "id": "01a2626b-02f0-75c1-b36c-362d737a2d9f",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2027-01-10T00:05:10Z",
+      "recording_url": "",
+      "start_time": "2026-12-11T00:05:10Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 12486000,
+        "src": "https://web.kick.com/api/v1/videos/01a2626b-02f0-75c1-b36c-362d737a2d9f/thumbnails/12486000.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "📸LIVE📸ALERT📸THE GAME AWARDS📸ARE HERE📸IMPORTANT📸TRAILERS📸LOCK IN📸PULL UP📸BEFORE TOO LATE📸BIGGEST DAY IN GAMING📸SINCE 1995📸",
+      "viewer_count": 160017
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "pt",
+        "pl"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 33331,
+      "end_time": "2026-12-10T09:12:20Z",
+      "id": "01a25d3b-8ed0-7caf-8dd1-42e5aed02af5",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2027-01-08T23:55:14Z",
+      "recording_url": "",
+      "start_time": "2026-12-09T23:55:14Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 16665500,
+        "src": "https://web.kick.com/api/v1/videos/01a25d3b-8ed0-7caf-8dd1-42e5aed02af5/thumbnails/16665500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🍥LIVE🍥ALERT🍥DRAMA🍥NEWS🍥VIDEOS🍥REACTS🍥LOCK IN🍥GAMES🍥MAYBE VIBECODE🍥NEW IDEAS🍥PULL UP🍥QUICKLY🍥BEFORE TOO LATE🍥",
+      "viewer_count": 128580
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "pt",
+        "pl"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 37841,
+      "end_time": "2026-12-09T07:30:14Z",
+      "id": "01a25772-e408-7433-a9a7-4fc7a1417baa",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2027-01-07T20:57:57Z",
+      "recording_url": "",
+      "start_time": "2026-12-08T20:57:57Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 18920500,
+        "src": "https://web.kick.com/api/v1/videos/01a25772-e408-7433-a9a7-4fc7a1417baa/thumbnails/18920500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🩳LIVE🩳CLICK🩳DRAMA🩳NEWS🩳VIDEOS🩳GAMES🩳REACTS🩳THINGS🩳STUFF🩳IMPORTANT BROADCAST🩳LOCK IT IN",
+      "viewer_count": 121186
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "pt",
+        "pl"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 33848,
+      "end_time": "2026-12-07T09:05:07Z",
+      "id": "01a24db9-fbe0-74dd-9cbf-b0f7d4fc49ad",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2027-01-05T23:39:24Z",
+      "recording_url": "",
+      "start_time": "2026-12-06T23:39:24Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 16924000,
+        "src": "https://web.kick.com/api/v1/videos/01a24db9-fbe0-74dd-9cbf-b0f7d4fc49ad/thumbnails/16924000.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "4908304982309495798598475934795634586754572",
+      "viewer_count": 85174
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "pt",
+        "pl"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 54080,
+      "end_time": "2026-12-06T10:55:29Z",
+      "id": "01a247c3-f3d0-7b2c-91cd-21dc0a6251ff",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2027-01-04T19:52:34Z",
+      "recording_url": "",
+      "start_time": "2026-12-05T19:52:34Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 27040000,
+        "src": "https://web.kick.com/api/v1/videos/01a247c3-f3d0-7b2c-91cd-21dc0a6251ff/thumbnails/27040000.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🤡LIVE🤡CLICK🤡HERE🤡LOCK IN🤡DRAMA🤡NEWS🤡VIDEOS🤡RAGEBAIT FREE🤡BROADCAST🤡GAMES🤡REACTS🤡STUFF🤡",
+      "viewer_count": 77747
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "pt",
+        "pl"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 35446,
+      "end_time": "2026-12-04T07:53:07Z",
+      "id": "01a23dec-9ab0-7c76-8848-3eebb6d3ec5f",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2027-01-02T22:00:46Z",
+      "recording_url": "",
+      "start_time": "2026-12-03T22:00:46Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 17723000,
+        "src": "https://web.kick.com/api/v1/videos/01a23dec-9ab0-7c76-8848-3eebb6d3ec5f/thumbnails/17723000.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🐧LIVE🐧CLICK🐧LOCK IN🐧DRAMA🐧NEWS🐧VIDEOS🐧GAMES🐧REACTS🐧IMPORTANT BROADCAST🐧PULL UP🐧QUICKLY🐧ALERT🐧RED ALERT🐧",
+      "viewer_count": 68804
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "pt"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 39601,
+      "end_time": "2026-12-02T10:45:13Z",
+      "id": "01a233fe-0840-76cf-9492-50c3ae1dc676",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2026-12-31T23:43:36Z",
+      "recording_url": "",
+      "start_time": "2026-12-01T23:43:36Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 19800500,
+        "src": "https://web.kick.com/api/v1/videos/01a233fe-0840-76cf-9492-50c3ae1dc676/thumbnails/19800500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🐺LIVE🐺CLICK🐺HERE🐺LOCK IN🐺DRAMA🐺NEWS🐺VIDEOS🐺GAMES🐺REACTS🐺DOING STUFF🐺IDK🐺JUST LOCK IN LITTLE BUDDY🐺",
+      "viewer_count": 68715
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "pt"
+      ],
+      "category": {
+        "id": 19801,
+        "name": "Just Volleyball",
+        "slug": "just-volleyball"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 38717,
+      "end_time": "2026-12-01T08:29:45Z",
+      "id": "01a22e69-2b30-77b4-bd96-cf08a2bb583a",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2026-12-30T21:42:54Z",
+      "recording_url": "",
+      "start_time": "2026-11-30T21:42:54Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 19358500,
+        "src": "https://web.kick.com/api/v1/videos/01a22e69-2b30-77b4-bd96-cf08a2bb583a/thumbnails/19358500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🐈LIVE🐈CLICK🐈HERE🐈LOCK IN🐈DRAMA🐈NEWS🐈VIDEOS🐈REACTS🐈BEST GAMER 2026🐈BEST STREAMER IN THE W O R L D 🐈",
+      "viewer_count": 66104
+    },
+    {
+      "caption_language_codes": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "pt"
+      ],
+      "category": {
+        "id": 343,
+        "name": "Factorio",
+        "slug": "factorio"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 35443,
+      "end_time": "2026-11-29T07:46:24Z",
+      "id": "01a22426-b818-7572-ad81-fc83183561e9",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2026-12-28T21:54:07Z",
+      "recording_url": "",
+      "start_time": "2026-11-28T21:54:07Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 17721500,
+        "src": "https://web.kick.com/api/v1/videos/01a22426-b818-7572-ad81-fc83183561e9/thumbnails/17721500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🤖LIVE🤖CLICK🤖HERE🤖BACK IN VICE CITY🤖COOL🤖DRAMA🤖NEWS🤖VIDEOS🤖REACTS🤖GAMES🤖STUFF🤖LOCK IT IN🤖CUZZO🤖",
+      "viewer_count": 89395
+    },
+    {
+      "caption_language_codes": [
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 41017,
+      "end_time": "2026-11-26T09:45:07Z",
+      "id": "01a214cb-42f8-75cd-b00f-f083ea893dfd",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2026-12-25T22:19:55Z",
+      "recording_url": "",
+      "start_time": "2026-11-25T22:19:55Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 20508500,
+        "src": "https://web.kick.com/api/v1/videos/01a214cb-42f8-75cd-b00f-f083ea893dfd/thumbnails/20508500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🐝LIVE🐝CLICK🐝HERE🐝DRAMA🐝NEWS🐝VIDEOS🐝LOCK IN🐝QUICKLY🐝IMPORTANT MEGA DAY🐝WOW🐝I LOVE IT🐝",
+      "viewer_count": 80210
+    },
+    {
+      "caption_language_codes": [
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de"
+      ],
+      "category": {
+        "id": 19671,
+        "name": "The Legend of Zelda: Ocarina of Time",
+        "slug": "the-legend-of-zelda-ocarina-of-time-1"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 38787,
+      "end_time": "2026-11-25T07:37:36Z",
+      "id": "01a20f53-0dd8-717a-9448-de51354741b0",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2026-12-24T20:50:31Z",
+      "recording_url": "",
+      "start_time": "2026-11-24T20:50:31Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 19414000,
+        "src": "https://web.kick.com/api/v1/videos/01a20f53-0dd8-717a-9448-de51354741b0/thumbnails/19414000.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🐌LIVE🐌DRAMA🐌NEWS🐌VIDEOS🐌GAMES🐌IMPORTANT🐌BROADCAST🐌THINGS🐌LOCK IN🐌PULL UP🐌QUICK🐌",
+      "viewer_count": 77463
+    },
+    {
+      "caption_language_codes": [
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de"
+      ],
+      "category": {
+        "id": 13155,
+        "name": "Grand Theft Auto VI (GTA)",
+        "slug": "grand-theft-auto-vi"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 40956,
+      "end_time": "2026-11-23T06:53:26Z",
+      "id": "01a204bb-f2e0-7379-bdd1-a56390f10160",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2026-12-22T19:29:16Z",
+      "recording_url": "",
+      "start_time": "2026-11-22T19:29:16Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 20478000,
+        "src": "https://web.kick.com/api/v1/videos/01a204bb-f2e0-7379-bdd1-a56390f10160/thumbnails/20478000.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "⌛DROPS⌛60 FPS⌛GTA 6⌛BEATING THE GAME⌛THE FINAL HOURS⌛DONT MISS IT⌛BEST ENDING ONLY⌛BEST PLAYER OF GAMES⌛FULL REVIEW AFTER⌛COOL⌛",
+      "viewer_count": 140895
+    },
+    {
+      "caption_language_codes": [
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 31009,
+      "end_time": "2026-11-22T09:59:42Z",
+      "id": "01a200d7-e698-7c70-b0da-44f46b0c8fec",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2026-12-22T01:21:19Z",
+      "recording_url": "",
+      "start_time": "2026-11-22T01:21:19Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 15504500,
+        "src": "https://web.kick.com/api/v1/videos/01a200d7-e698-7c70-b0da-44f46b0c8fec/thumbnails/15504500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🫂 DROPS 🫂 60 FPS 🫂 GTA 6 🫂 FINISHING GAME IN ONE GO 🫂 LOCK IT IN 🫂 YAY 🫂 THE BEST PLAYER 🫂 OF ALL TIME 🫂 IS HERE 🫂",
+      "viewer_count": 122239
+    },
+    {
+      "caption_language_codes": [
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de"
+      ],
+      "category": {
+        "id": 13155,
+        "name": "Grand Theft Auto VI (GTA)",
+        "slug": "grand-theft-auto-vi"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 42815,
+      "end_time": "2026-11-21T09:30:31Z",
+      "id": "01a1fae2-a5c0-754b-888b-c05cc64e9741",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2026-12-20T21:35:20Z",
+      "recording_url": "",
+      "start_time": "2026-11-20T21:35:20Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 21407500,
+        "src": "https://web.kick.com/api/v1/videos/01a1fae2-a5c0-754b-888b-c05cc64e9741/thumbnails/21407500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🥊60 FPS🥊GTA 6 PLAYTHROUGH🥊LIVE🥊FINISHING THE GAME PERHAPS🥊LOCK IT IN🥊BEST GTA 6 AIMER🥊BEST GTA 6 DRIVER🥊BEST GTA 6 PLAYER🥊",
+      "viewer_count": 152053
+    },
+    {
+      "caption_language_codes": [
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 48979,
+      "end_time": "2026-11-20T10:40:57Z",
+      "id": "01a1f59e-bb58-7ee4-a5ad-0a97dc718b1a",
+      "is_live": false,
+      "is_mature": true,
+      "language": "en",
+      "original_expires_at": "2026-12-19T21:03:03Z",
+      "recording_url": "",
+      "start_time": "2026-11-19T21:03:03Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 24489500,
+        "src": "https://web.kick.com/api/v1/videos/01a1f59e-bb58-7ee4-a5ad-0a97dc718b1a/thumbnails/24489500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🥥60 FPS GTA 6🥥LIVE🥥FINISHING PLAYTHROUGH🥥NOW🥥LONG STREAM PROBABLY🥥VERY COOL🥥LOCK IT IN🥥",
+      "viewer_count": 229617
+    },
+    {
+      "caption_language_codes": [
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de"
+      ],
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting"
+      },
+      "channel": {
+        "id": 668,
+        "slug": "xqc",
+        "username": "xQc"
+      },
+      "duration": 83735,
+      "end_time": "2026-11-19T05:45:04Z",
+      "id": "01a1ed57-2610-76fd-8ff7-96c8cbb0c1f4",
+      "is_live": false,
+      "is_mature": false,
+      "language": "en",
+      "original_expires_at": "2026-12-18T06:27:54Z",
+      "recording_url": "",
+      "start_time": "2026-11-18T06:27:54Z",
+      "status": "public",
+      "thumbnail": {
+        "frame_ms": 41867500,
+        "src": "https://web.kick.com/api/v1/videos/01a1ed57-2610-76fd-8ff7-96c8cbb0c1f4/thumbnails/41867500.jpeg?cwt=REDACTED",
+        "srcSet": ""
+      },
+      "tier": "unverified",
+      "title": "🌴 LIVE 🌴 GTA 6 🌴 AT 6AM EST 🌴 STUFF BEFORE 🌴 ALERT 🌴 NOT A DRILL 🌴 NZ FLIGHT TAKEN 🌴 LIVE 🌴 DONT MISS IT 🌴 ONESHOTTING THE GAME?",
+      "viewer_count": 408423
+    }
+  ],
+  "message": "Success"
+}

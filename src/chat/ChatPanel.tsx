@@ -1,0 +1,515 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { api, toApiError } from "../api/commands";
+import type { Channel, ChatMessage, ChatModes, Emote, EmoteSet } from "../api/types";
+import { fmtSpan } from "../lib/format";
+import { useQuery } from "../lib/query";
+import { useStore } from "../lib/store";
+import { auth, handleSessionError, signIn, useMe } from "../state/auth";
+import { openSettings } from "../shell/panels";
+import { chat, retryChat, setChatTarget, setPaused, useChat } from "../state/chat";
+import { chatTools } from "../state/chatTools";
+import { isFiltered } from "../state/mentions";
+import { prefs, usePref } from "../state/prefs";
+import { useCinema } from "../state/view";
+import { player } from "../state/player";
+import { useRoute } from "../state/router";
+import { toast } from "../state/toasts";
+import { ErrorState, IconButton, Skel } from "../ui/common";
+import { Icon } from "../ui/Icon";
+import { ChatTools } from "./ChatTools";
+import { EmotePicker } from "./EmotePicker";
+import { MessageRow, plainText, Tokens, type MessageActions } from "./Message";
+
+const MAX_LEN = 500;
+
+/** Chat follows the open channel page; elsewhere it follows the playing channel. */
+export function useChatTargetSync() {
+  const route = useRoute();
+  const playing = useStore(player, (s) => s.source?.channel ?? null);
+  const slug = route.name === "channel" ? route.slug : (playing?.slug ?? null);
+  const { data } = useQuery<Channel>(slug ? `channel:${slug}` : null, () => api.channelGet(slug!), 60_000);
+  const ready = data && data.slug === slug ? data : null;
+  useEffect(() => {
+    if (!slug) setChatTarget(null);
+    else if (ready)
+      setChatTarget({
+        channelId: ready.id,
+        chatroomId: ready.chatroomId,
+        slug: ready.slug,
+        name: ready.name,
+        modes: ready.chatModes,
+      });
+  }, [slug, ready]);
+}
+
+function ModeIcons({ modes }: { modes: ChatModes | null }) {
+  if (!modes) return null;
+  return (
+    <span className="chat-modes">
+      {modes.slow !== null && modes.slow > 0 && (
+        <span className="chat-mode" data-tip={`Yavaş mod · ${modes.slow} sn`}>
+          <Icon name="slow" size={14} />
+        </span>
+      )}
+      {modes.followersOnly !== null && (
+        <span
+          className="chat-mode"
+          data-tip={modes.followersOnly > 0 ? `Takipçi modu · en az ${fmtSpan(modes.followersOnly * 60_000)} takip` : "Takipçi modu"}
+        >
+          <Icon name="followers" size={14} />
+        </span>
+      )}
+      {modes.subscribersOnly && (
+        <span className="chat-mode" data-tip="Abone modu">
+          <Icon name="star" size={14} />
+        </span>
+      )}
+      {modes.emotesOnly && (
+        <span className="chat-mode" data-tip="Yalnızca emote">
+          <Icon name="smile" size={14} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Pinned() {
+  const pinned = useChat((s) => s.pinned);
+  const [open, setOpen] = useState(true);
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => {
+    setExpired(false);
+    setOpen(true);
+    if (!pinned?.finishAt) return;
+    const ms = Date.parse(pinned.finishAt) - Date.now();
+    if (ms <= 0) {
+      setExpired(true);
+      return;
+    }
+    const id = window.setTimeout(() => setExpired(true), Math.min(ms, 2 ** 31 - 1));
+    return () => window.clearTimeout(id);
+  }, [pinned]);
+
+  if (!pinned || expired) return null;
+  const m = pinned.message;
+  return (
+    <div className="chat-pinned" data-open={open ? "" : undefined}>
+      <button type="button" className="chat-pinned-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Icon name="pin" size={12} />
+        <span>Sabitlenmiş · {m.user.username}</span>
+        <Icon name="chevronDown" size={12} className={open ? "" : "rot-90"} />
+      </button>
+      {open && (
+        <div className="chat-pinned-body">
+          <Tokens tokens={m.tokens} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function List({ actions }: { actions: MessageActions }) {
+  const all = useChat((s) => s.rows);
+  const users = usePref("chatMutedUsers");
+  const words = usePref("chatMutedWords");
+  const bots = usePref("chatHideBots");
+  const commands = usePref("chatHideCommands");
+  const notices = usePref("chatNotices");
+  const rows = useMemo(() => {
+    const f = { users, words, bots, commands };
+    if (!users.length && !words.length && !bots && !commands && notices) return all;
+    return all.filter((r) => (r.kind === "sys" ? notices || !!r.link : !isFiltered(r.m, f)));
+  }, [all, users, words, bots, commands, notices]);
+  const pending = useChat((s) => s.pending.length);
+  const paused = useChat((s) => s.paused);
+  const history = useChat((s) => s.history);
+  const historyError = useChat((s) => s.historyError);
+  const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const intent = useRef(0);
+
+  const toBottom = useCallback(() => {
+    const el = scroller.current;
+    if (el && !chat.get().paused) el.scrollTop = el.scrollHeight;
+  }, []);
+
+  useLayoutEffect(toBottom, [rows, toBottom]);
+
+  useEffect(() => {
+    const el = content.current;
+    if (!el) return;
+    const ro = new ResizeObserver(toBottom);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [toBottom]);
+
+  const onScroll = () => {
+    const el = scroller.current;
+    if (!el) return;
+    const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (gap < 24) setPaused(false);
+    else if (gap > 48 && performance.now() - intent.current < 1000) setPaused(true);
+  };
+  const markIntent = () => {
+    intent.current = performance.now();
+  };
+
+  return (
+    <div className="chat-list-wrap">
+      <div
+        ref={scroller}
+        className="chat-list"
+        onScroll={onScroll}
+        onWheel={markIntent}
+        onPointerDown={markIntent}
+        onKeyDown={markIntent}
+        tabIndex={-1}
+      >
+        <div ref={content} className="chat-content">
+          {history === "loading" && rows.length === 0 && (
+            <div className="chat-skel">
+              {Array.from({ length: 8 }, (_, i) => (
+                <div key={i} className="chat-skel-row">
+                  <Skel w={60 + ((i * 37) % 50)} h={10} />
+                  <Skel w={`${40 + ((i * 53) % 50)}%`} h={10} />
+                </div>
+              ))}
+            </div>
+          )}
+          {history === "error" && rows.length === 0 && historyError && (
+            <ErrorState error={historyError} onRetry={retryChat} compact />
+          )}
+          {history === "ready" && rows.length === 0 && <div className="chat-empty">Henüz mesaj yok</div>}
+          {rows.map((r) => (
+            <MessageRow key={r.id} row={r} actions={actions} />
+          ))}
+        </div>
+      </div>
+      {paused && (
+        <button
+          type="button"
+          className="chat-jump"
+          onClick={() => {
+            setPaused(false);
+            requestAnimationFrame(() => {
+              const el = scroller.current;
+              if (el) el.scrollTop = el.scrollHeight;
+            });
+          }}
+        >
+          <Icon name="chevronDown" size={12} />
+          {pending > 0 ? `Yeni mesajlar · ${pending >= 200 ? "200+" : pending}` : "En alta in"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function encode(text: string, sets: EmoteSet[] | undefined): string {
+  if (!sets) return text;
+  const byName = new Map<string, Emote>();
+  for (const s of sets) for (const e of s.emotes) if (!byName.has(e.name)) byName.set(e.name, e);
+  return text.replace(/\S+/g, (w) => {
+    const e = byName.get(w);
+    return e ? `[emote:${e.id}:${e.name}]` : w;
+  });
+}
+
+function Composer({
+  chatroomId,
+  slug,
+  modes,
+  reply,
+  clearReply,
+  draftRef,
+}: {
+  chatroomId: number;
+  slug: string;
+  modes: ChatModes | null;
+  reply: ChatMessage | null;
+  clearReply: () => void;
+  draftRef: React.RefObject<((s: string) => void) | null>;
+}) {
+  const me = useMe();
+  const ready = useStore(auth, (s) => s.ready);
+  const busy = useStore(auth, (s) => s.signingIn);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const pickerBtn = useRef<HTMLButtonElement>(null);
+  const emotes = useQuery<EmoteSet[]>(`emotes:${slug}`, () => api.channelEmotes(slug), 10 * 60_000);
+
+  useEffect(() => {
+    setText("");
+    setPicker(false);
+  }, [slug]);
+
+  useEffect(() => {
+    draftRef.current = (s: string) => {
+      setText((t) => (t && !t.endsWith(" ") ? `${t} ${s}` : t + s));
+      input.current?.focus();
+    };
+    return () => {
+      draftRef.current = null;
+    };
+  }, [draftRef]);
+
+  useEffect(() => {
+    if (reply) input.current?.focus();
+  }, [reply]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [cooldown]);
+
+  const closePicker = useCallback(() => setPicker(false), []);
+
+  if (!ready) return <div className="composer composer-off" />;
+  if (!me)
+    return (
+      <div className="composer composer-off">
+        <button type="button" className="composer-signin" disabled={busy} onClick={() => void signIn()}>
+          <Icon name="login" size={14} />
+          {busy ? "Giriş penceresi açık" : "Sohbet için giriş yap"}
+        </button>
+      </div>
+    );
+
+  const send = async () => {
+    const content = text.trim();
+    if (!content || sending || cooldown > 0) return;
+    setSending(true);
+    try {
+      await api.chatSend(
+        chatroomId,
+        encode(content, emotes.data),
+        reply
+          ? { id: reply.id, content: plainText(reply.tokens), userId: reply.user.id, username: reply.user.username }
+          : undefined,
+      );
+      setText("");
+      clearReply();
+      if (modes?.slow) setCooldown(modes.slow);
+    } catch (e) {
+      const err = toApiError(e);
+      if (err.kind === "rateLimited") toast("Çok hızlı yazıyorsun, biraz bekle");
+      else if (err.kind === "blocked")
+        toast(
+          modes?.followersOnly !== null && modes?.followersOnly !== undefined
+            ? "Mesaj gönderilemedi: takipçi modu açık"
+            : modes?.subscribersOnly
+              ? "Mesaj gönderilemedi: abone modu açık"
+              : "Mesaj gönderilemedi",
+        );
+      else handleSessionError(err, "Mesaj gönderilemedi");
+    } finally {
+      setSending(false);
+      input.current?.focus();
+    }
+  };
+
+  const placeholder =
+    cooldown > 0
+      ? `Yavaş mod · ${cooldown} sn`
+      : modes?.subscribersOnly
+        ? "Abone modu açık"
+        : modes?.emotesOnly
+          ? "Yalnızca emote"
+          : "Mesaj gönder";
+
+  return (
+    <div className="composer">
+      {picker && (
+        <EmotePicker
+          sets={emotes.data}
+          error={emotes.error}
+          onRetry={emotes.reload}
+          anchor={pickerBtn.current}
+          onClose={closePicker}
+          onPick={(e) => {
+            setText((t) => (t && !t.endsWith(" ") ? `${t} ${e.name} ` : `${t}${e.name} `));
+            input.current?.focus();
+          }}
+        />
+      )}
+      {reply && (
+        <div className="composer-reply">
+          <Icon name="reply" size={12} />
+          <span className="composer-reply-text">
+            <b>@{reply.user.username}</b> {plainText(reply.tokens)}
+          </span>
+          <button type="button" className="composer-reply-x" aria-label="Yanıtı iptal et" onClick={clearReply}>
+            <Icon name="x" size={12} />
+          </button>
+        </div>
+      )}
+      <div className="composer-box">
+        <input
+          ref={input}
+          className="composer-input"
+          value={text}
+          maxLength={MAX_LEN}
+          placeholder={placeholder}
+          spellCheck={false}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              void send();
+            } else if (e.key === "Escape") {
+              if (reply) clearReply();
+              else input.current?.blur();
+            }
+          }}
+        />
+        {text.length > MAX_LEN - 80 && <span className="composer-count tnum">{MAX_LEN - text.length}</span>}
+        <IconButton
+          ref={pickerBtn}
+          variant="glyph"
+          icon="smile"
+          tip="Emote"
+          active={picker}
+          onClick={() => setPicker(!picker)}
+        />
+        <IconButton
+          variant="glyph"
+          icon="send"
+          tip="Gönder"
+          tipKey="Enter"
+          disabled={!text.trim() || sending || cooldown > 0}
+          onClick={() => void send()}
+        />
+      </div>
+    </div>
+  );
+}
+
+const STATUS_TEXT: Record<string, string> = {
+  connecting: "Bağlanıyor",
+  reconnecting: "Yeniden bağlanıyor",
+  offline: "Bağlantı yok",
+};
+
+/** Drag to resize chat; double-click returns to the automatic width. */
+function ResizeEdge({ side }: { side: "left" | "right" }) {
+  const down = (e: React.PointerEvent<HTMLDivElement>) => {
+    const panel = e.currentTarget.parentElement;
+    if (!panel || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const from = e.clientX;
+    const width = panel.offsetWidth;
+    const el = e.currentTarget;
+    let next = width;
+    const move = (ev: PointerEvent) => {
+      const d = side === "right" ? from - ev.clientX : ev.clientX - from;
+      next = Math.round(Math.min(640, Math.max(260, width + d)));
+      panel.style.setProperty("--chat", `${next}px`);
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      if (next !== width) prefs.set({ chatWidth: next });
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("lostpointercapture", up, { once: true });
+  };
+  return <div className="chat-edge" onPointerDown={down} onDoubleClick={() => prefs.set({ chatWidth: 0 })} />;
+}
+
+export function ChatPanel({ overlay }: { overlay: boolean }) {
+  const cinema = useCinema();
+  const target = useChat((s) => s.target);
+  const modes = useChat((s) => s.modes);
+  const status = useChat((s) => s.status);
+  const me = useMe();
+  const [reply, setReply] = useState<ChatMessage | null>(null);
+  const draft = useRef<((s: string) => void) | null>(null);
+
+  useEffect(() => setReply(null), [target?.channelId]);
+
+  const p = useStore(prefs, (s) => s);
+  const tool = useStore(chatTools, (s) => s.tab);
+  const actions = useMemo<MessageActions>(
+    () => ({
+      me: me?.username ?? null,
+      slug: target?.slug ?? "",
+      friends: p.chatFriends,
+      highlights: p.chatHighlights,
+      times: p.chatTimes,
+      badges: p.chatBadges,
+      colors: p.chatColors,
+      deleted: p.chatDeleted,
+      onReply: me ? setReply : null,
+      onMention: (u) => draft.current?.(`@${u} `),
+    }),
+    [me, target?.slug, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, p.chatColors, p.chatDeleted],
+  );
+
+  if (!target) return null;
+  return (
+    <aside
+      className="chat"
+      aria-label="Sohbet"
+      data-density={p.chatDensity}
+      data-stripes={p.chatStripes ? "" : undefined}
+      data-overlay={overlay ? "" : undefined}
+      style={
+        {
+          "--chat-font": `${p.chatFont}px`,
+          ...(p.chatFontFamily ? { "--chat-family": `${JSON.stringify(p.chatFontFamily)}, var(--font)` } : {}),
+          "--chat-emote": `${p.chatEmote}px`,
+          ...(p.chatWidth ? { "--chat": `${p.chatWidth}px` } : {}),
+          ...(overlay ? { "--overlay": String(p.overlayOpacity) } : {}),
+        } as React.CSSProperties
+      }
+    >
+      <ResizeEdge side={p.chatSide} />
+      <header className="chat-head">
+        <span className="chat-label">Sohbet</span>
+        <span className="chat-channel">{target.name}</span>
+        {status !== "connected" && (
+          <span className="chat-status" data-state={status}>
+            {STATUS_TEXT[status]}
+          </span>
+        )}
+        <ModeIcons modes={modes} />
+        <IconButton
+          variant="glyph"
+          icon="stats"
+          tip={tool ? "Mesajlara dön" : "Sohbet araçları"}
+          active={!!tool}
+          onClick={() => chatTools.set({ tab: tool ? null : "log", user: null })}
+        />
+        {cinema && (
+          <IconButton
+            variant="glyph"
+            icon={overlay ? "theater" : "mini"}
+            tip={overlay ? "Videonun yanına al" : "Videonun üstüne al"}
+            onClick={() => prefs.set({ theaterChat: overlay ? "side" : "overlay" })}
+          />
+        )}
+        <IconButton
+          variant="glyph"
+          icon="settings"
+          tip="Sohbet ayarları"
+          data-popover-anchor=""
+          onClick={(e) => openSettings(e.currentTarget, "chat")}
+        />
+      </header>
+      {p.chatPinned && !tool && <Pinned />}
+      {tool ? <ChatTools slug={target.slug} /> : <List actions={actions} />}
+      {p.chatComposer && <Composer
+        chatroomId={target.chatroomId}
+        slug={target.slug}
+        modes={modes}
+        reply={reply}
+        clearReply={() => setReply(null)}
+        draftRef={draft}
+      />}
+    </aside>
+  );
+}

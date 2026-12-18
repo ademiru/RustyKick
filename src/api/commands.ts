@@ -1,0 +1,98 @@
+import { invoke } from "@tauri-apps/api/core";
+import type {
+  ApiErrorKind,
+  Category,
+  Channel,
+  ChannelUser,
+  ClipSort,
+  ClipSource,
+  ClipTime,
+  Clip,
+  ChatMessage,
+  EmoteSet,
+  FollowedChannel,
+  GrabTarget,
+  LiveCard,
+  Me,
+  Page,
+  ReplyTarget,
+  SearchResult,
+  Vod,
+  VodSource,
+} from "./types";
+
+const KINDS: readonly ApiErrorKind[] = [
+  "network",
+  "notFound",
+  "unauthorized",
+  "blocked",
+  "rateLimited",
+  "invalid",
+  "internal",
+];
+
+export class ApiError extends Error {
+  readonly kind: ApiErrorKind;
+  constructor(kind: ApiErrorKind, message: string) {
+    super(message);
+    this.kind = kind;
+    this.name = "ApiError";
+  }
+}
+
+export function toApiError(e: unknown): ApiError {
+  if (e instanceof ApiError) return e;
+  if (e && typeof e === "object" && "kind" in e) {
+    const kind = KINDS.find((k) => k === e.kind);
+    const message = "message" in e && typeof e.message === "string" ? e.message : "";
+    if (kind) return new ApiError(kind, message);
+  }
+  return new ApiError("internal", e instanceof Error ? e.message : String(e));
+}
+
+async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(cmd, args);
+  } catch (e) {
+    throw toApiError(e);
+  }
+}
+
+export const api = {
+  channelGet: (slug: string) => call<Channel>("channel_get", { slug }),
+  channelVideos: (slug: string) => call<Vod[]>("channel_videos", { slug }),
+  vodSource: (channelId: number, id: string) => call<VodSource>("vod_source", { channelId, id }),
+  channelClips: (slug: string, sort: ClipSort, time: ClipTime) =>
+    call<Clip[]>("channel_clips", { slug, sort, time }),
+  clipSource: (id: string) => call<ClipSource>("clip_source", { id }),
+  livestreams: (opts: { category?: string; language?: string; cursor?: string } = {}) =>
+    call<Page<LiveCard>>("livestreams", opts),
+  categoriesTop: () => call<Category[]>("categories_top", {}),
+  search: (query: string) => call<SearchResult>("search", { query }),
+  chatHistory: (channelId: number) => call<ChatMessage[]>("chat_history", { channelId }),
+  channelEmotes: (slug: string) => call<EmoteSet[]>("channel_emotes", { slug }),
+
+  channelUser: (slug: string, username: string) => call<ChannelUser>("channel_user", { slug, username }),
+  fontFamilies: () => call<string[]>("font_families", {}),
+  chatRules: (slug: string) => call<string>("chat_rules", { slug }),
+
+  grabStart: (id: number, target: GrabTarget, name: string[], height: number | null) =>
+    call<null>("grab_start", { id, target, name, height }),
+  grabControl: (id: number, action: "stop" | "pause" | "resume") => call<null>("grab_control", { id, action }),
+  /** `name` must be ASCII: it travels as a header next to the raw image. */
+  screenshotSave: (name: string, png: ArrayBuffer) =>
+    invoke<string>("screenshot_save", png, { headers: { "x-name": name } }).catch((e: unknown) => {
+      throw toApiError(e);
+    }),
+
+  authStatus: () => call<Me | null>("auth_status", {}),
+  authLogin: () => call<Me>("auth_login", {}),
+  authLogout: () => call<null>("auth_logout", {}),
+  followedList: () => call<FollowedChannel[]>("followed_list", {}),
+  followSet: (slug: string, follow: boolean) => call<null>("follow_set", { slug, follow }),
+  chatSend: (chatroomId: number, content: string, replyTo?: ReplyTarget) =>
+    call<null>("chat_send", replyTo ? { chatroomId, content, replyTo } : { chatroomId, content }),
+
+  chatJoin: (channelId: number, chatroomId: number) => call<null>("chat_join", { channelId, chatroomId }),
+  chatLeave: (channelId: number) => call<null>("chat_leave", { channelId }),
+};

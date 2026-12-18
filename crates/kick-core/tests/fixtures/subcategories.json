@@ -1,0 +1,300 @@
+{
+  "current_page": 1,
+  "data": [
+    {
+      "id": 15,
+      "category_id": 2,
+      "name": "Just Chatting",
+      "slug": "just-chatting",
+      "tags": [
+        "IRL",
+        "Casual"
+      ],
+      "description": null,
+      "deleted_at": null,
+      "is_mature": false,
+      "viewers": 379029,
+      "is_fallback": true,
+      "banner": {
+        "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+        "url": "https://files.kick.com/images/subcategories/15/banner/conversion/5546d68b-e9f9-49f9-a658-9d2ece637064-banner.webp"
+      },
+      "category": {
+        "id": 2,
+        "name": "IRL",
+        "slug": "irl",
+        "icon": "🎙️"
+      }
+    },
+    {
+      "id": 8549,
+      "category_id": 2,
+      "name": "IRL",
+      "slug": "irl",
+      "tags": [
+        "Adventure"
+      ],
+      "description": null,
+      "deleted_at": null,
+      "is_mature": false,
+      "viewers": 199410,
+      "is_fallback": false,
+      "banner": {
+        "responsive": "https://files.kick.com/images/subcategories/8549/banner/responsives/7cea5198-c89c-438e-a94f-f2ead386829b___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/8549/banner/responsives/7cea5198-c89c-438e-a94f-f2ead386829b___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/8549/banner/responsives/7cea5198-c89c-438e-a94f-f2ead386829b___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/8549/banner/responsives/7cea5198-c89c-438e-a94f-f2ead386829b___banner_238_238.webp 238w, https://files.kick.com/images/subcategories/8549/banner/responsives/7cea5198-c89c-438e-a94f-f2ead386829b___banner_199_199.webp 199w",
+        "url": "https://files.kick.com/images/subcategories/8549/banner/conversion/7cea5198-c89c-438e-a94f-f2ead386829b-banner.webp"
+      },
+      "category": {
+        "id": 2,
+        "name": "IRL",
+        "slug": "irl",
+        "icon": "🎙️"
+      }
+    },
+    {
+      "id": 8,
+      "category_id": 1,
+      "name": "Grand Theft Auto V (GTA)",
+      "slug": "grand-theft-auto-v",
+      "tags": [
+        "Shooter",
+        "Action",
+        "Open World"
+      ],
+      "description": "Grand Theft Auto V is a vast open world game set in Los Santos, a sprawling sun-soaked metropolis struggling to stay afloat in an era of economic uncertainty and cheap reality TV. The game blends storytelling and gameplay in new ways as players repeatedly jump in and out of the lives of the game’s three lead characters, playing all sides of the game’s interwoven story.",
+      "deleted_at": null,
+      "is_mature": false,
+      "viewers": 170271,
+      "is_fallback": false,
+      "banner": {
+        "responsive": "https://files.kick.com/images/subcategories/8/banner/responsives/dfc3bcf9-6dd1-4f88-bdac-066f17b7d14d___banner_600_600.webp 600w, https://files.kick.com/images/subcategories/8/banner/responsives/dfc3bcf9-6dd1-4f88-bdac-066f17b7d14d___banner_501_501.webp 501w, https://files.kick.com/images/subcategories/8/banner/responsives/dfc3bcf9-6dd1-4f88-bdac-066f17b7d14d___banner_420_420.webp 420w, https://files.kick.com/images/subcategories/8/banner/responsives/dfc3bcf9-6dd1-4f88-bdac-066f17b7d14d___banner_351_351.webp 351w, https://files.kick.com/images/subcategories/8/banner/responsives/dfc3bcf9-6dd1-4f88-bdac-066f17b7d14d___banner_294_294.webp 294w, https://files.kick.com/images/subcategories/8/banner/responsives/dfc3bcf9-6dd1-4f88-bdac-066f17b7d14d___banner_245_245.webp 245w",
+        "url": "https://files.kick.com/images/subcategories/8/banner/conversion/dfc3bcf9-6dd1-4f88-bdac-066f17b7d14d-banner.webp"
+      },
+      "category": {
+        "id": 1,
+        "name": "Games",
+        "slug": "games",
+        "icon": "🕹️"
+      }
+    },
+    {
+      "id": 261,
+      "category_id": 2,
+      "name": "Special Events",
+      "slug": "special-events",
+      "tags": [
+        "IRL",
+        "special events",
+        "festivals"
+      ],
+      "description": null,
+      "deleted_at": null,
+      "is_mature": false,
+      "viewers": 129535,
+      "is_fallback": false,
+      "banner": {
+        "responsive": "https://files.kick.com/images/subcategories/261/banner/responsives/dbc41a13-92bd-46cc-9c60-59be5416a5cb___banner_816_816.webp 816w, https://files.kick.com/images/subcategories/261/banner/responsives/dbc41a13-92bd-46cc-9c60-59be5416a5cb___banner_682_682.webp 682w, https://files.kick.com/images/subcategories/261/banner/responsives/dbc41a13-92bd-46cc-9c60-59be5416a5cb___banner_571_571.webp 571w, https://files.kick.com/images/subcategories/261/banner/responsives/dbc41a13-92bd-46cc-9c60-59be5416a5cb___banner_477_477.webp 477w, https://files.kick.com/images/subcategories/261/banner/responsives/dbc41a13-92bd-46cc-9c60-59be5416a5cb___banner_399_399.webp 399w, https://files.kick.com/images/subcategories/261/banner/responsives/dbc41a13-92bd-46cc-9c60-59be5416a5cb___banner_334_334.webp 334w, https://files.kick.com/images/subcategories/261/banner/responsives/dbc41a13-92bd-46cc-9c60-59be5416a5cb___banner_279_279.webp 279w, https://files.kick.com/images/subcategories/261/banner/responsives/dbc41a13-92bd-46cc-9c60-59be5416a5cb___banner_234_234.webp 234w",
+        "url": "https://files.kick.com/images/subcategories/261/banner/conversion/dbc41a13-92bd-46cc-9c60-59be5416a5cb-banner.webp"
+      },
+      "category": {
+        "id": 2,
+        "name": "IRL",
+        "slug": "irl",
+        "icon": "🎙️"
+      }
+    },
+    {
+      "id": 13155,
+      "category_id": 1,
+      "name": "Grand Theft Auto VI (GTA)",
+      "slug": "grand-theft-auto-vi",
+      "tags": [
+        "Shooter",
+        "Adventure",
+        "Open World"
+      ],
+      "description": null,
+      "deleted_at": null,
+      "is_mature": true,
+      "viewers": 63065,
+      "is_fallback": false,
+      "banner": {
+        "responsive": "https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_460_460.webp 460w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_384_384.webp 384w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_321_321.webp 321w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_269_269.webp 269w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_225_225.webp 225w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_188_188.webp 188w",
+        "url": "https://files.kick.com/images/subcategories/13155/banner/conversion/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7-banner.webp"
+      },
+      "category": {
+        "id": 1,
+        "name": "Games",
+        "slug": "games",
+        "icon": "🕹️"
+      }
+    },
+    {
+      "id": 13,
+      "category_id": 1,
+      "name": "Rust",
+      "slug": "rust",
+      "tags": [
+        "FPS",
+        "Shooter",
+        "Survival",
+        "Open World"
+      ],
+      "description": "The only aim in Rust is to survive. Everything wants you to die - the island’s wildlife and other inhabitants, the environment, other survivors. Do whatever it takes to last another night.",
+      "deleted_at": null,
+      "is_mature": false,
+      "viewers": 40015,
+      "is_fallback": false,
+      "banner": {
+        "responsive": "https://files.kick.com/images/subcategories/13/banner/responsives/coajjj___banner_528_528.webp 528w",
+        "url": "https://files.kick.com/images/subcategories/13/banner/conversion/coajjj-banner.webp"
+      },
+      "category": {
+        "id": 1,
+        "name": "Games",
+        "slug": "games",
+        "icon": "🕹️"
+      }
+    },
+    {
+      "id": 5400,
+      "category_id": 1,
+      "name": "Only Climb: Better Together",
+      "slug": "only-climb-better-together",
+      "tags": [
+        "Adventure",
+        "Indie"
+      ],
+      "description": null,
+      "deleted_at": null,
+      "is_mature": false,
+      "viewers": 38953,
+      "is_fallback": false,
+      "banner": {
+        "responsive": "https://files.kick.com/images/subcategories/5400/banner/responsives/87e5966e-f8b5-4aa8-a836-157c87cf86df___banner_249_374.webp 249w, https://files.kick.com/images/subcategories/5400/banner/responsives/87e5966e-f8b5-4aa8-a836-157c87cf86df___banner_208_312.webp 208w, https://files.kick.com/images/subcategories/5400/banner/responsives/87e5966e-f8b5-4aa8-a836-157c87cf86df___banner_174_261.webp 174w",
+        "url": "https://files.kick.com/images/subcategories/5400/banner/conversion/87e5966e-f8b5-4aa8-a836-157c87cf86df-banner.webp"
+      },
+      "category": {
+        "id": 1,
+        "name": "Games",
+        "slug": "games",
+        "icon": "🕹️"
+      }
+    },
+    {
+      "id": 848,
+      "category_id": 1,
+      "name": "Visage",
+      "slug": "visage",
+      "tags": [
+        "Horror",
+        "Adventure",
+        "Action",
+        "Puzzle",
+        "Simulator",
+        "Indie"
+      ],
+      "description": null,
+      "deleted_at": null,
+      "is_mature": false,
+      "viewers": 36534,
+      "is_fallback": false,
+      "banner": {
+        "responsive": "https://files.kick.com/images/subcategories/848/banner/responsives/co1h7d___banner_528_528.webp 528w, https://files.kick.com/images/subcategories/848/banner/responsives/co1h7d___banner_441_441.webp 441w, https://files.kick.com/images/subcategories/848/banner/responsives/co1h7d___banner_369_369.webp 369w, https://files.kick.com/images/subcategories/848/banner/responsives/co1h7d___banner_309_309.webp 309w",
+        "url": "https://files.kick.com/images/subcategories/848/banner/conversion/co1h7d-banner.webp"
+      },
+      "category": {
+        "id": 1,
+        "name": "Games",
+        "slug": "games",
+        "icon": "🕹️"
+      }
+    }
+  ],
+  "first_page_url": "https://kick.com/api/v1/subcategories?page=1",
+  "from": 1,
+  "last_page": 2304,
+  "last_page_url": "https://kick.com/api/v1/subcategories?page=2304",
+  "links": [
+    {
+      "url": null,
+      "label": "Previous",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=1",
+      "label": "1",
+      "active": true
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=2",
+      "label": "2",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=3",
+      "label": "3",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=4",
+      "label": "4",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=5",
+      "label": "5",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=6",
+      "label": "6",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=7",
+      "label": "7",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=8",
+      "label": "8",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=9",
+      "label": "9",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=10",
+      "label": "10",
+      "active": false
+    },
+    {
+      "url": null,
+      "label": "...",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=2303",
+      "label": "2303",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=2304",
+      "label": "2304",
+      "active": false
+    },
+    {
+      "url": "https://kick.com/api/v1/subcategories?page=2",
+      "label": "Next",
+      "active": false
+    }
+  ],
+  "next_page_url": "https://kick.com/api/v1/subcategories?page=2",
+  "path": "https://kick.com/api/v1/subcategories",
+  "per_page": "8",
+  "prev_page_url": null,
+  "to": 8,
+  "total": 18425
+}

@@ -1,0 +1,668 @@
+{
+  "clips": [
+    {
+      "id": "clip_01M7QZ864DK0K76T3Q16X01S9B",
+      "livestream_id": "138518029",
+      "category_id": "13155",
+      "channel_id": 668,
+      "user_id": 15362734,
+      "title": "lmlml",
+      "clip_url": "https://clips.kick.com/clips/01/clip_01M7QZ864DK0K76T3Q16X01S9B/playlist.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/01/clip_01M7QZ864DK0K76T3Q16X01S9B/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 35982,
+      "duration": 30,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-11-18T18:38:41.637663Z",
+      "vod_starts_at": 0,
+      "is_mature": false,
+      "video_url": "https://clips.kick.com/clips/01/clip_01M7QZ864DK0K76T3Q16X01S9B/playlist.m3u8",
+      "view_count": 35982,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 15362734,
+        "username": "vrcettisaint",
+        "slug": "vrcettisaint"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M7X2WVSJ7HB2PFGHBCACCKS3",
+      "livestream_id": "138952164",
+      "category_id": "15",
+      "channel_id": 668,
+      "user_id": 106988558,
+      "title": "ddsgsrgesrdfsrg",
+      "clip_url": "https://clips.kick.com/clips/98/clip_01M7X2WVSJ7HB2PFGHBCACCKS3/playlist.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/98/clip_01M7X2WVSJ7HB2PFGHBCACCKS3/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 19403,
+      "duration": 180,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-11-20T18:19:54.717393Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/98/clip_01M7X2WVSJ7HB2PFGHBCACCKS3/playlist.m3u8",
+      "view_count": 19403,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 106988558,
+        "username": "GUguGAgi69",
+        "slug": "gugugagi69"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M7RKEJNNSGQTGHWAAYFW8NZ1",
+      "livestream_id": "138518029",
+      "category_id": "13155",
+      "channel_id": 668,
+      "user_id": 64404461,
+      "title": "ss",
+      "clip_url": "https://clips.kick.com/clips/8d/clip_01M7RKEJNNSGQTGHWAAYFW8NZ1/playlist.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/8d/clip_01M7RKEJNNSGQTGHWAAYFW8NZ1/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 16006,
+      "duration": 22,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-11-19T00:31:49.452949Z",
+      "vod_starts_at": 0,
+      "is_mature": false,
+      "video_url": "https://clips.kick.com/clips/8d/clip_01M7RKEJNNSGQTGHWAAYFW8NZ1/playlist.m3u8",
+      "view_count": 16006,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 64404461,
+        "username": "ironclipped",
+        "slug": "ironclipped"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M7W4014QWBA3VBN6SMVPBZM3",
+      "livestream_id": "138952164",
+      "category_id": "13155",
+      "channel_id": 668,
+      "user_id": 17135164,
+      "title": "LOL",
+      "clip_url": "https://clips.kick.com/clips/b4/clip_01M7W4014QWBA3VBN6SMVPBZM3/playlist.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/b4/clip_01M7W4014QWBA3VBN6SMVPBZM3/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 14817,
+      "duration": 180,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-11-20T09:18:58.261745Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/b4/clip_01M7W4014QWBA3VBN6SMVPBZM3/playlist.m3u8",
+      "view_count": 14817,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 17135164,
+        "username": "MrDoofenshmurks",
+        "slug": "mrdoofenshmurks"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M9VCFJTZ2NRF3CW8RBNX8051",
+      "livestream_id": "143618911",
+      "category_id": "15",
+      "channel_id": 668,
+      "user_id": 2220141,
+      "title": "fihshdkq",
+      "clip_url": "https://clips.kick.com/clips/10/clip_01M9VCFJTZ2NRF3CW8RBNX8051/master.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/10/clip_01M9VCFJTZ2NRF3CW8RBNX8051/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 12394,
+      "duration": 41,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-12-14T22:59:13.01855Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/10/clip_01M9VCFJTZ2NRF3CW8RBNX8051/master.m3u8",
+      "view_count": 12394,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 2220141,
+        "username": "etro",
+        "slug": "etro"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M8QFX408QCF3SDZVN5F97RYH",
+      "livestream_id": "140853209",
+      "category_id": "343",
+      "channel_id": 668,
+      "user_id": 106988558,
+      "title": "dgtnsfzbhfshb",
+      "clip_url": "https://clips.kick.com/clips/d8/clip_01M8QFX408QCF3SDZVN5F97RYH/master.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/d8/clip_01M8QFX408QCF3SDZVN5F97RYH/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 12317,
+      "duration": 58,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-12-01T00:27:22.870267Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/d8/clip_01M8QFX408QCF3SDZVN5F97RYH/master.m3u8",
+      "view_count": 12317,
+      "likes_count": 0,
+      "category": {
+        "id": 343,
+        "name": "Factorio",
+        "slug": "factorio",
+        "parent_category": "games"
+      },
+      "creator": {
+        "id": 106988558,
+        "username": "GUguGAgi69",
+        "slug": "gugugagi69"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M9BZJ3910MJC06TZ672QK4HS",
+      "livestream_id": "142717934",
+      "category_id": "15",
+      "channel_id": 668,
+      "user_id": 2220141,
+      "title": "xQc on Kai running no ads for the marathon",
+      "clip_url": "https://clips.kick.com/clips/4d/clip_01M9BZJ3910MJC06TZ672QK4HS/master.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/4d/clip_01M9BZJ3910MJC06TZ672QK4HS/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 11582,
+      "duration": 39,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-12-08T23:26:33.345228Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/4d/clip_01M9BZJ3910MJC06TZ672QK4HS/master.m3u8",
+      "view_count": 11582,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 2220141,
+        "username": "etro",
+        "slug": "etro"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M9F9DG74DPXNY2APSNVQTN9R",
+      "livestream_id": "142920288",
+      "category_id": "15",
+      "channel_id": 668,
+      "user_id": 33097255,
+      "title": "Claude tries to escape XQC",
+      "clip_url": "https://clips.kick.com/clips/d2/clip_01M9F9DG74DPXNY2APSNVQTN9R/master.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/d2/clip_01M9F9DG74DPXNY2APSNVQTN9R/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 10075,
+      "duration": 46,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-12-10T06:15:06.712951Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/d2/clip_01M9F9DG74DPXNY2APSNVQTN9R/master.m3u8",
+      "view_count": 10075,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 33097255,
+        "username": "Griffith266613336",
+        "slug": "griffith266613336"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M9EK9MXXDC52NSKX93AA7H50",
+      "livestream_id": "142717934",
+      "category_id": "15",
+      "channel_id": 668,
+      "user_id": 2220141,
+      "title": "xQc on GTA 6 at 30fps vs Spider-Man at 4fps",
+      "clip_url": "https://clips.kick.com/clips/00/clip_01M9EK9MXXDC52NSKX93AA7H50/master.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/00/clip_01M9EK9MXXDC52NSKX93AA7H50/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 7749,
+      "duration": 20,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-12-09T23:48:06.931854Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/00/clip_01M9EK9MXXDC52NSKX93AA7H50/master.m3u8",
+      "view_count": 7749,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 2220141,
+        "username": "etro",
+        "slug": "etro"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M9RWV6NCVQZMS3PN6M5ZTZCE",
+      "livestream_id": "143618911",
+      "category_id": "15",
+      "channel_id": 668,
+      "user_id": 4088617,
+      "title": "After 4 hours of prompting, x reviews his game",
+      "clip_url": "https://clips.kick.com/clips/22/clip_01M9RWV6NCVQZMS3PN6M5ZTZCE/master.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/22/clip_01M9RWV6NCVQZMS3PN6M5ZTZCE/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 6663,
+      "duration": 31,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-12-13T23:47:56.502461Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/22/clip_01M9RWV6NCVQZMS3PN6M5ZTZCE/master.m3u8",
+      "view_count": 6663,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 4088617,
+        "username": "IANING",
+        "slug": "ianing"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M7YM6G7BTRB1AWCWGF48RDB8",
+      "livestream_id": "139207212",
+      "category_id": "13155",
+      "channel_id": 668,
+      "user_id": 140231456,
+      "title": "XQc stream in kick ",
+      "clip_url": "https://clips.kick.com/clips/55/clip_01M7YM6G7BTRB1AWCWGF48RDB8/playlist.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/55/clip_01M7YM6G7BTRB1AWCWGF48RDB8/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 4827,
+      "duration": 55,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-11-21T08:41:14.564609Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/55/clip_01M7YM6G7BTRB1AWCWGF48RDB8/playlist.m3u8",
+      "view_count": 4827,
+      "likes_count": 0,
+      "category": {
+        "id": 13155,
+        "name": "Grand Theft Auto VI (GTA)",
+        "slug": "grand-theft-auto-vi",
+        "parent_category": "games"
+      },
+      "creator": {
+        "id": 140231456,
+        "username": "Dasjeet",
+        "slug": "dasjeet"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M9GMP5G4SRFBXQBEHBJXV7VJ",
+      "livestream_id": "142920288",
+      "category_id": "15",
+      "channel_id": 668,
+      "user_id": 2220141,
+      "title": "xQc reacts to Agent00 streaming an NBA game",
+      "clip_url": "https://clips.kick.com/clips/0f/clip_01M9GMP5G4SRFBXQBEHBJXV7VJ/master.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/0f/clip_01M9GMP5G4SRFBXQBEHBJXV7VJ/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 4494,
+      "duration": 100,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-12-10T18:51:15.236015Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/0f/clip_01M9GMP5G4SRFBXQBEHBJXV7VJ/master.m3u8",
+      "view_count": 4494,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 2220141,
+        "username": "etro",
+        "slug": "etro"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M7R292QPYJZ6C633VN8ZSAGQ",
+      "livestream_id": "138518029",
+      "category_id": "13155",
+      "channel_id": 668,
+      "user_id": 83858195,
+      "title": "jbyhjyhjj",
+      "clip_url": "https://clips.kick.com/clips/33/clip_01M7R292QPYJZ6C633VN8ZSAGQ/playlist.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/33/clip_01M7R292QPYJZ6C633VN8ZSAGQ/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 4070,
+      "duration": 180,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-11-18T19:31:36.382005Z",
+      "vod_starts_at": 0,
+      "is_mature": false,
+      "video_url": "https://clips.kick.com/clips/33/clip_01M7R292QPYJZ6C633VN8ZSAGQ/playlist.m3u8",
+      "view_count": 4070,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 83858195,
+        "username": "RoyTagliafero",
+        "slug": "roytagliafero"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M7R2X6P96FF5PAVNEXARXQS5",
+      "livestream_id": "138518029",
+      "category_id": "13155",
+      "channel_id": 668,
+      "user_id": 1141463,
+      "title": "WTF",
+      "clip_url": "https://clips.kick.com/clips/42/clip_01M7R2X6P96FF5PAVNEXARXQS5/playlist.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/42/clip_01M7R2X6P96FF5PAVNEXARXQS5/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 2838,
+      "duration": 167,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-11-18T19:43:32.702804Z",
+      "vod_starts_at": 0,
+      "is_mature": false,
+      "video_url": "https://clips.kick.com/clips/42/clip_01M7R2X6P96FF5PAVNEXARXQS5/playlist.m3u8",
+      "view_count": 2838,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 1141463,
+        "username": "swiftpilot",
+        "slug": "swiftpilot"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M93WF7FRB2T6ZQGR31Q8T63Q",
+      "livestream_id": "142157756",
+      "category_id": "15",
+      "channel_id": 668,
+      "user_id": 62364505,
+      "title": "Xqc on not getting the Pirate TOken",
+      "clip_url": "https://clips.kick.com/clips/8f/clip_01M93WF7FRB2T6ZQGR31Q8T63Q/master.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/8f/clip_01M93WF7FRB2T6ZQGR31Q8T63Q/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 2641,
+      "duration": 20,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-12-05T19:57:36.214509Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/8f/clip_01M93WF7FRB2T6ZQGR31Q8T63Q/master.m3u8",
+      "view_count": 2641,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 62364505,
+        "username": "DaltonGodfrey",
+        "slug": "daltongodfrey"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M8NPHJH9Y80QDMCGYEXT1C14",
+      "livestream_id": "139207212",
+      "category_id": "13155",
+      "channel_id": 668,
+      "user_id": 680126,
+      "title": "lol",
+      "clip_url": "https://clips.kick.com/clips/ca/clip_01M8NPHJH9Y80QDMCGYEXT1C14/master.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/ca/clip_01M8NPHJH9Y80QDMCGYEXT1C14/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 2550,
+      "duration": 19,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-11-30T07:44:25.753433Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/ca/clip_01M8NPHJH9Y80QDMCGYEXT1C14/master.m3u8",
+      "view_count": 2550,
+      "likes_count": 0,
+      "category": {
+        "id": 13155,
+        "name": "Grand Theft Auto VI (GTA)",
+        "slug": "grand-theft-auto-vi",
+        "parent_category": "games"
+      },
+      "creator": {
+        "id": 680126,
+        "username": "Restlxss",
+        "slug": "restlxss"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    },
+    {
+      "id": "clip_01M98XWCWZC3VNAC9RJ3M5SA0B",
+      "livestream_id": "142391841",
+      "category_id": "15",
+      "channel_id": 668,
+      "user_id": 110025402,
+      "title": "buddha",
+      "clip_url": "https://clips.kick.com/clips/c2/clip_01M98XWCWZC3VNAC9RJ3M5SA0B/master.m3u8",
+      "thumbnail_url": "https://clips.kick.com/clips/c2/clip_01M98XWCWZC3VNAC9RJ3M5SA0B/thumbnail.webp",
+      "privacy": "public",
+      "likes": 0,
+      "liked": false,
+      "views": 1893,
+      "duration": 30,
+      "started_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-12-07T18:57:39.279037Z",
+      "vod_starts_at": 0,
+      "is_mature": true,
+      "video_url": "https://clips.kick.com/clips/c2/clip_01M98XWCWZC3VNAC9RJ3M5SA0B/master.m3u8",
+      "view_count": 1893,
+      "likes_count": 0,
+      "category": {
+        "id": 15,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "parent_category": "irl"
+      },
+      "creator": {
+        "id": 110025402,
+        "username": "Suryansh_lol",
+        "slug": "suryansh-lol"
+      },
+      "channel": {
+        "id": 668,
+        "username": "xQc",
+        "slug": "xqc",
+        "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/151f289a-5bff-4f31-b125-0c54c542519e-thumb.webp"
+      }
+    }
+  ],
+  "nextCursor": "{\"view\":1893,\"id\":\"clip_01M98XWCWZC3VNAC9RJ3M5SA0B\"}"
+}

@@ -1,0 +1,192 @@
+{
+  "data": {
+    "livestreams": [
+      {
+        "id": "01a28554-f050-7e12-a21a-fc7229a2bfc1",
+        "title": "EN BUENOS AIRES ARGENTINA CON LA CREW",
+        "translated_title": "IN BUENOS AIRES ARGENTINA WITH THE CREW",
+        "viewer_count": 81583,
+        "show_view_count": true,
+        "thumbnail": {
+          "src": "https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=720",
+          "srcset": "https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=480 640w, https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/669746/thumbnail.jpeg?height=160 284w"
+        },
+        "start_time": "2026-12-17T18:47:46Z",
+        "channel": {
+          "id": 669746,
+          "slug": "westcol",
+          "profile_pic": "https://files.kick.com/images/user/690420/profile_image/conversion/2b9d7205-908d-4f77-bc1d-8a3130b5b816-medium.webp",
+          "username": "Westcol"
+        },
+        "category": {
+          "id": 261,
+          "name": "Special Events",
+          "slug": "special-events"
+        },
+        "language": "es",
+        "caption_language_codes": [
+          "de",
+          "en",
+          "es",
+          "fr",
+          "pl",
+          "pt"
+        ],
+        "is_mature": false,
+        "tags": []
+      },
+      {
+        "id": "01a27e2c-1560-7782-9a96-61ce73524b08",
+        "title": "مكملين معكم لنهاية السنة | سابثون🔥",
+        "translated_title": "Continuing with you until the end of the year | Subathon🔥",
+        "viewer_count": 43174,
+        "show_view_count": true,
+        "thumbnail": {
+          "src": "https://web.kick.com/api/v1/channels/11853347/thumbnail.jpeg?height=720",
+          "srcset": "https://web.kick.com/api/v1/channels/11853347/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/11853347/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/11853347/thumbnail.jpeg?height=480 640w, https://web.kick.com/api/v1/channels/11853347/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/11853347/thumbnail.jpeg?height=160 284w"
+        },
+        "start_time": "2026-12-16T09:25:48Z",
+        "channel": {
+          "id": 11853347,
+          "slug": "maherco",
+          "profile_pic": "https://files.kick.com/images/user/12616473/profile_image/conversion/57bd5508-12ed-4108-a2b4-337833ed1c8c-medium.webp",
+          "username": "Maherco"
+        },
+        "category": {
+          "id": 15,
+          "name": "Just Chatting",
+          "slug": "just-chatting"
+        },
+        "language": "ar",
+        "caption_language_codes": [],
+        "is_mature": false,
+        "tags": []
+      },
+      {
+        "id": "01a2853f-9390-7a92-85ec-c38f509944c8",
+        "title": "الخميسسسسسسسسسسس الونيسسسسسسسسسسسسسسسسسس",
+        "translated_title": "THURSDAYYYYYYYYYYYYYY MONDAYYYYYYYYYYYYYY",
+        "viewer_count": 38051,
+        "show_view_count": true,
+        "thumbnail": {
+          "src": "https://web.kick.com/api/v1/channels/26869410/thumbnail.jpeg?height=720",
+          "srcset": "https://web.kick.com/api/v1/channels/26869410/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/26869410/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/26869410/thumbnail.jpeg?height=480 640w, https://web.kick.com/api/v1/channels/26869410/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/26869410/thumbnail.jpeg?height=160 284w"
+        },
+        "start_time": "2026-12-17T18:24:26Z",
+        "channel": {
+          "id": 26869410,
+          "slug": "absi",
+          "profile_pic": "https://files.kick.com/images/user/27894320/profile_image/conversion/9220a82c-b079-4970-ab0e-9818108e2a5f-medium.webp",
+          "username": "Absi"
+        },
+        "category": {
+          "id": 5400,
+          "name": "Only Climb: Better Together",
+          "slug": "only-climb-better-together"
+        },
+        "language": "ar",
+        "caption_language_codes": [],
+        "is_mature": false,
+        "tags": []
+      },
+      {
+        "id": "01a28632-7b28-7010-bf13-04100e3048a9",
+        "title": "اخيرا vision ارينااا مع الخرطوم",
+        "translated_title": "Finally vision arenaa with the Khartoum",
+        "viewer_count": 28600,
+        "show_view_count": true,
+        "thumbnail": {
+          "src": "https://web.kick.com/api/v1/channels/29513073/thumbnail.jpeg?height=720",
+          "srcset": "https://web.kick.com/api/v1/channels/29513073/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/29513073/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/29513073/thumbnail.jpeg?height=480 640w, https://web.kick.com/api/v1/channels/29513073/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/29513073/thumbnail.jpeg?height=160 284w"
+        },
+        "start_time": "2026-12-17T22:49:45Z",
+        "channel": {
+          "id": 29513073,
+          "slug": "3mr",
+          "profile_pic": "https://files.kick.com/images/user/30555929/profile_image/conversion/be0532d2-d280-44fa-b51f-156475152724-medium.webp",
+          "username": "3mr"
+        },
+        "category": {
+          "id": 8,
+          "name": "Grand Theft Auto V (GTA)",
+          "slug": "grand-theft-auto-v"
+        },
+        "language": "ar",
+        "caption_language_codes": [],
+        "is_mature": false,
+        "tags": []
+      },
+      {
+        "id": "01a286b5-14c0-741b-9d86-288e7c0243fc",
+        "title": "labellakath live stream",
+        "viewer_count": 27786,
+        "show_view_count": true,
+        "thumbnail": {
+          "src": "https://web.kick.com/api/v1/channels/79360519/thumbnail.jpeg?height=720",
+          "srcset": "https://web.kick.com/api/v1/channels/79360519/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/79360519/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/79360519/thumbnail.jpeg?height=480 640w, https://web.kick.com/api/v1/channels/79360519/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/79360519/thumbnail.jpeg?height=160 284w"
+        },
+        "start_time": "2026-12-18T01:12:24Z",
+        "channel": {
+          "id": 79360519,
+          "slug": "labellakath",
+          "profile_pic": "https://files.kick.com/images/user/80545511/profile_image/conversion/3568511d-5e2e-4416-8d6d-6a9feb63d5a2-medium.webp",
+          "username": "labellakath"
+        },
+        "category": {
+          "id": 15,
+          "name": "Just Chatting",
+          "slug": "just-chatting"
+        },
+        "language": "es",
+        "caption_language_codes": [
+          "de",
+          "en",
+          "es",
+          "fr",
+          "pl",
+          "pt"
+        ],
+        "is_mature": false,
+        "tags": []
+      },
+      {
+        "id": "01a28613-e708-7bd1-9032-2572c99bfdcf",
+        "title": "PERDIDAS EN MEXICO",
+        "translated_title": "LOST IN MEXICO",
+        "viewer_count": 26559,
+        "show_view_count": true,
+        "thumbnail": {
+          "src": "https://web.kick.com/api/v1/channels/45627019/thumbnail.jpeg?height=720",
+          "srcset": "https://web.kick.com/api/v1/channels/45627019/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/45627019/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/45627019/thumbnail.jpeg?height=480 640w, https://web.kick.com/api/v1/channels/45627019/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/45627019/thumbnail.jpeg?height=160 284w"
+        },
+        "start_time": "2026-12-17T22:16:21Z",
+        "channel": {
+          "id": 45627019,
+          "slug": "zullyy_cs",
+          "profile_pic": "https://files.kick.com/images/user/46736232/profile_image/conversion/2fede953-9548-4a8e-9a78-66d0861bf5c3-medium.webp",
+          "username": "ZULLYY_CS"
+        },
+        "category": {
+          "id": 8549,
+          "name": "IRL",
+          "slug": "irl"
+        },
+        "language": "es",
+        "caption_language_codes": [
+          "de",
+          "en",
+          "es",
+          "fr",
+          "pl",
+          "pt"
+        ],
+        "is_mature": false,
+        "tags": []
+      }
+    ],
+    "pagination": {
+      "next_cursor": "eyJvIjo2fQ"
+    }
+  },
+  "message": "Success"
+}

@@ -1,0 +1,145 @@
+//! The commands of `docs/CONTRACT.md`. All async: none blocks the main thread.
+
+use kick_core::types::*;
+use kick_core::{ApiError, RealtimeEvent};
+use tauri::{AppHandle, Emitter, State};
+
+use crate::{AppState, auth};
+
+type Res<T> = Result<T, ApiError>;
+
+#[tauri::command]
+pub async fn channel_get(state: State<'_, AppState>, slug: String) -> Res<Channel> {
+    state.kick.channel_get(&slug).await
+}
+
+#[tauri::command]
+pub async fn channel_videos(state: State<'_, AppState>, slug: String) -> Res<Vec<Vod>> {
+    state.kick.channel_videos(&slug).await
+}
+
+#[tauri::command]
+pub async fn vod_source(state: State<'_, AppState>, channel_id: u64, id: String) -> Res<VodSource> {
+    state.kick.vod_source(channel_id, &id).await
+}
+
+#[tauri::command]
+pub async fn channel_clips(state: State<'_, AppState>, slug: String, sort: String, time: String) -> Res<Vec<Clip>> {
+    state.kick.channel_clips(&slug, &sort, &time).await
+}
+
+#[tauri::command]
+pub async fn clip_source(state: State<'_, AppState>, id: String) -> Res<ClipSource> {
+    state.kick.clip_source(&id).await
+}
+
+#[tauri::command]
+pub async fn livestreams(
+    state: State<'_, AppState>,
+    category: Option<String>,
+    language: Option<String>,
+    cursor: Option<String>,
+) -> Res<Page<LiveCard>> {
+    state.kick.livestreams(category.as_deref(), language.as_deref(), cursor.as_deref()).await
+}
+
+#[tauri::command]
+pub async fn categories_top(state: State<'_, AppState>) -> Res<Vec<Category>> {
+    state.kick.categories_top().await
+}
+
+#[tauri::command]
+pub async fn search(state: State<'_, AppState>, query: String) -> Res<SearchResult> {
+    state.kick.search(&query).await
+}
+
+/// Returns the messages and emits `chat:pinned` with the chat's current pin.
+#[tauri::command]
+pub async fn chat_history(app: AppHandle, state: State<'_, AppState>, channel_id: u64) -> Res<Vec<ChatMessage>> {
+    let history = state.kick.chat_history(channel_id).await?;
+    let pinned = RealtimeEvent::Pinned { channel_id, pin: history.pin };
+    if let Err(err) = app.emit(pinned.name(), pinned.payload()) {
+        log::warn!("chat:pinned not delivered: {err}");
+    }
+    Ok(history.messages)
+}
+
+#[tauri::command]
+pub async fn channel_emotes(state: State<'_, AppState>, slug: String) -> Res<Vec<EmoteSet>> {
+    state.kick.channel_emotes(&slug).await
+}
+
+#[tauri::command]
+pub async fn channel_user(state: State<'_, AppState>, slug: String, username: String) -> Res<ChannelUser> {
+    state.kick.channel_user(&slug, &username).await
+}
+
+#[tauri::command]
+pub async fn chat_rules(state: State<'_, AppState>, slug: String) -> Res<String> {
+    state.kick.chat_rules(&slug).await
+}
+
+#[tauri::command]
+pub async fn auth_status(app: AppHandle) -> Res<Option<Me>> {
+    auth::status(&app).await
+}
+
+#[tauri::command]
+pub async fn auth_login(app: AppHandle) -> Res<Me> {
+    auth::login(&app).await
+}
+
+#[tauri::command]
+pub async fn auth_logout(app: AppHandle) -> Res<()> {
+    auth::logout(&app).await
+}
+
+#[tauri::command]
+pub async fn followed_list(app: AppHandle, state: State<'_, AppState>) -> Res<Vec<FollowedChannel>> {
+    let result = state.kick.followed_list().await;
+    auth::check_unauthorized(&app, result).await
+}
+
+#[tauri::command]
+pub async fn follow_set(app: AppHandle, state: State<'_, AppState>, slug: String, follow: bool) -> Res<()> {
+    let result = state.kick.follow_set(&slug, follow).await;
+    auth::check_unauthorized(&app, result).await
+}
+
+#[tauri::command]
+pub async fn chat_send(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    chatroom_id: u64,
+    content: String,
+    reply_to: Option<ReplyTarget>,
+) -> Res<()> {
+    let result = state.kick.chat_send(chatroom_id, &content, reply_to.as_ref()).await;
+    auth::check_unauthorized(&app, result).await
+}
+
+#[tauri::command]
+pub async fn chat_join(state: State<'_, AppState>, channel_id: u64, chatroom_id: u64) -> Res<()> {
+    state.realtime.join(channel_id, chatroom_id);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn chat_leave(state: State<'_, AppState>, channel_id: u64) -> Res<()> {
+    state.realtime.leave(channel_id);
+    Ok(())
+}
+
+/// Names of every font family installed on this machine, for choosing the chat font.
+#[tauri::command]
+pub async fn font_families() -> Res<Vec<String>> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let mut db = fontdb::Database::new();
+        db.load_system_fonts();
+        let names: std::collections::BTreeSet<String> =
+            db.faces().filter_map(|f| f.families.first()).map(|(name, _)| name.clone()).collect();
+        names.into_iter().collect()
+    })
+    .await
+    .map_err(|e| ApiError::internal(format!("fonts: {e}")))
+}

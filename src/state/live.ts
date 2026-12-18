@@ -1,0 +1,85 @@
+import { api } from "../api/commands";
+import type { Channel, FollowedChannel } from "../api/types";
+import { createStore, useStore } from "../lib/store";
+import { fetchQuery } from "../lib/query";
+import { auth } from "./auth";
+import { library } from "./library";
+import { navigate } from "./router";
+import { toast } from "./toasts";
+
+export type LiveInfo = { live: boolean; viewers: number; title: string | null };
+
+/** Last known live state per channel slug, fed by followed_list, channel_get and polling. */
+export const liveStatus = createStore({ map: {} as Record<string, LiveInfo> });
+
+function record(entries: [string, LiveInfo][]) {
+  const map = { ...liveStatus.get().map };
+  const { bells } = library.get();
+  for (const [slug, info] of entries) {
+    const before = map[slug];
+    map[slug] = info;
+    const bell = bells.find((b) => b.slug === slug);
+    if (bell && before && !before.live && info.live) {
+      toast(`${bell.name} yayında`, { label: "İzle", run: () => navigate({ name: "channel", slug }) }, 8000);
+    }
+  }
+  liveStatus.set({ map });
+}
+
+export function noteChannel(c: Channel) {
+  record([[c.slug, { live: !!c.live, viewers: c.live?.viewers ?? 0, title: c.live?.title ?? null }]]);
+}
+
+export function noteFollowed(list: FollowedChannel[]) {
+  record(list.map((f) => [f.slug, { live: !!f.live, viewers: f.live?.viewers ?? 0, title: f.live?.title ?? null }]));
+}
+
+export function fetchFollowed(): Promise<FollowedChannel[]> {
+  const me = auth.get().me;
+  if (!me) return Promise.resolve([]);
+  return fetchQuery(`followed:${me.id}`, api.followedList).then((list) => {
+    noteFollowed(list);
+    return list;
+  });
+}
+
+async function poll() {
+  const followed = await fetchFollowed().catch(() => [] as FollowedChannel[]);
+  const covered = new Set(followed.map((f) => f.slug));
+  const { pinned, bells } = library.get();
+  const slugs = [...new Set([...pinned, ...bells].map((c) => c.slug))].filter((s) => !covered.has(s));
+  for (const slug of slugs.slice(0, 24)) {
+    try {
+      noteChannel(await fetchQuery(`channel:${slug}`, () => api.channelGet(slug)));
+    } catch {
+      // A single unreachable channel must not stop the others; it is retried next round.
+    }
+  }
+}
+
+/** Polls live state of followed, pinned and bell channels every 90 s. */
+export function initLiveWatch(): () => void {
+  let timer = 0;
+  const loop = () => {
+    poll().finally(() => {
+      timer = window.setTimeout(loop, 90_000);
+    });
+  };
+  loop();
+  let lastMe = auth.get().me?.id;
+  const unsubAuth = auth.subscribe(() => {
+    const id = auth.get().me?.id;
+    if (id !== lastMe) {
+      lastMe = id;
+      void poll();
+    }
+  });
+  return () => {
+    window.clearTimeout(timer);
+    unsubAuth();
+  };
+}
+
+export function useLiveInfo(slug: string): LiveInfo | undefined {
+  return useStore(liveStatus, (s) => s.map[slug]);
+}

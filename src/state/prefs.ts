@@ -1,0 +1,123 @@
+import { createStore, useStore } from "../lib/store";
+import { arrayOf, isBool, isNum, isStr, load, persist } from "../lib/storage";
+import type { LatencyMode } from "../player/liveSync";
+
+export type PinSort = "added" | "live" | "name";
+export type ChatInTheater = "side" | "overlay";
+export type Side = "right" | "left";
+export type Fit = "contain" | "cover";
+export type StageSize = "fit" | "wide";
+export type Density = "tight" | "normal" | "airy";
+export type DeletedStyle = "label" | "dim" | "hide";
+
+const oneOf =
+  <T extends string>(...values: T[]) =>
+  (v: unknown): v is T =>
+    values.some((x) => x === v);
+const between =
+  (min: number, max: number) =>
+  (v: unknown): v is number =>
+    isNum(v) && v >= min && v <= max;
+
+/** What the settings panel edits; "Varsayılana dön" restores one of these groups. */
+export const VIEW_DEFAULTS = {
+  latency: "low" as LatencyMode,
+  fit: "contain" as Fit,
+  stageSize: "fit" as StageSize,
+  autoTheater: false,
+  /** Where chat goes while theater or fullscreen fills the window. */
+  theaterChat: "side" as ChatInTheater,
+  overlayOpacity: 0.6,
+  statsOpen: false,
+  /** Corner player: distance from the right and bottom edges, or null for the page's corner. */
+  miniBox: null as [number, number] | null,
+  miniWidth: 320,
+  /** Interface zoom; 0 = chosen from the window's size. */
+  zoom: 0,
+};
+
+export const CHAT_DEFAULTS = {
+  chatSide: "right" as Side,
+  /** Pixels; 0 = follows the window's width. */
+  chatWidth: 0,
+  chatFont: 13,
+  /** Installed font family; empty = the app's own. */
+  chatFontFamily: "",
+  chatEmote: 28,
+  chatDensity: "normal" as Density,
+  chatTimes: false,
+  chatBadges: true,
+  chatColors: true,
+  chatStripes: false,
+  chatDeleted: "label" as DeletedStyle,
+  chatNotices: true,
+  chatPinned: true,
+  chatHideBots: false,
+  chatHideCommands: false,
+  /** Holds messages back until the video reaches the moment they were written. */
+  chatSync: false,
+  chatMutedUsers: [] as string[],
+  chatMutedWords: [] as string[],
+  chatHighlights: [] as string[],
+  /** Usernames whose messages stand out. */
+  chatFriends: [] as string[],
+  chatSound: false,
+  chatComposer: true,
+};
+
+const strings = arrayOf(isStr);
+
+export const prefs = createStore({
+  sidebarOpen: load("sidebarOpen", true, isBool),
+  chatOpen: load("chatOpen", true, isBool),
+  volume: load("volume", 0.8, between(0, 1)),
+  muted: load("muted", false, isBool),
+  /** Preferred video height in pixels; 0 = automatic. */
+  quality: load("quality", 0, isNum),
+  /** Last measured connection speed (bit/s), so streams start at the right quality. */
+  bandwidth: load("bandwidth", 20_000_000, between(1, 1e11)),
+  pinSort: load("pinSort", "added", oneOf<PinSort>("added", "live", "name")),
+  pinsOpen: load("pinsOpen", true, isBool),
+
+  latency: load("latency", VIEW_DEFAULTS.latency, oneOf<LatencyMode>("low", "balanced", "stable")),
+  fit: load("fit", VIEW_DEFAULTS.fit, oneOf<Fit>("contain", "cover")),
+  stageSize: load("stageSize", VIEW_DEFAULTS.stageSize, oneOf<StageSize>("fit", "wide")),
+  autoTheater: load("autoTheater", VIEW_DEFAULTS.autoTheater, isBool),
+  theaterChat: load("theaterChat", VIEW_DEFAULTS.theaterChat, oneOf<ChatInTheater>("side", "overlay")),
+  theaterChatOpen: load("theaterChatOpen", true, isBool),
+  overlayOpacity: load("overlayOpacity", VIEW_DEFAULTS.overlayOpacity, between(0, 1)),
+  statsOpen: load("statsOpen", VIEW_DEFAULTS.statsOpen, isBool),
+  miniBox: load("miniBox", VIEW_DEFAULTS.miniBox, (v): v is [number, number] | null => v === null || (arrayOf(isNum)(v) && v.length === 2)),
+  miniWidth: load("miniWidth", VIEW_DEFAULTS.miniWidth, between(200, 3000)),
+  zoom: load("zoom", VIEW_DEFAULTS.zoom, between(0, 2)),
+
+  chatSide: load("chatSide", CHAT_DEFAULTS.chatSide, oneOf<Side>("right", "left")),
+  chatWidth: load("chatWidth", CHAT_DEFAULTS.chatWidth, between(0, 640)),
+  chatFont: load("chatFont", CHAT_DEFAULTS.chatFont, between(11, 22)),
+  chatFontFamily: load("chatFontFamily", CHAT_DEFAULTS.chatFontFamily, isStr),
+  chatEmote: load("chatEmote", CHAT_DEFAULTS.chatEmote, between(18, 56)),
+  chatDensity: load("chatDensity", CHAT_DEFAULTS.chatDensity, oneOf<Density>("tight", "normal", "airy")),
+  chatTimes: load("chatTimes", CHAT_DEFAULTS.chatTimes, isBool),
+  chatBadges: load("chatBadges", CHAT_DEFAULTS.chatBadges, isBool),
+  chatColors: load("chatColors", CHAT_DEFAULTS.chatColors, isBool),
+  chatStripes: load("chatStripes", CHAT_DEFAULTS.chatStripes, isBool),
+  chatDeleted: load("chatDeleted", CHAT_DEFAULTS.chatDeleted, oneOf<DeletedStyle>("label", "dim", "hide")),
+  chatNotices: load("chatNotices", CHAT_DEFAULTS.chatNotices, isBool),
+  chatPinned: load("chatPinned", CHAT_DEFAULTS.chatPinned, isBool),
+  chatHideBots: load("chatHideBots", CHAT_DEFAULTS.chatHideBots, isBool),
+  chatHideCommands: load("chatHideCommands", CHAT_DEFAULTS.chatHideCommands, isBool),
+  chatSync: load("chatSync", CHAT_DEFAULTS.chatSync, isBool),
+  chatMutedUsers: load("chatMutedUsers", CHAT_DEFAULTS.chatMutedUsers, strings),
+  chatMutedWords: load("chatMutedWords", CHAT_DEFAULTS.chatMutedWords, strings),
+  chatHighlights: load("chatHighlights", CHAT_DEFAULTS.chatHighlights, strings),
+  chatFriends: load("chatFriends", CHAT_DEFAULTS.chatFriends, strings),
+  chatSound: load("chatSound", CHAT_DEFAULTS.chatSound, isBool),
+  chatComposer: load("chatComposer", CHAT_DEFAULTS.chatComposer, isBool),
+});
+
+export type Prefs = ReturnType<typeof prefs.get>;
+export function usePref<K extends keyof Prefs>(key: K): Prefs[K] {
+  return useStore(prefs, (s) => s[key]);
+}
+
+persist(prefs);

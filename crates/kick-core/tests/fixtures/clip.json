@@ -1,0 +1,47 @@
+{
+  "clip": {
+    "id": "clip_01M7QZ864DK0K76T3Q16X01S9B",
+    "livestream_id": "138518029",
+    "category_id": "13155",
+    "channel_id": 668,
+    "user_id": 15362734,
+    "title": "lmlml",
+    "clip_url": "https://clips.kick.com/clips/01/clip_01M7QZ864DK0K76T3Q16X01S9B/playlist.m3u8",
+    "thumbnail_url": "https://clips.kick.com/clips/01/clip_01M7QZ864DK0K76T3Q16X01S9B/thumbnail.webp",
+    "privacy": "public",
+    "likes": 0,
+    "liked": false,
+    "views": 35982,
+    "duration": 30,
+    "started_at": "2026-11-18T18:38:00Z",
+    "created_at": "2026-11-18T18:38:41.637663Z",
+    "vod_starts_at": 43808,
+    "is_mature": false,
+    "video_url": "https://clips.kick.com/clips/01/clip_01M7QZ864DK0K76T3Q16X01S9B/playlist.m3u8",
+    "view_count": 35982,
+    "likes_count": 0,
+    "vod": {
+      "id": "716d63b6-afa9-4afd-a1a6-d9aedf3e3a23"
+    },
+    "category": {
+      "id": 15,
+      "name": "Just Chatting",
+      "slug": "just-chatting",
+      "responsive": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064",
+      "banner": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064",
+      "parent_category": "irl"
+    },
+    "creator": {
+      "id": 15362734,
+      "username": "vrcettisaint",
+      "slug": "vrcettisaint",
+      "profile_picture": null
+    },
+    "channel": {
+      "id": 668,
+      "username": "xQc",
+      "slug": "xqc",
+      "profile_picture": "https://files.kick.com/images/user/676/profile_image/conversion/931b4e8f-5445-427c-bd82-b473530390cc-thumb.webp"
+    }
+  }
+}

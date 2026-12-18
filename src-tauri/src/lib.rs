@@ -1,0 +1,105 @@
+mod auth;
+mod commands;
+mod grabs;
+mod media;
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use kick_core::types::Me;
+use kick_core::{ApiError, Kick, Realtime};
+use tauri::webview::PageLoadEvent;
+use tauri::{Emitter, Manager};
+
+/// Shared by every command.
+pub struct AppState {
+    pub kick: Arc<Kick>,
+    pub realtime: Realtime,
+    pub media: media::Downloads,
+    pub grabs: grabs::Grabs,
+    /// Pending `auth_login` calls, resolved together when the sign-in window finishes.
+    pub login_waiters: Mutex<Vec<tokio::sync::oneshot::Sender<Result<Me, ApiError>>>>,
+}
+
+/// The window starts hidden; the frontend shows it after its first render. This is the fallback.
+const SHOW_FALLBACK: Duration = Duration::from_secs(3);
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .target(tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout))
+                .target(tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir { file_name: None }))
+                .build(),
+        )
+        .setup(|app| {
+            let kick = Arc::new(Kick::new()?);
+            let handle = app.handle().clone();
+            let (realtime, task) = Realtime::new(
+                kick.clone(),
+                Arc::new(move |event| {
+                    if let Err(err) = handle.emit(event.name(), event.payload()) {
+                        log::warn!("{} not delivered: {err}", event.name());
+                    }
+                }),
+            );
+            tauri::async_runtime::spawn(task);
+            let state = AppState { kick, realtime, media: media::Downloads::default(), grabs: grabs::Grabs::default(), login_waiters: Mutex::new(Vec::new()) };
+            auth::restore(&state);
+            app.manage(state);
+
+            if let Some(main) = app.get_webview_window("main") {
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(SHOW_FALLBACK).await;
+                    if !main.is_visible().unwrap_or(true) {
+                        log::info!("showing the window after the {SHOW_FALLBACK:?} fallback");
+                        let _ = main.show();
+                    }
+                });
+            }
+            Ok(())
+        })
+        .on_page_load(|webview, payload| {
+            // A (re)loading page has no chat views yet: drop the joins and downloads of the page that was there.
+            if webview.label() == "main"
+                && payload.event() == PageLoadEvent::Started
+                && let Some(state) = webview.try_state::<AppState>()
+            {
+                state.realtime.leave_all();
+                state.media.abort_all();
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::channel_get,
+            commands::channel_videos,
+            commands::vod_source,
+            commands::channel_clips,
+            commands::clip_source,
+            commands::livestreams,
+            commands::categories_top,
+            commands::search,
+            commands::chat_history,
+            commands::channel_emotes,
+            commands::channel_user,
+            commands::chat_rules,
+            commands::font_families,
+            commands::auth_status,
+            commands::auth_login,
+            commands::auth_logout,
+            commands::followed_list,
+            commands::follow_set,
+            commands::chat_send,
+            commands::chat_join,
+            commands::chat_leave,
+            media::media_stream,
+            media::media_abort,
+            grabs::grab_start,
+            grabs::grab_control,
+            grabs::screenshot_save,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

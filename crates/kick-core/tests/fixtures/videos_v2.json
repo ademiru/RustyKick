@@ -1,0 +1,1248 @@
+[
+  {
+    "id": 144340388,
+    "slug": "3bbafc6a-livedramanewsvideosreactsvibe-devhank-finaletrying-to-get-this-game-finishedand-other-projects",
+    "channel_id": 668,
+    "created_at": "2026-12-17 22:08:51",
+    "session_title": "🦺LIVE🦺DRAMA🦺NEWS🦺VIDEOS🦺REACTS🦺VIBE DEV🦺HANK FINALE🦺TRYING TO GET THIS GAME FINISHED🦺AND OTHER PROJECTS🦺",
+    "is_live": true,
+    "risk_level_id": null,
+    "start_time": "2026-12-17 22:08:46",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 0,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 18758,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 0,
+    "video": {
+      "id": 140037953,
+      "live_stream_id": 144340388,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-17T22:08:51.000000Z",
+      "updated_at": "2026-12-17T22:08:51.000000Z",
+      "uuid": "01a2860c-f5b0-7acd-9379-5dc46be9efbe",
+      "views": 0,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 144199924,
+    "slug": "4ffc4c23-livedramanewsalertvibecode-sessionlate-night-game-devtlb-productionsswarmlabswhatever-you-call-itlive-session",
+    "channel_id": 668,
+    "created_at": "2026-12-17 01:30:44",
+    "session_title": "🌉LIVE🌉DRAMA🌉NEWS🌉ALERT🌉VIBECODE SESSION🌉LATE NIGHT GAME DEV🌉TLB PRODUCTIONS🌉SWARMLABS🌉WHATEVER YOU CALL IT🌉LIVE SESSION🌉",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-12-17 01:30:41",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 29594000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 971,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 79428,
+    "video": {
+      "id": 139897514,
+      "live_stream_id": 144199924,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-17T01:30:44.000000Z",
+      "updated_at": "2026-12-17T09:45:31.000000Z",
+      "uuid": "01a2819f-75e8-7a5f-aa76-bbb6d787dd5f",
+      "views": 79428,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 143988254,
+    "slug": "e0fdbcea-livealertdramanewsvideosreactsthingslock-inslop-codding-a-littlebig-progresson-gamemaybe-release-todayboop",
+    "channel_id": 668,
+    "created_at": "2026-12-15 21:30:03",
+    "session_title": "🐃LIVE🐃ALERT🐃DRAMA🐃NEWS🐃VIDEOS🐃REACTS🐃THINGS🐃LOCK IN🐃SLOP CODDING A LITTLE🐃BIG PROGRESS🐃ON GAME🐃MAYBE RELEASE TODAY?🐃BOOP🐃",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-12-15 21:30:03",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 40947000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 2572,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 92620,
+    "video": {
+      "id": 139685890,
+      "live_stream_id": 143988254,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-15T21:30:03.000000Z",
+      "updated_at": "2026-12-16T08:54:07.000000Z",
+      "uuid": "01a27b9c-cb78-77b5-b7ca-409f9e53b393",
+      "views": 92620,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 143618911,
+    "slug": "e2f0c3e1-livealertlockinbigdaydramanewsvideoshypercodingreal-video-gamesfor-everyoneastra-megacooking-todaypull-up",
+    "channel_id": 668,
+    "created_at": "2026-12-13 19:08:03",
+    "session_title": "🛜LIVE🛜ALERT🛜LOCKIN🛜BIG🛜DAY🛜DRAMA🛜NEWS🛜VIDEOS🛜HYPERCODING🛜REAL VIDEO GAMES🛜FOR EVERYONE🛜ASTRA MEGACOOKING TODAY🛜PULL UP🛜",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-12-13 19:07:57",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 41929000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 1645,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 96828,
+    "video": {
+      "id": 139316579,
+      "live_stream_id": 143618911,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-13T19:08:03.000000Z",
+      "updated_at": "2026-12-14T06:48:25.000000Z",
+      "uuid": "01a270cd-fac8-71fa-94f6-f3f3c0af0ee8",
+      "views": 96828,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 143279773,
+    "slug": "ca863bb8-livealertdramanewsvideosreactsvibe-code-ideascookingnew-projects-happeningdiscoveringnew-powersno-anti-clankers",
+    "channel_id": 668,
+    "created_at": "2026-12-11 23:26:07",
+    "session_title": "🦺LIVE🦺ALERT🦺DRAMA🦺NEWS🦺VIDEOS🦺REACTS🦺VIBE CODE IDEAS🦺COOKING🦺NEW PROJECTS HAPPENING🦺DISCOVERING🦺NEW POWERS🦺NO ANTI-CLANKERS🦺",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-12-11 23:26:07",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 30951000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 1188,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 72992,
+    "video": {
+      "id": 138977458,
+      "live_stream_id": 143279773,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-11T23:26:07.000000Z",
+      "updated_at": "2026-12-12T08:03:33.000000Z",
+      "uuid": "01a2676d-9e98-72ff-9889-0a9285168dce",
+      "views": 72992,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 143099199,
+    "slug": "9a33010c-livealertthe-game-awardsare-hereimportanttrailerslock-inpull-upbefore-too-latebiggest-day-in-gamingsince-1995",
+    "channel_id": 668,
+    "created_at": "2026-12-11 00:05:14",
+    "session_title": "📸LIVE📸ALERT📸THE GAME AWARDS📸ARE HERE📸IMPORTANT📸TRAILERS📸LOCK IN📸PULL UP📸BEFORE TOO LATE📸BIGGEST DAY IN GAMING📸SINCE 1995📸",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-12-11 00:05:10",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 24972000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 6749,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 70980,
+    "video": {
+      "id": 138796898,
+      "live_stream_id": 143099199,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-11T00:05:14.000000Z",
+      "updated_at": "2026-12-11T07:03:09.000000Z",
+      "uuid": "01a2626b-02f0-75c1-b36c-362d737a2d9f",
+      "views": 70980,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 142920288,
+    "slug": "968a2d8c-livealertdramanewsvideosreactslock-ingamesmaybe-vibecodenew-ideaspull-upquicklybefore-too-late",
+    "channel_id": 668,
+    "created_at": "2026-12-09 23:55:18",
+    "session_title": "🍥LIVE🍥ALERT🍥DRAMA🍥NEWS🍥VIDEOS🍥REACTS🍥LOCK IN🍥GAMES🍥MAYBE VIBECODE🍥NEW IDEAS🍥PULL UP🍥QUICKLY🍥BEFORE TOO LATE🍥",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-12-09 23:55:14",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 33331000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 474,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 44200,
+    "video": {
+      "id": 138617998,
+      "live_stream_id": 142920288,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-09T23:55:18.000000Z",
+      "updated_at": "2026-12-10T09:12:21.000000Z",
+      "uuid": "9b9cfccc-10b4-4420-9e86-4250702e6f4c",
+      "views": 44200,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 142717934,
+    "slug": "421813c4-liveclickdramanewsvideosgamesreactsthingsstuffimportant-broadcastlock-it-in",
+    "channel_id": 668,
+    "created_at": "2026-12-08 20:57:59",
+    "session_title": "🩳LIVE🩳CLICK🩳DRAMA🩳NEWS🩳VIDEOS🩳GAMES🩳REACTS🩳THINGS🩳STUFF🩳IMPORTANT BROADCAST🩳LOCK IT IN",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-12-08 20:57:57",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 37841000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 6932,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 45172,
+    "video": {
+      "id": 138415649,
+      "live_stream_id": 142717934,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-08T20:57:59.000000Z",
+      "updated_at": "2026-12-09T07:30:18.000000Z",
+      "uuid": "ccc6eadf-b085-439b-8a69-9897830a348d",
+      "views": 45172,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 142391841,
+    "slug": "7685f987-4908304982309495798598475934795634586754572",
+    "channel_id": 668,
+    "created_at": "2026-12-06 23:39:28",
+    "session_title": "4908304982309495798598475934795634586754572",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-12-06 23:39:24",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 33848000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 5013,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 40216,
+    "video": {
+      "id": 138089563,
+      "live_stream_id": 142391841,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-06T23:39:28.000000Z",
+      "updated_at": "2026-12-07T09:05:09.000000Z",
+      "uuid": "412ad091-c75e-4abc-a92b-3cf88cf35002",
+      "views": 40216,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 142157756,
+    "slug": "a9615538-liveclickherelock-indramanewsvideosragebait-freebroadcastgamesreactsstuff",
+    "channel_id": 668,
+    "created_at": "2026-12-05 19:52:37",
+    "session_title": "🤡LIVE🤡CLICK🤡HERE🤡LOCK IN🤡DRAMA🤡NEWS🤡VIDEOS🤡RAGEBAIT FREE🤡BROADCAST🤡GAMES🤡REACTS🤡STUFF🤡",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-12-05 19:52:34",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 54080000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 327,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 41124,
+    "video": {
+      "id": 137855487,
+      "live_stream_id": 142157756,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-05T19:52:37.000000Z",
+      "updated_at": "2026-12-06T10:55:31.000000Z",
+      "uuid": "cc137d5c-83f4-4aaa-a8ca-74308af91f3c",
+      "views": 41124,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 141786279,
+    "slug": "0a1cb36f-liveclicklock-indramanewsvideosgamesreactsimportant-broadcastpull-upquicklyalertred-alert",
+    "channel_id": 668,
+    "created_at": "2026-12-03 22:00:51",
+    "session_title": "🐧LIVE🐧CLICK🐧LOCK IN🐧DRAMA🐧NEWS🐧VIDEOS🐧GAMES🐧REACTS🐧IMPORTANT BROADCAST🐧PULL UP🐧QUICKLY🐧ALERT🐧RED ALERT🐧",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-12-03 22:00:46",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 35446000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 684,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 30496,
+    "video": {
+      "id": 137484041,
+      "live_stream_id": 141786279,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-03T22:00:51.000000Z",
+      "updated_at": "2026-12-04T07:53:08.000000Z",
+      "uuid": "ca7bf56a-a11b-40a6-84df-946a7fc43e43",
+      "views": 30496,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 141434385,
+    "slug": "f78d6541-liveclickherelock-indramanewsvideosgamesreactsdoing-stuffidkjust-lock-in-little-buddy",
+    "channel_id": 668,
+    "created_at": "2026-12-01 23:43:40",
+    "session_title": "🐺LIVE🐺CLICK🐺HERE🐺LOCK IN🐺DRAMA🐺NEWS🐺VIDEOS🐺GAMES🐺REACTS🐺DOING STUFF🐺IDK🐺JUST LOCK IN LITTLE BUDDY🐺",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-12-01 23:43:36",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 39601000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 1017,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 29804,
+    "video": {
+      "id": 137132150,
+      "live_stream_id": 141434385,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-12-01T23:43:40.000000Z",
+      "updated_at": "2026-12-02T10:45:17.000000Z",
+      "uuid": "f4a15bca-c43f-488e-8798-06bb49d0420c",
+      "views": 29804,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 141228824,
+    "slug": "8cd4eb3d-liveclickherelock-indramanewsvideosreactsbest-gamer-2026best-streamer-in-the-w-o-r-l-d",
+    "channel_id": 668,
+    "created_at": "2026-11-30 21:42:59",
+    "session_title": "🐈LIVE🐈CLICK🐈HERE🐈LOCK IN🐈DRAMA🐈NEWS🐈VIDEOS🐈REACTS🐈BEST GAMER 2026🐈BEST STREAMER IN THE W O R L D 🐈",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-11-30 21:42:54",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 38717000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 435,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 32497,
+    "video": {
+      "id": 136926615,
+      "live_stream_id": 141228824,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-11-30T21:42:59.000000Z",
+      "updated_at": "2026-12-01T08:29:46.000000Z",
+      "uuid": "85da11bd-6e2c-46f6-ab1b-2144edc82451",
+      "views": 32497,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 19801,
+        "category_id": 1,
+        "name": "Just Volleyball",
+        "slug": "just-volleyball",
+        "tags": [
+          "Sports Game",
+          "Indie",
+          "Arcade"
+        ],
+        "description": "just volleyball is an arcade-style action volleyball game that aims to bring a freeform, addicting, and simple volleyball experience to PC, with full online & offline play. with a cursor-based aiming system and fully manual movement, the game may seem simple to pick up, but has a steep and rewarding learning curve. (taken from Steam page)",
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 25,
+        "is_fallback": false,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/19801/banner/responsives/cod03u___banner_528_528.webp 528w",
+          "url": "https://files.kick.com/images/subcategories/19801/banner/cod03u.jpg"
+        }
+      }
+    ]
+  },
+  {
+    "id": 140853209,
+    "slug": "9f02c9db-liveclickhereback-in-vice-citycooldramanewsvideosreactsgamesstufflock-it-incuzzo",
+    "channel_id": 668,
+    "created_at": "2026-11-28 21:54:10",
+    "session_title": "🤖LIVE🤖CLICK🤖HERE🤖BACK IN VICE CITY🤖COOL🤖DRAMA🤖NEWS🤖VIDEOS🤖REACTS🤖GAMES🤖STUFF🤖LOCK IT IN🤖CUZZO🤖",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-11-28 21:54:07",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 35443000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 301,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 36515,
+    "video": {
+      "id": 136551024,
+      "live_stream_id": 140853209,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-11-28T21:54:11.000000Z",
+      "updated_at": "2026-12-01T00:44:16.000000Z",
+      "uuid": "ab50658c-3257-4bbc-a1a0-fa82a30c3f70",
+      "views": 36515,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 343,
+        "category_id": 1,
+        "name": "Factorio",
+        "slug": "factorio",
+        "tags": [
+          "Strategy",
+          "Simulation",
+          "Indie Game",
+          "Survival",
+          "Open World"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 4,
+        "is_fallback": false,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/343/banner/responsives/co1tfy___banner_528_528.webp 528w, https://files.kick.com/images/subcategories/343/banner/responsives/co1tfy___banner_441_441.webp 441w, https://files.kick.com/images/subcategories/343/banner/responsives/co1tfy___banner_369_369.webp 369w, https://files.kick.com/images/subcategories/343/banner/responsives/co1tfy___banner_309_309.webp 309w, https://files.kick.com/images/subcategories/343/banner/responsives/co1tfy___banner_258_258.webp 258w, https://files.kick.com/images/subcategories/343/banner/responsives/co1tfy___banner_216_216.webp 216w, https://files.kick.com/images/subcategories/343/banner/responsives/co1tfy___banner_181_181.webp 181w",
+          "url": "https://files.kick.com/images/subcategories/343/banner/co1tfy.jpg"
+        }
+      }
+    ]
+  },
+  {
+    "id": 140270814,
+    "slug": "a9b65c8c-liveclickheredramanewsvideoslock-inquicklyimportant-mega-daywowi-love-it",
+    "channel_id": 668,
+    "created_at": "2026-11-25 22:19:58",
+    "session_title": "🐝LIVE🐝CLICK🐝HERE🐝DRAMA🐝NEWS🐝VIDEOS🐝LOCK IN🐝QUICKLY🐝IMPORTANT MEGA DAY🐝WOW🐝I LOVE IT🐝",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-11-25 22:19:55",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 41017000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 4812,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 34534,
+    "video": {
+      "id": 135968739,
+      "live_stream_id": 140270814,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-11-25T22:19:58.000000Z",
+      "updated_at": "2026-12-01T00:44:16.000000Z",
+      "uuid": "6060da49-216a-4828-ac41-62d307ce8825",
+      "views": 34534,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 140060512,
+    "slug": "bedb59c8-livedramanewsvideosgamesimportantbroadcastthingslock-inpull-upquick",
+    "channel_id": 668,
+    "created_at": "2026-11-24 20:50:34",
+    "session_title": "🐌LIVE🐌DRAMA🐌NEWS🐌VIDEOS🐌GAMES🐌IMPORTANT🐌BROADCAST🐌THINGS🐌LOCK IN🐌PULL UP🐌QUICK🐌",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-11-24 20:50:31",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 38828000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 2536,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 36411,
+    "video": {
+      "id": 135758445,
+      "live_stream_id": 140060512,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-11-24T20:50:35.000000Z",
+      "updated_at": "2026-12-01T00:44:16.000000Z",
+      "uuid": "98f0cdd3-ee98-47ef-a7d1-244fa982fe74",
+      "views": 36411,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 19671,
+        "category_id": 1,
+        "name": "The Legend of Zelda: Ocarina of Time",
+        "slug": "the-legend-of-zelda-ocarina-of-time-1",
+        "tags": [
+          "Adventure",
+          "Action",
+          "Fantasy"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 115,
+        "is_fallback": false,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/19671/banner/responsives/74734f08-f93d-4a0a-9f92-9ca1aa002bfb___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/19671/banner/responsives/74734f08-f93d-4a0a-9f92-9ca1aa002bfb___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/19671/banner/74734f08-f93d-4a0a-9f92-9ca1aa002bfb"
+        }
+      }
+    ]
+  },
+  {
+    "id": 139649755,
+    "slug": "d8b1ba72-drops60-fpsgta-6beating-the-gamethe-final-hoursdont-miss-itbest-ending-onlybest-player-of-gamesfull-review-aftercool",
+    "channel_id": 668,
+    "created_at": "2026-11-22 19:29:19",
+    "session_title": "⌛DROPS⌛60 FPS⌛GTA 6⌛BEATING THE GAME⌛THE FINAL HOURS⌛DONT MISS IT⌛BEST ENDING ONLY⌛BEST PLAYER OF GAMES⌛FULL REVIEW AFTER⌛COOL⌛",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-11-22 19:29:16",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 40956000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 846,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 73633,
+    "video": {
+      "id": 135347700,
+      "live_stream_id": 139649755,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-11-22T19:29:19.000000Z",
+      "updated_at": "2026-12-01T00:44:16.000000Z",
+      "uuid": "7c6d772c-22aa-466e-9f5e-504703d8902e",
+      "views": 73633,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 13155,
+        "category_id": 1,
+        "name": "Grand Theft Auto VI (GTA)",
+        "slug": "grand-theft-auto-vi",
+        "tags": [
+          "Shooter",
+          "Adventure",
+          "Open World"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": true,
+        "viewers": 63065,
+        "is_fallback": false,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_460_460.webp 460w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_384_384.webp 384w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_321_321.webp 321w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_269_269.webp 269w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_225_225.webp 225w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_188_188.webp 188w",
+          "url": "https://files.kick.com/images/subcategories/13155/banner/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7"
+        }
+      }
+    ]
+  },
+  {
+    "id": 139490591,
+    "slug": "524c50af-drops-60-fps-gta-6-finishing-game-in-one-go-lock-it-in-yay-the-best-player-of-all-time-is-here",
+    "channel_id": 668,
+    "created_at": "2026-11-22 01:21:23",
+    "session_title": "🫂 DROPS 🫂 60 FPS 🫂 GTA 6 🫂 FINISHING GAME IN ONE GO 🫂 LOCK IT IN 🫂 YAY 🫂 THE BEST PLAYER 🫂 OF ALL TIME 🫂 IS HERE 🫂",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-11-22 01:21:19",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 31009000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 1475,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 62566,
+    "video": {
+      "id": 135188544,
+      "live_stream_id": 139490591,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-11-22T01:21:23.000000Z",
+      "updated_at": "2026-12-01T00:44:16.000000Z",
+      "uuid": "0d23ed0a-41f0-408c-83b5-c0f58921ca42",
+      "views": 62566,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 139207212,
+    "slug": "44eb3f1f-60-fpsgta-6-playthroughlivefinishing-the-game-perhapslock-it-inbest-gta-6-aimerbest-gta-6-driverbest-gta-6-player",
+    "channel_id": 668,
+    "created_at": "2026-11-20 21:35:25",
+    "session_title": "🥊60 FPS🥊GTA 6 PLAYTHROUGH🥊LIVE🥊FINISHING THE GAME PERHAPS🥊LOCK IT IN🥊BEST GTA 6 AIMER🥊BEST GTA 6 DRIVER🥊BEST GTA 6 PLAYER🥊",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-11-20 21:35:20",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 42815000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 1096,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 64298,
+    "video": {
+      "id": 134905174,
+      "live_stream_id": 139207212,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-11-20T21:35:25.000000Z",
+      "updated_at": "2026-12-01T00:24:31.000000Z",
+      "uuid": "58ff90b1-5232-412e-99e4-ad39cec346c1",
+      "views": 64298,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 13155,
+        "category_id": 1,
+        "name": "Grand Theft Auto VI (GTA)",
+        "slug": "grand-theft-auto-vi",
+        "tags": [
+          "Shooter",
+          "Adventure",
+          "Open World"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": true,
+        "viewers": 63065,
+        "is_fallback": false,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_460_460.webp 460w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_384_384.webp 384w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_321_321.webp 321w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_269_269.webp 269w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_225_225.webp 225w, https://files.kick.com/images/subcategories/13155/banner/responsives/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7___banner_188_188.webp 188w",
+          "url": "https://files.kick.com/images/subcategories/13155/banner/52ddce2b-7aee-4097-9cf4-7e8de52fa6b7"
+        }
+      }
+    ]
+  },
+  {
+    "id": 138952164,
+    "slug": "72aa1b51-60-fps-gta-6livefinishing-playthroughnowlong-stream-probablyvery-coollock-it-in",
+    "channel_id": 668,
+    "created_at": "2026-11-19 21:03:07",
+    "session_title": "🥥60 FPS GTA 6🥥LIVE🥥FINISHING PLAYTHROUGH🥥NOW🥥LONG STREAM PROBABLY🥥VERY COOL🥥LOCK IT IN🥥",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-11-19 21:03:03",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 48979000,
+    "language": "English",
+    "is_mature": true,
+    "viewer_count": 4703,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 84727,
+    "video": {
+      "id": 134650137,
+      "live_stream_id": 138952164,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-11-19T21:03:07.000000Z",
+      "updated_at": "2026-11-30T23:53:00.000000Z",
+      "uuid": "61802db4-bbbd-4c96-a0a2-30db8bb54598",
+      "views": 84727,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  },
+  {
+    "id": 138518029,
+    "slug": "8afb67ed-live-gta-6-at-6am-est-stuff-before-alert-not-a-drill-nz-flight-taken-live-dont-miss-it-oneshotting-the-game",
+    "channel_id": 668,
+    "created_at": "2026-11-18 06:27:57",
+    "session_title": "🌴 LIVE 🌴 GTA 6 🌴 AT 6AM EST 🌴 STUFF BEFORE 🌴 ALERT 🌴 NOT A DRILL 🌴 NZ FLIGHT TAKEN 🌴 LIVE 🌴 DONT MISS IT 🌴 ONESHOTTING THE GAME?",
+    "is_live": false,
+    "risk_level_id": null,
+    "start_time": "2026-11-18 06:27:54",
+    "source": "",
+    "twitch_channel": null,
+    "duration": 83735000,
+    "language": "English",
+    "is_mature": false,
+    "viewer_count": 11572,
+    "tags": [],
+    "thumbnail": {
+      "src": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720",
+      "srcset": "https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=1080 1920w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=720 1280w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=360 480w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=160 284w, https://web.kick.com/api/v1/channels/668/thumbnail.jpeg?height=480 640w"
+    },
+    "views": 149200,
+    "video": {
+      "id": 134216022,
+      "live_stream_id": 138518029,
+      "slug": null,
+      "thumb": null,
+      "s3": null,
+      "trading_platform_id": null,
+      "created_at": "2026-11-18T06:27:57.000000Z",
+      "updated_at": "2026-11-30T23:35:38.000000Z",
+      "uuid": "716d63b6-afa9-4afd-a1a6-d9aedf3e3a23",
+      "views": 149200,
+      "deleted_at": null,
+      "is_pruned": false,
+      "is_private": false,
+      "status": "public"
+    },
+    "categories": [
+      {
+        "id": 15,
+        "category_id": 2,
+        "name": "Just Chatting",
+        "slug": "just-chatting",
+        "tags": [
+          "IRL",
+          "Casual"
+        ],
+        "description": null,
+        "deleted_at": null,
+        "is_mature": false,
+        "viewers": 379029,
+        "is_fallback": true,
+        "banner": {
+          "responsive": "https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_408_408.webp 408w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_341_341.webp 341w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_285_285.webp 285w, https://files.kick.com/images/subcategories/15/banner/responsives/5546d68b-e9f9-49f9-a658-9d2ece637064___banner_238_238.webp 238w",
+          "url": "https://files.kick.com/images/subcategories/15/banner/5546d68b-e9f9-49f9-a658-9d2ece637064"
+        }
+      }
+    ]
+  }
+]
