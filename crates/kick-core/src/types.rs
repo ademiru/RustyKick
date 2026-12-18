@@ -240,16 +240,6 @@ pub struct FollowedChannel {
     pub live: Option<FollowedLive>,
 }
 
-/// The message a `chat_send` replies to.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ReplyTarget {
-    pub id: String,
-    pub content: String,
-    pub user_id: u64,
-    pub username: String,
-}
-
 /// The current pin of a chat (`chat:pinned`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

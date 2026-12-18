@@ -110,11 +110,11 @@ pub async fn follow_set(app: AppHandle, state: State<'_, AppState>, slug: String
 pub async fn chat_send(
     app: AppHandle,
     state: State<'_, AppState>,
-    chatroom_id: u64,
+    channel_id: u64,
     content: String,
-    reply_to: Option<ReplyTarget>,
+    reply_to: Option<String>,
 ) -> Res<()> {
-    let result = state.kick.chat_send(chatroom_id, &content, reply_to.as_ref()).await;
+    let result = state.kick.chat_send(channel_id, &content, reply_to.as_deref()).await;
     auth::check_unauthorized(&app, result).await
 }
 

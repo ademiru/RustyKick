@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use reqwest::Method;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::client::Kick;
 use crate::error::{ApiError, ErrorKind, Result};
@@ -25,22 +25,16 @@ impl Kick {
         let slug = check_segment("slug", slug)?;
         let bearer = self.session();
         let channel_url = format!("{KICK}/api/v2/channels/{slug}");
-        let me_url = format!("{KICK}/api/v2/channels/{slug}/me");
-        let (channel, me) = tokio::join!(self.http.get(&channel_url, &[], bearer.as_deref()), async {
-            match bearer.as_deref() {
-                Some(token) => Some(self.http.get(&me_url, &[], Some(token)).await),
-                None => None,
-            }
-        });
-        let channel = channel?;
+        let channel = self.http.get(&channel_url, &[], bearer.as_deref()).await?;
         let id = u64_at(&channel, "/id").ok_or_else(|| ApiError::internal("channel without id"))?;
         // web.kick.com's chat settings are what kick.com's chat obeys; the v2 chatroom's copy goes stale.
-        let settings = self.http.get(&format!("{WEB}/api/v1/channels/{id}/chat/settings"), &[], bearer.as_deref()).await;
-        let following = match me {
-            Some(Ok(me)) => Some(following_of(&me)),
-            // A lapsed session reads as signed out here; `auth_status` reports the lapse.
-            Some(Err(_)) | None => None,
-        };
+        let settings_url = format!("{WEB}/api/v1/channels/{id}/chat/settings");
+        let (settings, following) = tokio::join!(self.http.get(&settings_url, &[], bearer.as_deref()), async {
+            let token = bearer.as_deref()?;
+            let url = format!("{WEB}/api/v1/channels/{id}/me/follower");
+            let me = self.http.get(&url, &[], Some(token)).await.ok()?;
+            following_of(&me)
+        });
         map_channel(&channel, settings.ok().as_ref().map(|s| at(s, "/data")), following)
     }
 
@@ -109,12 +103,8 @@ impl Kick {
         let token = self.require_session()?;
         let method = if follow { Method::POST } else { Method::DELETE };
         let url = format!("{KICK}/api/v2/channels/{slug}/follow");
-        match self.http.send(method, &url, None, Some(&token)).await {
-            Ok(_) => Ok(()),
-            // Unfollowing a channel that isn't followed is already the wanted state.
-            Err(err) if !follow && err.kind == ErrorKind::NotFound => Ok(()),
-            Err(err) => Err(err),
-        }
+        let answer = self.http.follow(method, &url, &token).await?;
+        follow_result(&answer, follow)
     }
 }
 
@@ -133,9 +123,19 @@ fn map_channel_user(v: &Value) -> Result<ChannelUser> {
     })
 }
 
-fn following_of(me: &Value) -> bool {
-    let me = if at(me, "/data").is_object() { at(me, "/data") } else { me };
-    bool_at(me, "/is_following") || bool_at(me, "/following") || str_at(me, "/following_since").is_some()
+fn following_of(me: &Value) -> Option<bool> {
+    me.pointer("/data/is_follower")?.as_bool()
+}
+
+fn follow_result(answer: &Value, wanted: bool) -> Result<()> {
+    if answer.pointer("/success") == Some(&Value::Bool(false))
+        || answer.pointer("/status/error") == Some(&Value::Bool(true))
+        || !matches!(at(answer, "/error"), Value::Null | Value::Bool(false))
+        || following_of(answer).is_some_and(|actual| actual != wanted)
+    {
+        return Err(ApiError::new(ErrorKind::Blocked, "Kick declined the follow change"));
+    }
+    Ok(())
 }
 
 pub(crate) fn map_chat_modes_v2(chatroom: &Value) -> ChatModes {
@@ -332,25 +332,24 @@ pub(crate) fn map_emotes(v: &Value, slug: &str) -> Vec<EmoteSet> {
     channel_sets
 }
 
-/// The body of a chat message send (a plain message or a reply).
-pub(crate) fn send_body(content: &str, reply_to: Option<&ReplyTarget>, message_ref: &str) -> Value {
-    match reply_to {
-        None => json!({ "content": content, "type": "message", "message_ref": message_ref }),
-        Some(r) => json!({
-            "content": content,
-            "type": "reply",
-            "message_ref": message_ref,
-            "metadata": {
-                "original_message": { "id": r.id, "content": r.content },
-                "original_sender": { "id": r.user_id, "username": r.username },
-            },
-        }),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn follow_status_distinguishes_unknown_from_not_following() {
+        for state in [true, false] {
+            let answer = json!({"data":{"is_follower":state}});
+            assert_eq!(following_of(&answer), Some(state));
+            assert!(follow_result(&answer, state).is_ok());
+            assert!(follow_result(&answer, !state).is_err());
+        }
+        assert_eq!(following_of(&json!({"data":{}})), None);
+        assert!(follow_result(&Value::Null, false).is_ok());
+        assert!(follow_result(&json!({"status":{"error":true}}), true).is_err());
+        assert!(follow_result(&json!({"success":false}), false).is_err());
+    }
 
     fn fixture(name: &str) -> Value {
         let path = format!("{}/tests/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
@@ -450,16 +449,6 @@ mod tests {
         assert_eq!(sets[1].owner, None);
         assert!(sets.iter().all(|s| !s.emotes.is_empty()));
         assert_eq!(sets[0].emotes[0].src, format!("https://files.kick.com/emotes/{}/fullsize", sets[0].emotes[0].id));
-    }
-
-    #[test]
-    fn send_bodies() {
-        assert_eq!(send_body("hi", None, "1")["type"], "message");
-        let reply = ReplyTarget { id: "m1".into(), content: "yo".into(), user_id: 7, username: "Bob".into() };
-        let body = send_body("hi", Some(&reply), "1");
-        assert_eq!(body["type"], "reply");
-        assert_eq!(body["metadata"]["original_sender"]["username"], "Bob");
-        assert_eq!(body["metadata"]["original_message"]["id"], "m1");
     }
 
     #[test]

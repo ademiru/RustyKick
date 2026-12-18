@@ -3,10 +3,10 @@
 use reqwest::Method;
 use serde_json::Value;
 
-use crate::channel::send_body;
+use crate::channel::check_segment;
 use crate::client::Kick;
 use crate::error::{ApiError, ErrorKind, Result};
-use crate::http::KICK;
+use crate::http::{KICK, WEB};
 use crate::parse::*;
 use crate::types::*;
 
@@ -21,27 +21,46 @@ impl Kick {
         Ok(map_history(at(&v, "/data")))
     }
 
-    pub async fn chat_send(&self, chatroom_id: u64, content: &str, reply_to: Option<&ReplyTarget>) -> Result<()> {
-        let content = content.trim();
-        if content.is_empty() {
-            return Err(ApiError::invalid("empty message"));
-        }
-        if content.chars().count() > MAX_MESSAGE_CHARS {
-            return Err(ApiError::invalid(format!("messages are limited to {MAX_MESSAGE_CHARS} characters")));
-        }
+    pub async fn chat_send(&self, channel_id: u64, content: &str, reply_to: Option<&str>) -> Result<()> {
+        let (url, body) = send_request(channel_id, content, reply_to)?;
         let token = self.require_session()?;
-        let message_ref = chrono::Utc::now().timestamp_millis().to_string();
-        let body = send_body(content, reply_to, &message_ref);
-        let url = format!("{KICK}/api/v2/messages/send/{chatroom_id}");
+        // Never retry an ambiguous POST: the first copy may already be in chat.
         let v = self.http.send(Method::POST, &url, Some(&body), Some(&token)).await?;
-        // Kick can answer 200 with `{"status":{"error":true,"message":...}}`.
-        if bool_at(&v, "/status/error") {
-            let message = str_at(&v, "/status/message").unwrap_or_else(|| "message refused".to_owned());
-            let kind = if message.to_ascii_lowercase().contains("authenticated") { ErrorKind::Unauthorized } else { ErrorKind::Invalid };
-            return Err(ApiError::new(kind, message));
-        }
-        Ok(())
+        send_result(&v)
     }
+}
+
+fn send_request(channel_id: u64, content: &str, reply_to: Option<&str>) -> Result<(String, Value)> {
+    let content = content.trim();
+    if content.is_empty() {
+        return Err(ApiError::invalid("empty message"));
+    }
+    if content.chars().count() > MAX_MESSAGE_CHARS {
+        return Err(ApiError::invalid(format!("messages are limited to {MAX_MESSAGE_CHARS} characters")));
+    }
+    let mut url = format!("{WEB}/api/v1/channels/{channel_id}/chat/messages");
+    if let Some(id) = reply_to {
+        let id = check_segment("message id", id)?;
+        url.push_str(&format!("/{id}/reply"));
+    }
+    Ok((url, serde_json::json!({
+        "client_ref": uuid::Uuid::new_v4().to_string(),
+        "content": content,
+    })))
+}
+
+fn send_result(v: &Value) -> Result<()> {
+    if bool_at(v, "/status/error") || bool_at(v, "/error")
+        || v.get("error").is_some_and(|e| e.is_string() || e.is_object())
+        || v.pointer("/data/is_sent") == Some(&Value::Bool(false))
+        || v.get("success") == Some(&Value::Bool(false))
+    {
+        let message = str_at(v, "/status/message").or_else(|| str_at(v, "/message"))
+            .or_else(|| str_at(v, "/error")).unwrap_or_else(|| "message refused".into());
+        let kind = if message.to_ascii_lowercase().contains("authenticated") { ErrorKind::Unauthorized } else { ErrorKind::Invalid };
+        return Err(ApiError::new(kind, message));
+    }
+    Ok(())
 }
 
 /// A chat message from the history endpoint, a `ChatMessageEvent` or a pin.
@@ -102,6 +121,28 @@ pub(crate) fn map_history(data: &Value) -> ChatHistory {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn channel_send_and_reply() {
+        let (url, first) = send_request(25602397, "  merhaba [emote:1:x]  ", None).unwrap();
+        assert_eq!(url, "https://web.kick.com/api/v1/channels/25602397/chat/messages");
+        assert_eq!(first["content"], "merhaba [emote:1:x]");
+        assert_eq!(uuid::Uuid::parse_str(first["client_ref"].as_str().unwrap()).unwrap().get_version_num(), 4);
+        let (reply, second) = send_request(25602397, "yanıt", Some("msg-1")).unwrap();
+        assert_eq!(reply, format!("{url}/msg-1/reply"));
+        assert_ne!(first["client_ref"], second["client_ref"]);
+        assert!(send_request(1, "hi", Some("../path")).is_err());
+        assert!(send_request(1, "  ", None).is_err());
+        assert!(send_request(1, &"ş".repeat(501), None).is_err());
+        assert_eq!(send_request(1, &"ş".repeat(500), None).unwrap().1["content"], "ş".repeat(500));
+    }
+
+    #[test]
+    fn http_success_can_still_refuse_a_message() {
+        assert_eq!(send_result(&json!({"data":{"is_sent":false}})).unwrap_err().kind, ErrorKind::Invalid);
+        assert_eq!(send_result(&json!({"status":{"error":true,"message":"Not authenticated"}})).unwrap_err().kind, ErrorKind::Unauthorized);
+        assert_eq!(send_result(&json!({"data":{"id":"sent"}})), Ok(()));
+    }
 
     fn fixture(name: &str) -> Value {
         let path = format!("{}/tests/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));

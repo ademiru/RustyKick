@@ -32,6 +32,7 @@ pub(crate) struct Http {
     slots: Arc<Semaphore>,
     /// Every read waits until then: one refusal slows all of them down, not just its own.
     quiet_until: Arc<Mutex<Instant>>,
+    follow_until: Arc<tokio::sync::Mutex<Instant>>,
 }
 
 impl Http {
@@ -43,7 +44,12 @@ impl Http {
             .connect_timeout(Duration::from_secs(10))
             .build()
             .map_err(|e| ApiError::internal(format!("http client: {}", e.without_url())))?;
-        Ok(Self { client, slots: Arc::new(Semaphore::new(PARALLEL)), quiet_until: Arc::new(Mutex::new(Instant::now())) })
+        Ok(Self {
+            client,
+            slots: Arc::new(Semaphore::new(PARALLEL)),
+            quiet_until: Arc::new(Mutex::new(Instant::now())),
+            follow_until: Arc::new(tokio::sync::Mutex::new(Instant::now())),
+        })
     }
 
     pub(crate) fn client(&self) -> &reqwest::Client {
@@ -83,6 +89,19 @@ impl Http {
         self.run(request, bearer).await.0
     }
 
+    /// Never replay a write. A follow limit applies across channels, not to chat or playback.
+    pub(crate) async fn follow(&self, method: Method, url: &str, bearer: &str) -> Result<Value> {
+        let mut until = self.follow_until.lock().await;
+        if *until > Instant::now() {
+            return Err(ApiError::new(ErrorKind::RateLimited, "follow on cooldown"));
+        }
+        let (result, delay) = self.run(self.client.request(method, url), Some(bearer)).await;
+        if matches!(&result, Err(e) if e.kind == ErrorKind::RateLimited) {
+            *until = Instant::now() + delay.unwrap_or(Duration::from_secs(60)).clamp(Duration::from_secs(1), Duration::from_secs(86400));
+        }
+        result
+    }
+
     /// The answer, and how long Kick asked us to wait if it said so.
     async fn run(&self, request: RequestBuilder, bearer: Option<&str>) -> (Result<Value>, Option<Duration>) {
         let mut retry_after = None;
@@ -106,5 +125,40 @@ impl Http {
             return Ok(Value::Null);
         }
         json_body(&body)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    #[tokio::test]
+    async fn follow_limit_blocks_subsequent_writes_across_channels() {
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", server.local_addr().unwrap());
+        let reply = std::thread::spawn(move || {
+            let (mut stream, _) = server.accept().unwrap();
+            let mut buf = [0; 1024];
+            stream.read_exact(&mut buf[..4]).unwrap();
+            assert_eq!(&buf[..4], b"POST");
+            stream.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            let mut read = 4;
+            while !buf[..read].windows(4).any(|v| v == b"\r\n\r\n") {
+                let n = stream.read(&mut buf[read..]).unwrap();
+                assert_ne!(n, 0);
+                read += n;
+            }
+            stream.write_all(b"HTTP/1.1 429 Too Many Requests\r\nRetry-After: 120\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+        });
+        let http = Http::new().unwrap();
+        let before = Instant::now();
+        let first = http.follow(Method::POST, &format!("{url}/a"), "test").await.unwrap_err();
+        reply.join().unwrap();
+        assert_eq!(first.kind, ErrorKind::RateLimited);
+        assert!(*http.follow_until.lock().await >= before + Duration::from_secs(120));
+        let second = http.follow(Method::DELETE, &format!("{url}/b"), "test").await.unwrap_err();
+        assert_eq!(second.kind, ErrorKind::RateLimited);
     }
 }

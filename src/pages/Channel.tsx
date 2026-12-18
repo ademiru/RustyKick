@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/commands";
 import { on } from "../api/events";
 import type { Channel as Ch, Clip, LiveCard, Page as P, Vod } from "../api/types";
-import { fmtAgo, fmtClock, fmtCompact, fmtDate, fmtInt, uptime } from "../lib/format";
+import { fmtAgo, fmtClock, fmtCompact, fmtDate, fmtInt } from "../lib/format";
 import { useQuery, type Query } from "../lib/query";
 import { useStore } from "../lib/store";
 import { channelMenu } from "../state/actions";
@@ -10,11 +10,11 @@ import { toggleFollow } from "../state/follow";
 import { library, refreshRef, toggleBell, useVisible } from "../state/library";
 import { noteChannel } from "../state/live";
 import { endLive, playClip, playLive, playVod, player, sourceTitle, togglePlay, usePlayer } from "../state/player";
-import { scrollToTop } from "../state/router";
+import { navigate, scrollToTop } from "../state/router";
 import { toast } from "../state/toasts";
 import { VideoSurface } from "../shell/VideoSurface";
 import { ChannelBubble, ClipTile, TrackIndex, TrackList, TrackRow, TrackThumb } from "../ui/cards";
-import { Avatar, Button, Carousel, ErrorState, IconButton, Img, PageHeader, Section, Skel, Verified, useNow } from "../ui/common";
+import { Avatar, Button, Carousel, ErrorState, IconButton, Img, Section, Skel, Verified, useNow } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 import { Page, RowSkeletons, TileSkeletons } from "./shared";
@@ -200,6 +200,63 @@ function Similar({ ch, categorySlug }: { ch: Ch; categorySlug: string | null }) 
   );
 }
 
+function BroadcastClock({ start }: { start: string }) {
+  const now = useNow(1000);
+  return <span className="broadcast-clock" data-tip="Yayın süresi">
+    <Icon name="clock" size={14} />{fmtClock((now - Date.parse(start)) / 1000)}
+  </span>;
+}
+
+function Audience({ live, refresh }: { live: NonNullable<Ch["live"]>; refresh: () => void }) {
+  const [samples, setSamples] = useState<number[]>([]);
+  useEffect(() => {
+    let last = Date.now();
+    const update = () => {
+      if (!document.hidden && Date.now() - last >= 59_000) {
+        last = Date.now();
+        refresh();
+      }
+    };
+    const timer = window.setInterval(update, 60_000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [refresh]);
+
+  // Sample once per minute, not on unrelated changes such as following a channel.
+  const bucket = useRef<number | null>(null);
+  useEffect(() => {
+    const minute = Math.floor(Date.now() / 60_000);
+    const replace = bucket.current === minute;
+    bucket.current = minute;
+    setSamples(prev => [...(replace ? prev.slice(0, -1) : prev.slice(-14)), live.viewers]);
+  }, [live]);
+
+  const low = Math.min(...samples);
+  const range = Math.max(...samples) - low;
+  const delta = live.viewers - samples[0];
+  return (
+    <div className="broadcast-data tnum">
+      {samples.length >= 3 && (
+        <span className="audience-trend" data-tip={`Son ${samples.length} ölçüm · ${delta > 0 ? "+" : ""}${fmtInt(delta)} izleyici`}>
+          <svg viewBox="0 0 78 26" aria-hidden="true">
+            <polyline fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round"
+              points={samples.map((n, i) => `${2 + i * 74 / (samples.length - 1)},${range ? 23 - (n - low) * 20 / range : 13}`).join(" ")} />
+          </svg>
+        </span>
+      )}
+      <span className="audience" data-tip="Şu anda izleyenler">
+        <Icon name="users" size={18} />
+        <strong>{fmtInt(live.viewers)}</strong>
+        <span>izleyici</span>
+      </span>
+      <BroadcastClock start={live.startedAt} />
+    </div>
+  );
+}
+
 function HeaderActions({ ch, latest }: { ch: Ch; latest: Vod | null }) {
   const bell = useStore(library, (s) => s.bells.some((b) => b.slug === ch.slug));
   const ours = usePlayer((s) => s.source?.channel.slug === ch.slug);
@@ -311,26 +368,27 @@ export function ChannelPage({ slug }: { slug: string }) {
 
   const latest = videos.data?.[0] ?? null;
   const categorySlug = ch.live?.category?.slug ?? latest?.category?.slug ?? null;
-  const meta = [
-    `${fmtCompact(ch.followers)} takipçi`,
-    ch.live?.category?.name ?? null,
-    ch.live ? `${fmtInt(ch.live.viewers)} izleyici` : "Çevrimdışı",
-    ch.live ? uptime(ch.live.startedAt, now) : latest ? `son yayın ${fmtAgo(latest.startedAt, now)}` : null,
-  ];
+  const category = ch.live?.category;
 
   return (
     <Page wide>
-      <PageHeader
-        cover={<Avatar src={ch.avatar} name={ch.name} size={36} live={!!ch.live} />}
-        title={
-          <>
-            {ch.name}
-            {ch.verified && <Verified />}
-          </>
-        }
-        meta={meta}
-        actions={<HeaderActions ch={ch} latest={latest} />}
-      />
+      <header className="broadcast-head">
+        <Avatar src={ch.avatar} name={ch.name} size={44} />
+        <div className="broadcast-info">
+          <h1>
+            <span>{ch.name}</span>
+            {ch.verified && <Verified size={15} />}
+            {ch.live && <small><i className="live-dot" />CANLI</small>}
+          </h1>
+          <div className="broadcast-meta">
+            <span>{fmtCompact(ch.followers)} takipçi</span>
+            {category?.slug && <button type="button" onClick={() => navigate({ name: "category", slug: category.slug })}>{category.name}</button>}
+            {!ch.live && <span>Çevrimdışı{latest && ` · son yayın ${fmtAgo(latest.startedAt, now)}`}</span>}
+          </div>
+        </div>
+        {ch.live && <Audience key={`${ch.id}:${ch.live.startedAt}`} live={ch.live} refresh={reload} />}
+        <div className="page-actions"><HeaderActions ch={ch} latest={latest} /></div>
+      </header>
       <Stage ch={ch} />
       <Caption ch={ch} />
       <Videos ch={ch} videos={videos} />

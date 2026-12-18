@@ -17,6 +17,7 @@ function setMe(me: Me | null) {
   auth.set({ me, ready: true });
   if (prev?.id !== me?.id) {
     invalidate("followed");
+    invalidate("emotes:");
     invalidate("channel:");
   }
 }

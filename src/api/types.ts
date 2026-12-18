@@ -147,8 +147,6 @@ export type FollowedChannel = {
 export type ClipSort = "view" | "date";
 export type ClipTime = "day" | "week" | "month" | "all";
 
-export type ReplyTarget = { id: string; content: string; userId: number; username: string };
-
 export type ChatStatus = "connecting" | "connected" | "reconnecting" | "offline";
 
 export type ChannelUser = {

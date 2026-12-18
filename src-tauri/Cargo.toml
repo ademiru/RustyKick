@@ -1,6 +1,6 @@
 [package]
 name = "kicik"
-version = "0.1.1"
+version = "0.1.3"
 description = "Kicik"
 authors = ["ademe"]
 edition = "2024"

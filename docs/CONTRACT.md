@@ -89,8 +89,8 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `auth_login` | `{}` | `Me`. Opens Kicik's own login window on kick.com and resolves once the session is captured; rejects with `invalid` if the user closes the window |
 | `auth_logout` | `{}` | `null`. Clears the session and the login webview's cookies |
 | `followed_list` | `{}` | `FollowedChannel[]`, live first by viewers, then offline by name |
-| `follow_set` | `{ slug, follow }` | `null` |
-| `chat_send` | `{ chatroomId, content, replyTo?: { id, content, userId, username } }` | `null` |
+| `follow_set` | `{ slug, follow }` | `null` on acceptance. No automatic retries. On a restriction the viewer can finish on Kick; on return refresh the channel and verify `following` before confirming. |
+| `chat_send` | `{ channelId, content, replyTo?: string /* parent message id */ }` | `null` |
 
 ### Realtime chat
 

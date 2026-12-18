@@ -15,7 +15,6 @@ import type {
   LiveCard,
   Me,
   Page,
-  ReplyTarget,
   SearchResult,
   Vod,
   VodSource,
@@ -90,8 +89,8 @@ export const api = {
   authLogout: () => call<null>("auth_logout", {}),
   followedList: () => call<FollowedChannel[]>("followed_list", {}),
   followSet: (slug: string, follow: boolean) => call<null>("follow_set", { slug, follow }),
-  chatSend: (chatroomId: number, content: string, replyTo?: ReplyTarget) =>
-    call<null>("chat_send", replyTo ? { chatroomId, content, replyTo } : { chatroomId, content }),
+  chatSend: (channelId: number, content: string, replyTo?: string) =>
+    call<null>("chat_send", { channelId, content, replyTo: replyTo ?? null }),
 
   chatJoin: (channelId: number, chatroomId: number) => call<null>("chat_join", { channelId, chatroomId }),
   chatLeave: (channelId: number) => call<null>("chat_leave", { channelId }),

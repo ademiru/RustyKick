@@ -217,14 +217,14 @@ function encode(text: string, sets: EmoteSet[] | undefined): string {
 }
 
 function Composer({
-  chatroomId,
+  channelId,
   slug,
   modes,
   reply,
   clearReply,
   draftRef,
 }: {
-  chatroomId: number;
+  channelId: number;
   slug: string;
   modes: ChatModes | null;
   reply: ChatMessage | null;
@@ -241,11 +241,6 @@ function Composer({
   const input = useRef<HTMLInputElement>(null);
   const pickerBtn = useRef<HTMLButtonElement>(null);
   const emotes = useQuery<EmoteSet[]>(`emotes:${slug}`, () => api.channelEmotes(slug), 10 * 60_000);
-
-  useEffect(() => {
-    setText("");
-    setPicker(false);
-  }, [slug]);
 
   useEffect(() => {
     draftRef.current = (s: string) => {
@@ -270,50 +265,43 @@ function Composer({
   const closePicker = useCallback(() => setPicker(false), []);
 
   if (!ready) return <div className="composer composer-off" />;
-  if (!me)
-    return (
-      <div className="composer composer-off">
-        <button type="button" className="composer-signin" disabled={busy} onClick={() => void signIn()}>
-          <Icon name="login" size={14} />
-          {busy ? "Giriş penceresi açık" : "Sohbet için giriş yap"}
-        </button>
-      </div>
-    );
-
   const send = async () => {
-    const content = text.trim();
+    if (!me) {
+      if (!busy) void signIn();
+      return;
+    }
+    const content = encode(text.trim(), emotes.data);
     if (!content || sending || cooldown > 0) return;
+    if (Array.from(content).length > MAX_LEN) {
+      toast("Emote kodlarıyla birlikte mesaj 500 karakteri geçiyor.");
+      return;
+    }
     setSending(true);
     try {
-      await api.chatSend(
-        chatroomId,
-        encode(content, emotes.data),
-        reply
-          ? { id: reply.id, content: plainText(reply.tokens), userId: reply.user.id, username: reply.user.username }
-          : undefined,
-      );
-      setText("");
-      clearReply();
+      await api.chatSend(channelId, content, reply?.id);
+      if (!input.current) return;
+      setText((current) => current === text ? "" : current);
+      if (reply) clearReply();
       if (modes?.slow) setCooldown(modes.slow);
     } catch (e) {
       const err = toApiError(e);
       if (err.kind === "rateLimited") toast("Çok hızlı yazıyorsun, biraz bekle");
-      else if (err.kind === "blocked")
-        toast(
-          modes?.followersOnly !== null && modes?.followersOnly !== undefined
-            ? "Mesaj gönderilemedi: takipçi modu açık"
-            : modes?.subscribersOnly
-              ? "Mesaj gönderilemedi: abone modu açık"
-              : "Mesaj gönderilemedi",
-        );
-      else handleSessionError(err, "Mesaj gönderilemedi");
+      else if (err.kind === "blocked" || err.kind === "invalid") {
+        const detail = err.message.toLowerCase();
+        if (detail.includes("follower")) toast("Bu kanalda yalnızca takipçiler yazabilir.");
+        else if (detail.includes("subscriber")) toast("Bu kanalda yalnızca aboneler yazabilir.");
+        else if (detail.includes("emote")) toast("Kanalın emote kısıtlamalarını kontrol et.");
+        else if (detail.includes("slow")) toast("Yavaş mod açık. Biraz bekle.");
+        else if (detail.includes("banned")) toast("Bu kanalda mesaj gönderme iznin yok.");
+        else toast("Kick mesajı reddetti. Mesajın taslakta kaldı.");
+      } else handleSessionError(err, "Mesaj gönderilemedi");
     } finally {
       setSending(false);
       input.current?.focus();
     }
   };
 
-  const placeholder =
+  const placeholder = !me ? (busy ? "Giriş penceresi açık" : "Göndermek için giriş yap") :
     cooldown > 0
       ? `Yavaş mod · ${cooldown} sn`
       : modes?.subscribersOnly
@@ -332,8 +320,19 @@ function Composer({
           anchor={pickerBtn.current}
           onClose={closePicker}
           onPick={(e) => {
-            setText((t) => (t && !t.endsWith(" ") ? `${t} ${e.name} ` : `${t}${e.name} `));
-            input.current?.focus();
+            const el = input.current;
+            if (!el) return;
+            const before = text.slice(0, el.selectionStart ?? text.length);
+            const after = text.slice(el.selectionEnd ?? text.length);
+            const left = before + (/\S$/.test(before) ? " " : "") + e.name + (/^\s/.test(after) ? "" : " ");
+            if (left.length + after.length > MAX_LEN) {
+              toast("Mesajda bu emote için yer kalmadı.");
+              return;
+            }
+            setText(left + after);
+            setPicker(false);
+            el.focus();
+            requestAnimationFrame(() => el.setSelectionRange(left.length, left.length));
           }}
         />
       )}
@@ -358,7 +357,7 @@ function Composer({
           spellCheck={false}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               void send();
             } else if (e.key === "Escape") {
@@ -378,10 +377,10 @@ function Composer({
         />
         <IconButton
           variant="glyph"
-          icon="send"
-          tip="Gönder"
+          icon={me ? "send" : "login"}
+          tip={me ? "Gönder" : "Sohbet için giriş yap"}
           tipKey="Enter"
-          disabled={!text.trim() || sending || cooldown > 0}
+          disabled={me ? !text.trim() || sending || cooldown > 0 : busy}
           onClick={() => void send()}
         />
       </div>
@@ -503,7 +502,8 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
       {p.chatPinned && !tool && <Pinned />}
       {tool ? <ChatTools slug={target.slug} /> : <List actions={actions} />}
       {p.chatComposer && <Composer
-        chatroomId={target.chatroomId}
+        key={target.channelId}
+        channelId={target.channelId}
         slug={target.slug}
         modes={modes}
         reply={reply}
