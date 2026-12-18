@@ -2,6 +2,7 @@ mod auth;
 mod commands;
 mod grabs;
 mod media;
+mod updates;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -50,6 +51,9 @@ pub fn run() {
             let state = AppState { kick, realtime, media: media::Downloads::default(), grabs: grabs::Grabs::default(), login_waiters: Mutex::new(Vec::new()) };
             auth::restore(&state);
             app.manage(state);
+            if !cfg!(debug_assertions) {
+                updates::start(app.handle());
+            }
 
             if let Some(main) = app.get_webview_window("main") {
                 tauri::async_runtime::spawn(async move {
@@ -100,6 +104,11 @@ pub fn run() {
             grabs::grab_control,
             grabs::screenshot_save,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                updates::install(app);
+            }
+        });
 }
