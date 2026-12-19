@@ -33,6 +33,40 @@ fn map_level(v: &Value) -> Result<ViewerLevel> {
     })
 }
 
+/// Where the signed-in viewer stands with one channel, as Kick's channel page shows it.
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelStanding {
+    following_since: Option<String>,
+    /// `paid` | `gift` (Kick's word) while a subscription is active.
+    subscription: Option<String>,
+    subscribed_since: Option<String>,
+    subscription_ends: Option<String>,
+    /// Months subscribed in total, from the subscriber badge (Kick counts gaps out).
+    subscribed_months: u64,
+    gifted_subs: u64,
+    kicks: u64,
+}
+
+fn map_standing(me: &Value, identity: Option<&Value>) -> ChannelStanding {
+    let data = at(me, "/data");
+    let sub = at(data, "/subscription");
+    let months = identity
+        .and_then(|i| at(i, "/badges").as_array())
+        .and_then(|badges| badges.iter().find(|b| str_at(b, "/type").as_deref() == Some("subscriber")))
+        .and_then(|b| u64_at(b, "/count"))
+        .unwrap_or(0);
+    ChannelStanding {
+        following_since: time_at(data, "/following_since"),
+        subscription: sub.is_object().then(|| str_at(sub, "/type").unwrap_or_else(|| "paid".into())),
+        subscribed_since: time_at(sub, "/subscriber_since"),
+        subscription_ends: time_at(sub, "/expires_at"),
+        subscribed_months: months,
+        gifted_subs: u64_at(data, "/leaderboards/gifts/lifetime").unwrap_or(0),
+        kicks: u64_at(data, "/leaderboards/kicks/lifetime").unwrap_or(0),
+    }
+}
+
 fn map_points(v: &Value) -> Result<u64> {
     u64_at(v, "/data/points").ok_or_else(|| ApiError::internal("missing channel points"))
 }
@@ -49,6 +83,18 @@ impl Kick {
         let token = self.require_session()?;
         let v = self.http.get(&format!("{KICK}/api/v2/channels/{slug}/points"), &[], Some(&token)).await?;
         map_points(&v)
+    }
+
+    /// The signed-in viewer's follow, subscription and gifting history with one channel.
+    pub async fn channel_standing(&self, channel_id: u64, slug: &str, username: &str) -> Result<ChannelStanding> {
+        let slug = check_segment("slug", slug)?;
+        let username = check_segment("username", username)?;
+        let token = self.require_session()?;
+        let (me_url, identity_url) =
+            (format!("{WEB}/api/v1/channels/{channel_id}/me"), format!("{KICK}/api/v2/channels/{slug}/users/{username}"));
+        let (me, identity) =
+            tokio::join!(self.http.get(&me_url, &[], Some(&token)), self.http.get(&identity_url, &[], None));
+        Ok(map_standing(&me?, identity.ok().as_ref()))
     }
 
     /// The signed-in viewer, with the current session.
@@ -173,6 +219,20 @@ mod tests {
         assert_eq!(map_me(&json!({})), None);
         let me = map_me(&json!({"id": 5, "username": "Ada", "profile_pic": "https://files.kick.com/a.webp", "streamer_channel": {"slug": "ada"}})).unwrap();
         assert_eq!(me, Me { id: 5, username: "Ada".into(), slug: "ada".into(), avatar: Some("https://files.kick.com/a.webp".into()) });
+    }
+
+    #[test]
+    fn standing_reads_follow_subscription_and_gifts() {
+        let me = serde_json::json!({"data":{"following_since":"2024-12-12T22:59:15Z","leaderboards":{"gifts":{"lifetime":29},"kicks":{"lifetime":100}},
+            "subscription":{"expires_at":"2026-12-21T17:20:58Z","subscriber_since":"2026-11-20T17:20:58Z","type":"gift"}}});
+        let identity = serde_json::json!({"badges":[{"type":"og"},{"type":"subscriber","count":15}]});
+        let s = map_standing(&me, Some(&identity));
+        assert_eq!(s.subscription.as_deref(), Some("gift"));
+        assert_eq!((s.subscribed_months, s.gifted_subs, s.kicks), (15, 29, 100));
+        assert!(s.following_since.is_some() && s.subscription_ends.is_some());
+
+        let none = map_standing(&serde_json::json!({"data":{"following_since":null,"subscription":null}}), None);
+        assert_eq!((none.subscription, none.following_since, none.subscribed_months), (None, None, 0));
     }
 
     /// Shapes as kick.com's own bundle reads them (no signed-in recording exists): the sidebar's

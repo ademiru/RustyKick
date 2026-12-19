@@ -17,7 +17,7 @@ You don't need to download `update.json` or `Kicik.exe`. The former contains upd
 
 Press `Ctrl+K` to search for a channel or category. Filter streams by language, viewer count, time on air or words in the title. When you browse away from a channel, playback continues in a draggable mini player.
 
-**Watch time and rewards:** Signed in, watching a live stream in RustyKick's own player earns [Kick level XP](https://help.kick.com/en/articles/15332522-level-badges) the same way kick.com does: the player reports the stream to Kick while it plays and stops when you pause or leave. The channel page shows **Earning level XP**, and the level chip in the top bar glows and refreshes every two minutes. Kick credits about 4 XP every two minutes. [Channel points](https://help.kick.com/en/articles/10709188-guide-to-channel-points) are shown per channel; they are not a watch-hours counter.
+**Watch time and rewards:** Signed in, watching a live stream in RustyKick's own player earns [Kick level XP](https://help.kick.com/en/articles/15332522-level-badges) the same way kick.com does: the player reports the stream to Kick while it plays and stops when you pause or leave. The channel page shows **Earning level XP**, and the level chip in the top bar glows and refreshes every two minutes. Kick credits about 4 XP every two minutes. [Channel points](https://help.kick.com/en/articles/10709188-guide-to-channel-points) build up the same way (about 20 every five minutes). The channel page also shows how long you have followed, your subscription and the subs you gifted there.
 
 - **Settings → Appearance** lets you choose Kick green (default), OLED or Rust. To switch from English to Turkish, select **Language → Türkçe → Apply and reload**. This reloads the interface and stops playback. Theme changes take effect immediately without changing video colors.
 - If playback stutters, try **Settings → Stream → Live latency → Balanced** or **Stable**.
@@ -28,7 +28,7 @@ Press `Ctrl+K` to search for a channel or category. Filter streams by language, 
 
 - `Ctrl+K` or `/` opens search. `Alt+←` and `Alt+→` navigate back and forward. `F5` refreshes the page.
 - `Space` or `K` plays or pauses. `M` toggles mute.
-- `←` and `→` seek ten seconds. Live streams can only seek within the available playback window.
+- `←` and `→` seek ten seconds, one second with `Shift`. Scrolling over a video's progress bar moves five seconds (one with `Shift`). Live streams can only seek within the available playback window.
 - `T` toggles theater mode and `F` toggles full screen. In either mode, `↑` and `↓` adjust volume. `Esc` exits the current mode.
 - `C` toggles chat. `S` saves the current frame as a PNG.
 

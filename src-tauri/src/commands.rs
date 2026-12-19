@@ -116,6 +116,11 @@ pub async fn follow_confirm(app: AppHandle, slug: String, follow: bool, language
     auth::follow_window(&app, &slug, follow, language.as_deref() == Some("tr")).await
 }
 
+#[tauri::command]
+pub async fn channel_standing(app: AppHandle, state: State<'_, AppState>, channel_id: u64, slug: String, username: String) -> Res<kick_core::ChannelStanding> {
+    auth::check_unauthorized(&app, state.kick.channel_standing(channel_id, &slug, &username).await).await
+}
+
 /// What the player is playing live right now (`None` when nothing): Kick credits that watch time.
 #[tauri::command]
 pub async fn watch_presence(state: State<'_, AppState>, channel_id: Option<u64>, livestream_id: Option<u64>) -> Res<()> {

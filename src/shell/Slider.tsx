@@ -60,8 +60,10 @@ export function Slider({
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
     let v: number | null = null;
-    if (e.key === "ArrowRight" || e.key === "ArrowUp") v = Math.min(1, value + step);
-    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") v = Math.max(0, value - step);
+    // Shift moves a tenth of a step, for fine positioning.
+    const by = e.shiftKey ? step / 10 : step;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") v = Math.min(1, value + by);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") v = Math.max(0, value - by);
     else if (e.key === "Home") v = 0;
     else if (e.key === "End") v = 1;
     if (v === null) return;

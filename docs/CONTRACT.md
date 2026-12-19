@@ -95,6 +95,7 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `followed_list` | `{}` | `FollowedChannel[]`, live first by viewers, then offline by name |
 | `follow_set` | `{ slug, follow }` | `null` on acceptance. No automatic retries. |
 | `follow_confirm` | `{ slug, follow, language?: "en" \| "tr" }` | When the API refuses: loads Kick's channel page out of sight, presses its own follow button (unfollow: "Following", then the confirmation), and closes as soon as Kick reports the new state. Shows the window after 10 s without confirmation. Resolves on close; refresh the channel and verify `following`. |
+| `channel_standing` | `{ channelId, slug, username }` | `{followingSince, subscription: "paid" \| "gift" \| null, subscribedSince, subscriptionEnds, subscribedMonths, giftedSubs, kicks}`: the signed-in viewer's history with the channel |
 | `channel_about` | `{ slug }` | `{panels: ChannelPanel[], gifters: GiftBoard[]}`: the About panels in the streamer's order and the sub gift leaderboards that are switched on (`week`, `month`, `all`) |
 | `chat_send` | `{ channelId, content, replyTo?: string /* parent message id */ }` | `null` |
 

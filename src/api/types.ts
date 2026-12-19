@@ -104,6 +104,15 @@ export type ClipSource = { id: string; videoUrl: string };
 export type SubscriberBadge = { months: number; src: string };
 export type Social = { platform: "instagram" | "x" | "youtube" | "tiktok" | "discord" | "facebook"; handle: string; url: string };
 export type ChannelPanel = { id: number; title: string; description: string; link: string | null; image: string | null };
+export type ChannelStanding = {
+  followingSince: string | null;
+  subscription: "paid" | "gift" | string | null;
+  subscribedSince: string | null;
+  subscriptionEnds: string | null;
+  subscribedMonths: number;
+  giftedSubs: number;
+  kicks: number;
+};
 export type GiftPeriod = "week" | "month" | "all";
 export type GiftBoard = { period: GiftPeriod; entries: { username: string; quantity: number }[] };
 export type ChannelAbout = { panels: ChannelPanel[]; gifters: GiftBoard[] };

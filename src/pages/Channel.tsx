@@ -317,7 +317,7 @@ function StreamHeader({ ch, source, latest, refresh }: WatchProps & { refresh: (
           <HeaderActions ch={ch} source={source} latest={latest} />
         </div>
       </header>
-      {live && <KickProgress channel={ch} />}
+      <KickProgress channel={ch} live={!!live} />
     </div>
   );
 }

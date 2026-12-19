@@ -11,7 +11,7 @@ function typing(t: EventTarget | null) {
 }
 
 /**
- * Space/K play, M mute, F fullscreen, T theater, C chat, S screenshot, ←/→ seek, ↑/↓ volume in theater,
+ * Space/K play, M mute, F fullscreen, T theater, C chat, S screenshot, ←/→ seek (Shift: 1 s), ↑/↓ volume in theater,
  * Esc leaves fullscreen/theater, Alt+←/→ and mouse back/forward navigate, Ctrl+K / "/" search, F5 refresh.
  */
 export function useShortcuts() {
@@ -58,7 +58,9 @@ export function useShortcuts() {
         setVolume(prefs.get().volume + (k === "arrowup" ? 0.05 : -0.05));
       } else if ((k === "arrowleft" || k === "arrowright") && !onControl) {
         e.preventDefault();
-        seekBy(k === "arrowleft" ? -10 : 10);
+        // Shift for fine steps: one second instead of ten.
+        const step = e.shiftKey ? 1 : 10;
+        seekBy(k === "arrowleft" ? -step : step);
       } else return;
       closeMenu();
     };

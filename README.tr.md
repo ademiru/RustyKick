@@ -21,7 +21,7 @@ Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan 
 
 `Ctrl+K` ile bir kanal veya kategori arayın. Canlı yayınları dile, izleyici sayısına, yayın süresine ve başlıktaki kelimelere göre filtreleyebilirsiniz. Başka bir sayfaya geçtiğinizde yayın mini oynatıcıda devam eder.
 
-**İzleme süresi ve ödüller:** Giriş yaptıysanız RustyKick'in kendi oynatıcısında canlı yayın izlemek, kick.com'daki gibi [Kick seviye XP'si](https://help.kick.com/en/articles/15332522-level-badges) kazandırır: oynatıcı, yayın oynarken bunu Kick'e bildirir; duraklattığınızda veya çıktığınızda bildirim durur. Kanal sayfasında **Seviye XP'si kazanılıyor** yazar, üst çubuktaki seviye rozeti parlar ve iki dakikada bir yenilenir. Kick yaklaşık iki dakikada 4 XP verir. [Kanal puanı](https://help.kick.com/en/articles/10709188-guide-to-channel-points) kanal başına gösterilir; izleme saati değildir.
+**İzleme süresi ve ödüller:** Giriş yaptıysanız RustyKick'in kendi oynatıcısında canlı yayın izlemek, kick.com'daki gibi [Kick seviye XP'si](https://help.kick.com/en/articles/15332522-level-badges) kazandırır: oynatıcı, yayın oynarken bunu Kick'e bildirir; duraklattığınızda veya çıktığınızda bildirim durur. Kanal sayfasında **Seviye XP'si kazanılıyor** yazar, üst çubuktaki seviye rozeti parlar ve iki dakikada bir yenilenir. Kick yaklaşık iki dakikada 4 XP verir. [Kanal puanı](https://help.kick.com/en/articles/10709188-guide-to-channel-points) da aynı şekilde birikir (beş dakikada yaklaşık 20). Kanal sayfası ayrıca ne zamandır takip ettiğini, aboneliğini ve o kanalda hediye ettiğin abonelikleri gösterir.
 
 - Yayın takılıyorsa **Ayarlar → Yayın → Canlı gecikmesi** altında **Dengeli** veya **Kararlı** seçeneğini deneyin.
 - Sinema modunda sohbeti videonun yanında ya da üzerinde gösterebilirsiniz. **Ayarlar → Filtreler** bölümünden belirli kelimeleri ve kullanıcıları vurgulayabilir veya gizleyebilirsiniz.
@@ -32,7 +32,7 @@ Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan 
 
 - `Ctrl+K` veya `/` aramayı açar. `Alt+←` ve `Alt+→` sayfalar arasında gezinir. `F5` sayfayı yeniler.
 - `Boşluk` veya `K` oynatır ya da duraklatır. `M` sesi kapatır veya açar.
-- `←` ve `→` 10 saniye geri veya ileri sarar. Canlı yayında yalnızca oynatıcıda hâlâ erişilebilen bölüme dönebilirsiniz.
+- `←` ve `→` 10 saniye, `Shift` ile 1 saniye geri veya ileri sarar. Videonun ilerleme çubuğu üzerinde tekerlek 5 saniye (`Shift` ile 1 saniye) sarar. Canlı yayında yalnızca oynatıcıda hâlâ erişilebilen bölüme dönebilirsiniz.
 - `T` sinema modunu, `F` tam ekranı açıp kapatır. Bu modlarda `↑` ve `↓` sesi ayarlar. `Esc` geçerli moddan çıkar.
 - `C` sohbeti açıp kapatır. `S` videonun o anki karesini PNG olarak kaydeder.
 

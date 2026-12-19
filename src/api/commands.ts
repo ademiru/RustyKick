@@ -5,6 +5,7 @@ import type {
   Category,
   Channel,
   ChannelAbout,
+  ChannelStanding,
   ChannelUser,
   ClipSort,
   ClipSource,
@@ -60,6 +61,8 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 }
 
 export const api = {
+  channelStanding: (channelId: number, slug: string, username: string) =>
+    call<ChannelStanding>("channel_standing", { channelId, slug, username }),
   watchPresence: (channelId: number | null, livestreamId: number | null) => call<void>("watch_presence", { channelId, livestreamId }),
   viewerLevel: () => call<{ level: number; progressXp: number | null; xpToNextLevel: number | null; badge: string | null }>("viewer_level"),
   channelPoints: (slug: string) => call<number>("channel_points", { slug }),

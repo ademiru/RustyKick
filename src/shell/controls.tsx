@@ -109,7 +109,18 @@ export function Progress() {
   }
   const idle = !source;
   return (
-    <div className="pb-progress">
+    <div
+      className="pb-progress"
+      // The wheel over the bar nudges by 5 seconds (1 with Shift): finer than any drag on a long VOD.
+      onWheel={(e) => {
+        // Windows turns Shift+wheel into horizontal scrolling.
+        const delta = e.deltaY || e.deltaX;
+        if (idle || !dur || !delta) return;
+        e.stopPropagation();
+        const step = e.shiftKey ? 1 : 5;
+        seekBy(delta > 0 ? -step : step);
+      }}
+    >
       <span className="pb-time tnum">{fmtClock(idle ? 0 : time)}</span>
       <Slider
         label={t("Playback position", "Konum")}

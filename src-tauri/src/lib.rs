@@ -124,6 +124,7 @@ pub fn run() {
             commands::follow_set,
             commands::follow_confirm,
             commands::watch_presence,
+            commands::channel_standing,
             commands::viewer_level,
             commands::channel_points,
             updates::update_ready,
