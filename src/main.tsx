@@ -1,15 +1,14 @@
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { listen } from "@tauri-apps/api/event";
-import { toast } from "./state/toasts";
+import { initUpdates } from "./state/updates";
+import { language } from "./lib/i18n";
 import App from "./App";
 import "./styles/tokens.css";
 import "./styles/app.css";
 
-void listen<string>("update:ready", ({ payload }) => {
-  toast(`Kicik ${payload} indirildi. Uygulamayı kapattığında güncellenecek.`, undefined, 8000);
-});
+document.documentElement.lang = language;
+void initUpdates();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

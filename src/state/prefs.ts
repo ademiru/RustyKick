@@ -21,6 +21,7 @@ const between =
 
 /** What the settings panel edits; "Varsayılana dön" restores one of these groups. */
 export const VIEW_DEFAULTS = {
+  theme: "oled" as "oled" | "rust",
   latency: "low" as LatencyMode,
   fit: "contain" as Fit,
   stageSize: "fit" as StageSize,
@@ -79,6 +80,7 @@ export const prefs = createStore({
   pinSort: load("pinSort", "added", oneOf<PinSort>("added", "live", "name")),
   pinsOpen: load("pinsOpen", true, isBool),
 
+  theme: load("theme", VIEW_DEFAULTS.theme, oneOf("oled", "rust")),
   latency: load("latency", VIEW_DEFAULTS.latency, oneOf<LatencyMode>("low", "balanced", "stable")),
   fit: load("fit", VIEW_DEFAULTS.fit, oneOf<Fit>("contain", "cover")),
   stageSize: load("stageSize", VIEW_DEFAULTS.stageSize, oneOf<StageSize>("fit", "wide")),

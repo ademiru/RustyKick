@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { language, t, type Language } from "../lib/i18n";
+import { save, load } from "../lib/storage";
+import { toast } from "../state/toasts";
 import { fmtClock } from "../lib/format";
 import { useStore } from "../lib/store";
 import { clearFinished, pauseGrab, reveal, stopGrab, useGrabs } from "../state/grabs";
@@ -13,13 +17,13 @@ import { FontPicker } from "./FontPicker";
 import { closePanel, panels, type SettingsTab } from "./panels";
 
 const TABS: readonly (readonly [SettingsTab, string])[] = [
-  ["view", "Görünüm"],
-  ["stream", "Yayın"],
-  ["chat", "Sohbet"],
-  ["filters", "Filtreler"],
+  ["view", t("Appearance", "Görünüm")],
+  ["stream", t("Stream", "Yayın")],
+  ["chat", t("Chat", "Sohbet")],
+  ["filters", t("Filters", "Filtreler")],
 ];
 
-const pct = (v: number) => `%${Math.round(v * 100)}`;
+const pct = (v: number) => language === "tr" ? `%${Math.round(v * 100)}` : `${Math.round(v * 100)}%`;
 const px = (v: number) => `${v} px`;
 
 function Toggle({ k, label, hint }: { k: BoolKey; label: string; hint?: string }) {
@@ -32,61 +36,102 @@ function Toggle({ k, label, hint }: { k: BoolKey; label: string; hint?: string }
 }
 type BoolKey = { [K in keyof Prefs]: Prefs[K] extends boolean ? K : never }[keyof Prefs];
 
+function LanguagePicker() {
+  const [next, setNext] = useState<Language>(language);
+  const active = useGrabs().some((g) => g.state === "running" || g.state === "paused");
+  const apply = () => {
+    save("language", next);
+    if (load("language", language, (v): v is Language => v === next) !== next) {
+      toast(t("Could not save your language.", "Dil tercihi kaydedilemedi."));
+      return;
+    }
+    window.location.reload();
+  };
+  return (
+    <>
+      <Field label={t("Language", "Dil")}>
+        <Segmented<Language> label={t("Language", "Dil")} value={next}
+          options={[["en", "English"], ["tr", "Türkçe"]]} onChange={setNext} />
+      </Field>
+      {next !== language && (
+        <Field label={active ? t("Finish recordings and downloads first.", "Önce kayıt ve indirmeleri bitir.") :
+          t("Reloading stops playback.", "Yenileme oynatmayı durdurur.")}>
+          <button className="btn btn-primary" type="button" disabled={active} onClick={apply}>
+            {t("Apply and reload", "Uygula ve yenile")}
+          </button>
+        </Field>
+      )}
+    </>
+  );
+}
+
 function ViewTab() {
   const p = useStore(prefs, (s) => s);
   return (
     <>
-      <h3>Sinema ve tam ekran</h3>
-      <Field label="Sohbetin yeri">
+      <LanguagePicker />
+      <h3>{t("Theme", "Tema")}</h3>
+      <div className="theme-picker" role="group" aria-label={t("Theme", "Tema")}>
+        {(["oled", "rust"] as const).map((theme) => (
+          <button key={theme} type="button" data-palette={theme} aria-pressed={p.theme === theme}
+            onClick={() => prefs.set({ theme })}>
+            <span className="theme-sample" aria-hidden="true" />
+            {theme === "oled" ? "OLED" : t("Rust", "Pas")}
+            {p.theme === theme && <Icon name="check" size={14} />}
+          </button>
+        ))}
+      </div>
+      <h3>{t("Theater and full screen", "Sinema ve tam ekran")}</h3>
+      <Field label={t("Chat position", "Sohbetin yeri")}>
         <Segmented
-          label="Sohbetin yeri"
+          label={t("Chat position", "Sohbetin yeri")}
           value={p.theaterChat}
           options={[
-            ["side", "Videonun yanında"],
-            ["overlay", "Videonun üstünde"],
+            ["side", t("Beside video", "Videonun yanında")],
+            ["overlay", t("Over video", "Videonun üstünde")],
           ]}
           onChange={(theaterChat) => prefs.set({ theaterChat, theaterChatOpen: true })}
         />
       </Field>
       {p.theaterChat === "overlay" && (
-        <Field label="Sohbet zemini">
-          <Range label="Sohbet zemini" value={p.overlayOpacity} min={0} max={1} step={0.05} format={pct} onChange={(v) => prefs.set({ overlayOpacity: v })} />
+        <Field label={t("Chat background", "Sohbet zemini")}>
+          <Range label={t("Chat background", "Sohbet zemini")} value={p.overlayOpacity} min={0} max={1} step={0.05} format={pct} onChange={(v) => prefs.set({ overlayOpacity: v })} />
         </Field>
       )}
-      <Toggle k="autoTheater" label="Yayınları sinema modunda aç" />
-      <h3>Ekran</h3>
-      <Field label="Sohbetin tarafı">
+      <Toggle k="autoTheater" label={t("Open streams in theater mode", "Yayınları sinema modunda aç")} />
+      <h3>{t("Display", "Ekran")}</h3>
+      <Field label={t("Chat side", "Sohbetin tarafı")}>
         <Segmented
-          label="Sohbetin tarafı"
+          label={t("Chat side", "Sohbetin tarafı")}
           value={p.chatSide}
           options={[
-            ["left", "Sol"],
-            ["right", "Sağ"],
+            ["left", t("Left", "Sol")],
+            ["right", t("Right", "Sağ")],
           ]}
           onChange={(chatSide) => prefs.set({ chatSide })}
         />
       </Field>
-      <Field label="Kanal sayfasında video">
+      <Field label={t("Channel video", "Kanal sayfasında video")}>
         <Segmented
-          label="Kanal sayfasında video"
+          label={t("Channel video", "Kanal sayfasında video")}
           value={p.stageSize}
           options={[
-            ["fit", "Ekrana sığsın"],
-            ["wide", "Tam genişlik"],
+            ["fit", t("Fit to window", "Ekrana sığsın")],
+            ["wide", t("Full width", "Tam genişlik")],
           ]}
           onChange={(stageSize) => prefs.set({ stageSize })}
         />
       </Field>
-      <Field label="Arayüz boyutu">
+      <Field label={t("Interface scale", "Arayüz boyutu")}>
         <Segmented
-          label="Arayüz boyutu"
+          label={t("Interface scale", "Arayüz boyutu")}
           value={p.zoom}
           options={[
-            [0, "Otomatik"],
-            [0.9, "%90"],
-            [1, "%100"],
-            [1.15, "%115"],
-            [1.3, "%130"],
+            [0, t("Auto", "Otomatik")],
+            [0.9, t("90%", "%90")],
+            [1, t("100%", "%100")],
+            [1.15, t("115%", "%115")],
+            [1.3, t("130%", "%130")],
           ]}
           onChange={(zoom) => prefs.set({ zoom })}
         />
@@ -100,48 +145,48 @@ function StreamTab() {
   const pic = useStore(picture, (s) => s);
   return (
     <>
-      <h3>Oynatma</h3>
-      <Field label="Canlı gecikmesi" hint="Takılma olursa Dengeli ya da Kararlı seç.">
+      <h3>{t("Playback", "Oynatma")}</h3>
+      <Field label={t("Live latency", "Canlı gecikmesi")} hint={t("Try Balanced or Stable if playback stutters.", "Takılma olursa Dengeli ya da Kararlı seç.")}>
         <Segmented
-          label="Canlı gecikmesi"
+          label={t("Live latency", "Canlı gecikmesi")}
           value={p.latency}
           options={[
-            ["low", "En az"],
-            ["balanced", "Dengeli"],
-            ["stable", "Kararlı"],
+            ["low", t("Lowest", "En az")],
+            ["balanced", t("Balanced", "Dengeli")],
+            ["stable", t("Stable", "Kararlı")],
           ]}
           onChange={(latency) => prefs.set({ latency })}
         />
       </Field>
-      <Field label="Görüntü oranı">
+      <Field label={t("Video fit", "Görüntü oranı")}>
         <Segmented
-          label="Görüntü oranı"
+          label={t("Video fit", "Görüntü oranı")}
           value={p.fit}
           options={[
-            ["contain", "Sığdır"],
-            ["cover", "Doldur"],
+            ["contain", t("Fit", "Sığdır")],
+            ["cover", t("Fill", "Doldur")],
           ]}
           onChange={(fit) => prefs.set({ fit })}
         />
       </Field>
-      <Toggle k="statsOpen" label="Yayın istatistikleri" hint="Gecikme, bit hızı ve atlanan kareleri videoda gösterir." />
-      <h3>Görüntü</h3>
+      <Toggle k="statsOpen" label={t("Stream stats", "Yayın istatistikleri")} hint={t("Show latency, bitrate and dropped frames over the video.", "Gecikme, bit hızı ve atlanan kareleri videoda gösterir.")} />
+      <h3>{t("Picture", "Görüntü")}</h3>
       {(
         [
-          ["brightness", "Parlaklık"],
-          ["contrast", "Kontrast"],
-          ["saturation", "Doygunluk"],
+          ["brightness", t("Brightness", "Parlaklık")],
+          ["contrast", t("Contrast", "Kontrast")],
+          ["saturation", t("Saturation", "Doygunluk")],
         ] as const
       ).map(([k, label]) => (
         <Field key={k} label={label}>
           <Range label={label} value={pic[k]} min={0.5} max={1.5} step={0.05} format={pct} onChange={(v) => picture.set({ [k]: v })} />
         </Field>
       ))}
-      <Field label="Yatay çevir">
-        <Switch label="Yatay çevir" on={pic.flipX} onChange={(flipX) => picture.set({ flipX })} />
+      <Field label={t("Flip horizontally", "Yatay çevir")}>
+        <Switch label={t("Flip horizontally", "Yatay çevir")} on={pic.flipX} onChange={(flipX) => picture.set({ flipX })} />
       </Field>
-      <Field label="Dikey çevir">
-        <Switch label="Dikey çevir" on={pic.flipY} onChange={(flipY) => picture.set({ flipY })} />
+      <Field label={t("Flip vertically", "Dikey çevir")}>
+        <Switch label={t("Flip vertically", "Dikey çevir")} on={pic.flipY} onChange={(flipY) => picture.set({ flipY })} />
       </Field>
     </>
   );
@@ -151,50 +196,50 @@ function ChatTab() {
   const p = useStore(prefs, (s) => s);
   return (
     <>
-      <h3>Yazı</h3>
+      <h3>{t("Text", "Yazı")}</h3>
       <FontPicker value={p.chatFontFamily} onChange={(chatFontFamily) => prefs.set({ chatFontFamily })} />
-      <Field label="Yazı boyutu">
-        <Range label="Yazı boyutu" value={p.chatFont} min={11} max={22} step={1} format={px} onChange={(chatFont) => prefs.set({ chatFont })} />
+      <Field label={t("Font size", "Yazı boyutu")}>
+        <Range label={t("Font size", "Yazı boyutu")} value={p.chatFont} min={11} max={22} step={1} format={px} onChange={(chatFont) => prefs.set({ chatFont })} />
       </Field>
-      <Field label="Emote boyutu">
-        <Range label="Emote boyutu" value={p.chatEmote} min={18} max={56} step={2} format={px} onChange={(chatEmote) => prefs.set({ chatEmote })} />
+      <Field label={t("Emote size", "Emote boyutu")}>
+        <Range label={t("Emote size", "Emote boyutu")} value={p.chatEmote} min={18} max={56} step={2} format={px} onChange={(chatEmote) => prefs.set({ chatEmote })} />
       </Field>
-      <Field label="Satır aralığı">
+      <Field label={t("Line spacing", "Satır aralığı")}>
         <Segmented
-          label="Satır aralığı"
+          label={t("Line spacing", "Satır aralığı")}
           value={p.chatDensity}
           options={[
-            ["tight", "Sıkı"],
+            ["tight", t("Compact", "Sıkı")],
             ["normal", "Normal"],
-            ["airy", "Ferah"],
+            ["airy", t("Spacious", "Ferah")],
           ]}
           onChange={(chatDensity) => prefs.set({ chatDensity })}
         />
       </Field>
-      <Field label="Genişlik" hint="Sohbetin kenarını sürükleyerek de ayarlanır.">
-        <Range label="Genişlik" value={p.chatWidth || 320} min={260} max={640} step={10} format={px} onChange={(chatWidth) => prefs.set({ chatWidth })} />
+      <Field label={t("Width", "Genişlik")} hint={t("You can also drag the edge of the chat panel.", "Sohbetin kenarını sürükleyerek de ayarlanır.")}>
+        <Range label={t("Width", "Genişlik")} value={p.chatWidth || 320} min={260} max={640} step={10} format={px} onChange={(chatWidth) => prefs.set({ chatWidth })} />
       </Field>
-      <h3>Mesajlar</h3>
-      <Toggle k="chatSync" label="Sohbeti videoyla eşitle" hint="Mesajlar, görüntüde o ana gelindiğinde görünür." />
-      <Toggle k="chatTimes" label="Saat" />
-      <Toggle k="chatBadges" label="Rozetler" />
-      <Toggle k="chatColors" label="Renkli kullanıcı adları" />
-      <Toggle k="chatStripes" label="Satırları tonla ayır" />
-      <Field label="Silinen mesajlar">
+      <h3>{t("Messages", "Mesajlar")}</h3>
+      <Toggle k="chatSync" label={t("Sync chat to video", "Sohbeti videoyla eşitle")} hint={t("Show each message when playback reaches that moment.", "Mesajlar, görüntüde o ana gelindiğinde görünür.")} />
+      <Toggle k="chatTimes" label={t("Timestamps", "Saat")} />
+      <Toggle k="chatBadges" label={t("Badges", "Rozetler")} />
+      <Toggle k="chatColors" label={t("Colored usernames", "Renkli kullanıcı adları")} />
+      <Toggle k="chatStripes" label={t("Alternate row colors", "Satırları tonla ayır")} />
+      <Field label={t("Deleted messages", "Silinen mesajlar")}>
         <Segmented
-          label="Silinen mesajlar"
+          label={t("Deleted messages", "Silinen mesajlar")}
           value={p.chatDeleted}
           options={[
-            ["label", "“Silindi” yaz"],
-            ["dim", "Soluk göster"],
-            ["hide", "Gizle"],
+            ["label", t("Show “Deleted”", "“Silindi” yaz")],
+            ["dim", t("Dim", "Soluk göster")],
+            ["hide", t("Hide", "Gizle")],
           ]}
           onChange={(chatDeleted) => prefs.set({ chatDeleted })}
         />
       </Field>
-      <Toggle k="chatNotices" label="Yasaklama ve mod bildirimleri" />
-      <Toggle k="chatPinned" label="Sabitlenmiş mesaj" />
-      <Toggle k="chatComposer" label="Mesaj yazma alanı" />
+      <Toggle k="chatNotices" label={t("Ban and moderation notices", "Yasaklama ve mod bildirimleri")} />
+      <Toggle k="chatPinned" label={t("Pinned message", "Sabitlenmiş mesaj")} />
+      <Toggle k="chatComposer" label={t("Message box", "Mesaj yazma alanı")} />
     </>
   );
 }
@@ -205,30 +250,30 @@ function FiltersTab() {
   const categories = useStore(library, (s) => s.hiddenCategories);
   return (
     <>
-      <h3>Öne çıkar</h3>
-      <Field label="Kelimeler" hint="Adın her zaman vurgulanır." stack>
-        <WordList values={p.chatHighlights} placeholder="Kelime ekle" onChange={(chatHighlights) => prefs.set({ chatHighlights })} />
+      <h3>{t("Highlight", "Öne çıkar")}</h3>
+      <Field label={t("Words", "Kelimeler")} hint={t("Your name is always highlighted.", "Adın her zaman vurgulanır.")} stack>
+        <WordList values={p.chatHighlights} placeholder={t("Add a word", "Kelime ekle")} onChange={(chatHighlights) => prefs.set({ chatHighlights })} />
       </Field>
-      <Field label="Arkadaşlar" stack>
-        <WordList lower values={p.chatFriends} placeholder="Kullanıcı adı ekle" onChange={(chatFriends) => prefs.set({ chatFriends })} />
+      <Field label={t("Friends", "Arkadaşlar")} stack>
+        <WordList lower values={p.chatFriends} placeholder={t("Add a username", "Kullanıcı adı ekle")} onChange={(chatFriends) => prefs.set({ chatFriends })} />
       </Field>
-      <Toggle k="chatSound" label="Benden bahsedilince ses çal" />
-      <h3>Gizle</h3>
-      <Toggle k="chatHideBots" label="Bot mesajları" />
-      <Toggle k="chatHideCommands" label="Komutlar" hint="“!” ile başlayan mesajlar." />
-      <Field label="Kelimeler" stack>
-        <WordList values={p.chatMutedWords} placeholder="Kelime ekle" onChange={(chatMutedWords) => prefs.set({ chatMutedWords })} />
+      <Toggle k="chatSound" label={t("Play a sound when mentioned", "Benden bahsedilince ses çal")} />
+      <h3>{t("Hide", "Gizle")}</h3>
+      <Toggle k="chatHideBots" label={t("Bot messages", "Bot mesajları")} />
+      <Toggle k="chatHideCommands" label={t("Commands", "Komutlar")} hint={t("Messages starting with “!”.", "“!” ile başlayan mesajlar.")} />
+      <Field label={t("Words", "Kelimeler")} stack>
+        <WordList values={p.chatMutedWords} placeholder={t("Add a word", "Kelime ekle")} onChange={(chatMutedWords) => prefs.set({ chatMutedWords })} />
       </Field>
-      <Field label="Kullanıcılar" stack>
-        <WordList lower values={p.chatMutedUsers} placeholder="Kullanıcı adı ekle" onChange={(chatMutedUsers) => prefs.set({ chatMutedUsers })} />
+      <Field label={t("Users", "Kullanıcılar")} stack>
+        <WordList lower values={p.chatMutedUsers} placeholder={t("Add a username", "Kullanıcı adı ekle")} onChange={(chatMutedUsers) => prefs.set({ chatMutedUsers })} />
       </Field>
       {channels.length + categories.length > 0 && (
-        <Field label="Gizlenen kanal ve kategoriler" stack>
+        <Field label={t("Hidden channels and categories", "Gizlenen kanal ve kategoriler")} stack>
           <div className="words">
             {channels.map((c) => (
               <span key={c.slug} className="word">
                 {c.name}
-                <button type="button" aria-label={`${c.name} kanalını göster`} onClick={() => hideChannel(c, false)}>
+                <button type="button" aria-label={t(`Show channel ${c.name}`, `${c.name} kanalını göster`)} onClick={() => hideChannel(c, false)}>
                   <Icon name="x" size={10} />
                 </button>
               </span>
@@ -236,7 +281,7 @@ function FiltersTab() {
             {categories.map((c) => (
               <span key={c.slug} className="word">
                 {c.name}
-                <button type="button" aria-label={`${c.name} kategorisini göster`} onClick={() => hideCategory(c, false)}>
+                <button type="button" aria-label={t(`Show category ${c.name}`, `${c.name} kategorisini göster`)} onClick={() => hideCategory(c, false)}>
                   <Icon name="x" size={10} />
                 </button>
               </span>
@@ -267,16 +312,16 @@ function reset(tab: SettingsTab) {
 
 function Settings({ tab, anchor }: { tab: SettingsTab; anchor: DOMRect }) {
   return (
-    <Popover anchor={anchor} onClose={closePanel} className="settings" label="Ayarlar">
+    <Popover anchor={anchor} onClose={closePanel} className="settings" label={t("Settings", "Ayarlar")}>
       <header className="settings-head">
         <Segmented
-          label="Ayar bölümü"
+          label={t("Settings section", "Ayar bölümü")}
           value={tab}
           options={TABS}
           onChange={(t) => panels.set({ open: { type: "settings", tab: t, anchor } })}
         />
         <button type="button" className="link" onClick={() => reset(tab)}>
-          Varsayılan
+          {t("Reset", "Varsayılan")}
         </button>
       </header>
       <div className="settings-body" key={tab}>
@@ -290,15 +335,15 @@ function Settings({ tab, anchor }: { tab: SettingsTab; anchor: DOMRect }) {
 }
 
 const size = (b: number) =>
-  b >= 1e9 ? `${(b / 1e9).toFixed(2).replace(".", ",")} GB` : `${Math.round(b / 1e6)} MB`;
+  b >= 1e9 ? `${(b / 1e9).toFixed(2).replace(".", t(".", ","))} GB` : `${Math.round(b / 1e6)} MB`;
 
 function Grabs({ anchor }: { anchor: DOMRect }) {
   const list = useGrabs();
   const finished = list.some((g) => g.state === "done" || g.state === "failed");
   return (
-    <Popover anchor={anchor} onClose={closePanel} className="grabs" label="Kayıtlar ve indirmeler">
+    <Popover anchor={anchor} onClose={closePanel} className="grabs" label={t("Recordings and downloads", "Kayıtlar ve indirmeler")}>
       <header className="settings-head">
-        <span className="settings-title">Kayıtlar ve indirmeler</span>
+        <span className="settings-title">{t("Recordings and downloads", "Kayıtlar ve indirmeler")}</span>
         {finished && (
           <button type="button" className="link" onClick={clearFinished}>
             Bitenleri kaldır
@@ -306,13 +351,13 @@ function Grabs({ anchor }: { anchor: DOMRect }) {
         )}
       </header>
       <div className="settings-body">
-        {list.length === 0 && <p className="field-hint">Burada bir şey yok</p>}
+        {list.length === 0 && <p className="field-hint">{t("Nothing here yet", "Burada bir şey yok")}</p>}
         {list.map((g) => {
           const active = g.state === "running" || g.state === "paused";
           const status =
             g.state === "failed"
-              ? "Kaydedilemedi"
-              : `${g.state === "paused" ? "Duraklatıldı · " : ""}${fmtClock(g.seconds)}${g.total && active ? ` / ${fmtClock(g.total)}` : ""} · ${size(g.bytes)}`;
+              ? t("Save failed", "Kaydedilemedi")
+              : `${g.state === "paused" ? t("Paused · ", "Duraklatıldı · ") : ""}${fmtClock(g.seconds)}${g.total && active ? ` / ${fmtClock(g.total)}` : ""} · ${size(g.bytes)}`;
           return (
             <div key={g.id} className="grab">
               <div className="field-text">
@@ -327,14 +372,14 @@ function Grabs({ anchor }: { anchor: DOMRect }) {
                   <IconButton
                     variant="glyph"
                     icon={g.state === "paused" ? "play" : "pause"}
-                    tip={g.state === "paused" ? "Sürdür" : "Duraklat"}
+                    tip={g.state === "paused" ? t("Resume", "Sürdür") : t("Pause", "Duraklat")}
                     onClick={() => pauseGrab(g.id, g.state !== "paused")}
                   />
-                  <IconButton variant="glyph" icon="stop" tip="Bitir" onClick={() => stopGrab(g.id)} />
+                  <IconButton variant="glyph" icon="stop" tip={t("Stop", "Bitir")} onClick={() => stopGrab(g.id)} />
                 </>
               )}
               {g.state === "done" && g.path && (
-                <IconButton variant="glyph" icon="folder" tip="Klasörde göster" onClick={() => reveal(g.path!)} />
+                <IconButton variant="glyph" icon="folder" tip={t("Show in folder", "Klasörde göster")} onClick={() => reveal(g.path!)} />
               )}
             </div>
           );

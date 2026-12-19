@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { fmtInt } from "../lib/format";
+import { t } from "../lib/i18n";
 import { playbackStats, setFullscreen, setTheater, setVolume, sourceTitle, usePlayer, type PlaybackStats } from "../state/player";
 import { prefs, usePref } from "../state/prefs";
 import { useCinema } from "../state/view";
 import { Icon } from "../ui/Icon";
 import { CaptureButtons, GrabsButton, PlayButtons, Progress, Quality, SettingsButton, ViewButtons, Volume } from "./controls";
+import { fmtBitrate, fmtSeconds, fmtSpeed } from "./playbackFormat";
 
 const IDLE_MS = 2500;
 
@@ -68,7 +71,7 @@ export function VideoControls() {
             }}
           >
             <Icon name="x" size={12} />
-            Çık
+            {t("Exit", "Çık")}
             <kbd>Esc</kbd>
           </button>
         </div>
@@ -99,8 +102,6 @@ export function wheelVolume(e: React.WheelEvent) {
   setVolume((muted ? 0 : volume) + (e.deltaY < 0 ? 0.05 : -0.05));
 }
 
-const dec = (n: number) => n.toFixed(1).replace(".", ",");
-
 export function StatsOverlay() {
   const open = usePref("statsOpen");
   const [s, setS] = useState<PlaybackStats | null>(null);
@@ -113,18 +114,18 @@ export function StatsOverlay() {
   }, [open]);
   if (!open || !s || !s.width) return null;
   const rows: [string, string][] = [
-    ["Görüntü", `${s.width}×${s.height}${s.fps ? ` · ${Math.round(s.fps)} fps` : ""}`],
-    ["Bit hızı", s.bitrate ? `${dec(s.bitrate / 1e6)} Mbit/sn` : "bilinmiyor"],
+    [t("Video", "Görüntü"), `${s.width}×${s.height}${s.fps ? ` · ${Math.round(s.fps)} fps` : ""}`],
+    [t("Bitrate", "Bit hızı"), s.bitrate ? fmtBitrate(s.bitrate) : t("unknown", "bilinmiyor")],
   ];
-  if (s.latency !== null) rows.push(["Gecikme", `${dec(s.latency)} sn`]);
+  if (s.latency !== null) rows.push([t("Latency", "Gecikme"), fmtSeconds(s.latency)]);
   rows.push(
-    ["Tampon", `${dec(s.buffer)} sn`],
-    ["Atlanan kare", `${s.dropped} / ${s.total}`],
-    ["Hız", `${String(s.rate).replace(".", ",")}×`],
+    [t("Buffer", "Tampon"), fmtSeconds(s.buffer)],
+    [t("Dropped frames", "Atlanan kare"), `${fmtInt(s.dropped)} / ${fmtInt(s.total)}`],
+    [t("Speed", "Hız"), fmtSpeed(s.rate)],
   );
   return (
     <dl className="stats tnum" {...own}>
-      <button type="button" className="stats-x" aria-label="İstatistikleri kapat" onClick={() => prefs.set({ statsOpen: false })}>
+      <button type="button" className="stats-x" aria-label={t("Close stats", "İstatistikleri kapat")} onClick={() => prefs.set({ statsOpen: false })}>
         <Icon name="x" size={12} />
       </button>
       {rows.map(([k, v]) => (

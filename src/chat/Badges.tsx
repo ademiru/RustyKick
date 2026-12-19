@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from "react";
 import type { Badge } from "../api/types";
+import { t } from "../lib/i18n";
 
 // Crafted 14 px chat badge glyphs. Each type has one muted colour; shapes are filled
 // so they read at small size, with a single dark detail where needed.
@@ -11,7 +12,7 @@ const DARK = "#0b0b0c";
 const DEFS: Record<string, Def> = {
   broadcaster: {
     color: "#d98a8c",
-    label: () => "Yayıncı",
+    label: () => t("Broadcaster", "Yayıncı"),
     glyph: (
       <>
         <rect x="1.5" y="4" width="9" height="8" rx="2" />
@@ -21,7 +22,7 @@ const DEFS: Record<string, Def> = {
   },
   moderator: {
     color: "#86b394",
-    label: () => "Moderatör",
+    label: () => t("Moderator", "Moderatör"),
     glyph: <path d="M8 1.5 13.5 3.5v4.1c0 3.3-2.3 5.8-5.5 6.9-3.2-1.1-5.5-3.6-5.5-6.9V3.5Z" />,
   },
   vip: {
@@ -36,7 +37,7 @@ const DEFS: Record<string, Def> = {
   },
   founder: {
     color: "#e0aa78",
-    label: () => "Kurucu",
+    label: () => t("Founder", "Kurucu"),
     glyph: (
       <>
         <circle cx="8" cy="6.5" r="4.5" />
@@ -46,7 +47,7 @@ const DEFS: Record<string, Def> = {
   },
   verified: {
     color: "#86a8d8",
-    label: () => "Doğrulanmış",
+    label: () => t("Verified", "Doğrulanmış"),
     glyph: (
       <>
         <path d="M8 1.5l1.6 1.15 1.95-.1.6 1.85 1.6 1.15-.6 1.85.6 1.85-1.6 1.15-.6 1.85-1.95-.1L8 14.5l-1.6-1.15-1.95.1-.6-1.85-1.6-1.15.6-1.85-.6-1.85 1.6-1.15.6-1.85 1.95.1Z" />
@@ -56,17 +57,21 @@ const DEFS: Record<string, Def> = {
   },
   staff: {
     color: "#a995d9",
-    label: () => "Kick ekibi",
+    label: () => t("Kick staff", "Kick ekibi"),
     glyph: <path d="M8 1.5 13.6 4.75v6.5L8 14.5 2.4 11.25v-6.5Z" />,
   },
   subscriber: {
     color: "#c7a6e0",
-    label: (b) => (b.count ? `Abone · ${b.count} ay` : "Abone"),
+    label: (b) => b.count
+      ? t(`Subscriber · ${b.count} ${b.count === 1 ? "month" : "months"}`, `Abone · ${b.count} ay`)
+      : t("Subscriber", "Abone"),
     glyph: <path d="M8 1.75l1.9 3.9 4.3.6-3.1 3 .75 4.25L8 11.5l-3.85 2 .75-4.25-3.1-3 4.3-.6Z" />,
   },
   sub_gifter: {
     color: "#e09ab8",
-    label: (b) => (b.count ? `${b.count} abonelik hediye etti` : "Abonelik hediye etti"),
+    label: (b) => b.count
+      ? t(`Gifted ${b.count} ${b.count === 1 ? "subscription" : "subscriptions"}`, `${b.count} abonelik hediye etti`)
+      : t("Gifted a subscription", "Abonelik hediye etti"),
     glyph: (
       <>
         <rect x="2" y="6" width="12" height="8" rx="1.5" />
@@ -98,6 +103,7 @@ const FALLBACK: Def = {
 
 export const BadgeIcon = memo(function BadgeIcon({ badge }: { badge: Badge }) {
   const def = DEFS[badge.type] ?? FALLBACK;
+  const label = def.label(badge);
   return (
     <svg
       className="badge"
@@ -105,9 +111,9 @@ export const BadgeIcon = memo(function BadgeIcon({ badge }: { badge: Badge }) {
       height="14"
       viewBox="0 0 16 16"
       fill={def.color}
-      data-tip={def.label(badge)}
+      data-tip={label}
       role="img"
-      aria-label={def.label(badge)}
+      aria-label={label}
     >
       {def.glyph}
     </svg>

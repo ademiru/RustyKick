@@ -16,6 +16,10 @@ use crate::AppState;
 pub struct Grabs(Mutex<HashMap<u32, Arc<Control>>>);
 
 impl Grabs {
+    pub(crate) fn active(&self) -> bool {
+        !self.map().is_empty()
+    }
+
     fn map(&self) -> MutexGuard<'_, HashMap<u32, Arc<Control>>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -41,7 +45,7 @@ struct Update {
 }
 
 fn folder(base: tauri::Result<PathBuf>) -> Result<PathBuf, ApiError> {
-    let dir = base.map_err(|e| ApiError::internal(format!("user folder: {e}")))?.join("Kicik");
+    let dir = base.map_err(|e| ApiError::internal(format!("user folder: {e}")))?.join("RustyKick");
     std::fs::create_dir_all(&dir).map_err(|e| ApiError::internal(format!("creating the folder: {e}")))?;
     Ok(dir)
 }
@@ -99,7 +103,7 @@ pub async fn grab_start(
 fn emit(app: &AppHandle, id: u32, state: &'static str, p: Progress, path: Option<&Path>) {
     let update =
         Update { id, state, bytes: p.bytes, seconds: p.seconds, total: p.total, path: path.map(Path::to_path_buf) };
-    if let Err(err) = app.emit("grab:update", update) {
+    if let Err(err) = app.emit_to("main", "grab:update", update) {
         log::warn!("grab:update not delivered: {err}");
     }
 }

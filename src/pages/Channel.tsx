@@ -3,6 +3,7 @@ import { api } from "../api/commands";
 import { on } from "../api/events";
 import type { Channel as Ch, Clip, LiveCard, Page as P, Vod } from "../api/types";
 import { fmtAgo, fmtClock, fmtCompact, fmtDate, fmtInt } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useQuery, type Query } from "../lib/query";
 import { useStore } from "../lib/store";
 import { channelMenu } from "../state/actions";
@@ -43,7 +44,7 @@ function Stage({ ch }: { ch: Ch }) {
         <Img src={ch.live.thumbnail} className="stage-img" />
         <span className="stage-cta">
           <Icon name="play" size={16} />
-          Yayını izle
+          {t("Watch live", "Yayını izle")}
         </span>
       </button>
     );
@@ -52,7 +53,7 @@ function Stage({ ch }: { ch: Ch }) {
     <div className="stage stage-offline">
       <Img src={ch.banner} className="stage-img stage-dim" />
       <span className="stage-offline-text">
-        <span className="stage-offline-title">{ch.name} şu an çevrimdışı</span>
+        <span className="stage-offline-title">{t(`${ch.name} is offline`, `${ch.name} şu an çevrimdışı`)}</span>
       </span>
     </div>
   );
@@ -72,11 +73,11 @@ function Videos({ ch, videos }: { ch: Ch; videos: Query<Vod[]> }) {
   const shown = all ? list : list.slice(0, 8);
   return (
     <Section
-      title="Geçmiş yayınlar"
+      title={t("Past broadcasts", "Geçmiş yayınlar")}
       right={
         list.length > 8 && (
           <Button variant="quiet" onClick={() => setAll(!all)}>
-            {all ? "Daha az göster" : `Tümünü göster (${list.length})`}
+            {all ? t("Show less", "Daha az göster") : t(`Show all (${list.length})`, `Tümünü göster (${list.length})`)}
           </Button>
         )
       }
@@ -87,7 +88,7 @@ function Videos({ ch, videos }: { ch: Ch; videos: Query<Vod[]> }) {
         <TrackList
           cols="28px minmax(0,1fr) 100px 90px 72px"
           optional={[2, 3]}
-          head={["#", "Başlık", "Tarih", <span className="ta-r">İzlenme</span>, <span className="ta-r">Süre</span>]}
+          head={["#", t("Title", "Başlık"), t("Date", "Tarih"), <span className="ta-r">{t("Views", "İzlenme")}</span>, <span className="ta-r">{t("Duration", "Süre")}</span>]}
         >
           {videos.loading ? (
             <RowSkeletons n={5} cols={5} />
@@ -109,8 +110,8 @@ function Videos({ ch, videos }: { ch: Ch; videos: Query<Vod[]> }) {
                   <span className="track-main" role="cell">
                     <TrackThumb src={v.thumbnail} />
                     <span className="track-text">
-                      <span className="track-title">{v.title || "Adsız yayın"}</span>
-                      <span className="track-sub">{v.category?.name ?? "Kategori yok"}</span>
+                      <span className="track-title">{v.title || t("Untitled broadcast", "Adsız yayın")}</span>
+                      <span className="track-sub">{v.category?.name ?? t("No category", "Kategori yok")}</span>
                     </span>
                   </span>
                   <span className="track-muted tnum" role="cell">
@@ -152,12 +153,12 @@ function Clips({ ch }: { ch: Ch }) {
   if (clips.data && clips.data.length === 0) return null;
   if (clips.error && !clips.data)
     return (
-      <Section title="Klipler">
+      <Section title={t("Clips", "Klipler")}>
         <ErrorState error={clips.error} onRetry={clips.reload} compact />
       </Section>
     );
   return (
-    <Carousel title="Klipler" className="carousel-video">
+    <Carousel title={t("Clips", "Klipler")} className="carousel-video">
       {clips.data ? (
         clips.data.slice(0, 20).map((c) => (
           <ClipTile
@@ -187,7 +188,7 @@ function Similar({ ch, categorySlug }: { ch: Ch; categorySlug: string | null }) 
   const list = (similar.data?.items ?? []).filter((c) => c.slug !== ch.slug && visible.channel({ slug: c.slug })).slice(0, 16);
   if (!categorySlug || (similar.data && list.length === 0) || (similar.error && !similar.data)) return null;
   return (
-    <Carousel title="Benzer kanallar" className="carousel-bubbles">
+    <Carousel title={t("Similar channels", "Benzer kanallar")} className="carousel-bubbles">
       {similar.data
         ? list.map((c) => <ChannelBubble key={c.slug} channel={c} viewers={c.viewersHidden ? undefined : c.viewers} />)
         : Array.from({ length: 6 }, (_, i) => (
@@ -202,7 +203,7 @@ function Similar({ ch, categorySlug }: { ch: Ch; categorySlug: string | null }) 
 
 function BroadcastClock({ start }: { start: string }) {
   const now = useNow(1000);
-  return <span className="broadcast-clock" data-tip="Yayın süresi">
+  return <span className="broadcast-clock" data-tip={t("Stream uptime", "Yayın süresi")}>
     <Icon name="clock" size={14} />{fmtClock((now - Date.parse(start)) / 1000)}
   </span>;
 }
@@ -240,17 +241,20 @@ function Audience({ live, refresh }: { live: NonNullable<Ch["live"]>; refresh: (
   return (
     <div className="broadcast-data tnum">
       {samples.length >= 3 && (
-        <span className="audience-trend" data-tip={`Son ${samples.length} ölçüm · ${delta > 0 ? "+" : ""}${fmtInt(delta)} izleyici`}>
+        <span
+          className="audience-trend"
+          data-tip={`${t(`Last ${samples.length} samples`, `Son ${samples.length} ölçüm`)} · ${delta > 0 ? "+" : ""}${fmtInt(delta)} ${t(Math.abs(delta) === 1 ? "viewer" : "viewers", "izleyici")}`}
+        >
           <svg viewBox="0 0 78 26" aria-hidden="true">
             <polyline fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round"
               points={samples.map((n, i) => `${2 + i * 74 / (samples.length - 1)},${range ? 23 - (n - low) * 20 / range : 13}`).join(" ")} />
           </svg>
         </span>
       )}
-      <span className="audience" data-tip="Şu anda izleyenler">
+      <span className="audience" data-tip={t("Watching now", "Şu anda izleyenler")}>
         <Icon name="users" size={18} />
         <strong>{fmtInt(live.viewers)}</strong>
-        <span>izleyici</span>
+        <span>{t(live.viewers === 1 ? "viewer" : "viewers", "izleyici")}</span>
       </span>
       <BroadcastClock start={live.startedAt} />
     </div>
@@ -263,39 +267,42 @@ function HeaderActions({ ch, latest }: { ch: Ch; latest: Vod | null }) {
   const kind = usePlayer((s) => s.source?.kind);
   const phase = usePlayer((s) => s.phase);
   const following = !!ch.following;
+  const followLabel = following ? t("Following", "Takip ediliyor") : t("Follow", "Takip et");
   const playingHere = ours && (phase === "playing" || phase === "waiting");
 
   let primary: { label: string; icon: "play" | "pause"; run: () => void } | null = null;
   if (ch.live) {
     primary =
       ours && kind === "live"
-        ? { label: playingHere ? "Duraklat" : "İzle", icon: playingHere ? "pause" : "play", run: togglePlay }
-        : { label: "İzle", icon: "play", run: () => playLive(ch) };
+        ? { label: playingHere ? t("Pause", "Duraklat") : t("Watch", "İzle"), icon: playingHere ? "pause" : "play", run: togglePlay }
+        : { label: t("Watch", "İzle"), icon: "play", run: () => playLive(ch) };
   } else if (latest) {
     primary =
       ours && kind === "vod"
-        ? { label: playingHere ? "Duraklat" : "Devam et", icon: playingHere ? "pause" : "play", run: togglePlay }
-        : { label: "Son yayın", icon: "play", run: () => void playVod(ch, latest) };
+        ? { label: playingHere ? t("Pause", "Duraklat") : t("Resume", "Devam et"), icon: playingHere ? "pause" : "play", run: togglePlay }
+        : { label: t("Latest broadcast", "Son yayın"), icon: "play", run: () => void playVod(ch, latest) };
   }
 
   return (
     <>
-      <IconButton icon="more" tip="Diğer" onClick={(e) => openMenu(e.currentTarget, channelMenu(ch), { align: "end" })} />
+      <IconButton icon="more" tip={t("More", "Diğer")} onClick={(e) => openMenu(e.currentTarget, channelMenu(ch), { align: "end" })} />
       <IconButton
         icon={bell ? "bellOn" : "bell"}
-        tip={bell ? "Canlı bildirimini kapat" : "Yayına girince haber ver"}
+        tip={bell ? t("Turn off live notifications", "Canlı bildirimini kapat") : t("Notify me when live", "Yayına girince haber ver")}
         active={bell}
         onClick={() =>
-          toast(toggleBell(ch) ? `${ch.name} yayına girince haber vereceğim` : `${ch.name} için bildirim kapatıldı`)
+          toast(toggleBell(ch)
+            ? t(`You'll be notified when ${ch.name} goes live`, `${ch.name} yayına girince haber vereceğim`)
+            : t(`Notifications turned off for ${ch.name}`, `${ch.name} için bildirim kapatıldı`))
         }
       />
       <Button
         icon={following ? "heartFill" : "heart"}
         className={`btn-collapse ${following ? "is-following" : ""}`}
-        data-tip={following ? "Takip ediliyor" : "Takip et"}
+        data-tip={followLabel}
         onClick={() => void toggleFollow(ch.slug, ch.name, following)}
       >
-        <span className="btn-label">{following ? "Takip ediliyor" : "Takip et"}</span>
+        <span className="btn-label">{followLabel}</span>
       </Button>
       {primary && (
         <Button variant="primary" icon={primary.icon} onClick={primary.run}>
@@ -330,7 +337,7 @@ export function ChannelPage({ slug }: { slug: string }) {
         reload();
         return;
       }
-      toast(`${ch.name} yayına başladı`);
+      toast(t(`${ch.name} is live`, `${ch.name} yayına başladı`));
       api.channelGet(ch.slug).then(
         (fresh) => {
           noteChannel(fresh);
@@ -378,12 +385,12 @@ export function ChannelPage({ slug }: { slug: string }) {
           <h1>
             <span>{ch.name}</span>
             {ch.verified && <Verified size={15} />}
-            {ch.live && <small><i className="live-dot" />CANLI</small>}
+            {ch.live && <small><i className="live-dot" />{t("LIVE", "CANLI")}</small>}
           </h1>
           <div className="broadcast-meta">
-            <span>{fmtCompact(ch.followers)} takipçi</span>
+            <span>{fmtCompact(ch.followers)} {t(ch.followers === 1 ? "follower" : "followers", "takipçi")}</span>
             {category?.slug && <button type="button" onClick={() => navigate({ name: "category", slug: category.slug })}>{category.name}</button>}
-            {!ch.live && <span>Çevrimdışı{latest && ` · son yayın ${fmtAgo(latest.startedAt, now)}`}</span>}
+            {!ch.live && <span>{t("Offline", "Çevrimdışı")}{latest && ` · ${t("last live", "son yayın")} ${fmtAgo(latest.startedAt, now)}`}</span>}
           </div>
         </div>
         {ch.live && <Audience key={`${ch.id}:${ch.live.startedAt}`} live={ch.live} refresh={reload} />}

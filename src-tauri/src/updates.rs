@@ -1,5 +1,5 @@
-//! Portable Windows releases. The signing key lives only on the publisher's machine.
-use std::{fs, io::Write, time::Duration};
+//! Installed and portable builds use the same signed Windows executable.
+use std::{fs, io::Write, sync::Mutex, time::Duration};
 
 use anyhow::{Context, Result, ensure};
 use reqwest::Client;
@@ -62,29 +62,27 @@ async fn download(client: &Client, path: &str, limit: usize) -> Result<Vec<u8>> 
 }
 
 struct Pending {
+    version: Version,
     // Drop the read lock before TempPath attempts deletion on Windows.
     _lock: fs::File,
     file: tempfile::TempPath,
 }
 
-async fn check(current: &Version) -> Result<Option<(String, Pending)>> {
-    let client = Client::builder()
-        .user_agent("RustyKick-Updater")
-        .https_only(true)
-        .timeout(Duration::from_secs(120))
-        .build()?;
-    let data = download(&client, "latest/download/update.json", 4096).await?;
+async fn check(client: &Client, current: &Version) -> Result<Option<Pending>> {
+    let data = download(client, "latest/download/update.json", 4096).await?;
     let release: Release = serde_json::from_slice(&data)?;
     if !release.newer(current, &hex::decode(PUBLIC_KEY.trim())?)? {
         return Ok(None);
     }
     // Pin the binary to the signed tag even if another release becomes latest mid-download.
+    // The wire name is shared with pre-rename clients, not the destination filename.
     let path = format!("download/v{}/Kicik.exe", release.version);
-    let bytes = download(&client, &path, 128 * 1024 * 1024).await?;
+    let bytes = download(client, &path, 128 * 1024 * 1024).await?;
     let ready = tauri::async_runtime::spawn_blocking(move || -> Result<_> {
         use std::os::windows::fs::OpenOptionsExt;
         let mut tmp = tempfile::NamedTempFile::new()?;
         tmp.write_all(&bytes)?;
+        tmp.as_file().sync_all()?;
         drop(bytes);
         let file = tmp.into_temp_path();
         let lock = fs::OpenOptions::new()
@@ -92,41 +90,100 @@ async fn check(current: &Version) -> Result<Option<(String, Pending)>> {
             .share_mode(1)
             .open(&file)?;
         release.verify(&fs::read(&file)?)?;
-        Ok((release.version, Pending { _lock: lock, file }))
+        Ok(Pending { version: Version::parse(&release.version)?, _lock: lock, file })
     })
     .await??;
     Ok(Some(ready))
 }
 
+#[derive(Default)]
+pub(crate) struct Updates(Mutex<Option<Pending>>);
+
 pub fn start(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let version = app.package_info().version.clone();
+        let client = match Client::builder()
+            .user_agent("RustyKick-Updater")
+            .https_only(true)
+            .timeout(Duration::from_secs(120))
+            .build()
+        {
+            Ok(client) => client,
+            Err(e) => {
+                log::error!("Update client: {e}");
+                return;
+            }
+        };
+        let mut newest = app.package_info().version.clone();
         loop {
-            match check(&version).await {
-                Ok(Some((next, pending))) => {
-                    app.manage(std::sync::Mutex::new(Some(pending)));
-                    let _ = app.emit_to("main", "update:ready", next);
-                    break;
+            match check(&client, &newest).await {
+                Ok(Some(pending)) => {
+                    newest = pending.version.clone();
+                    *app.state::<Updates>().0.lock().unwrap() = Some(pending);
+                    let _ = app.emit_to("main", "update:ready", newest.to_string());
                 }
                 Ok(None) => {}
                 Err(e) => log::warn!("Update check: {e}"),
             }
-            tokio::time::sleep(Duration::from_secs(6 * 3600)).await;
+            tokio::time::sleep(Duration::from_secs(15 * 60)).await;
         }
     });
 }
 
-pub fn install(app: &AppHandle) {
-    let Some(slot) = app.try_state::<std::sync::Mutex<Option<Pending>>>() else {
-        return;
-    };
-    let Some(update) = slot.lock().unwrap().take() else {
-        return;
-    };
-    if let Err(e) = replace(&update) {
-        log::error!("Update failed: {e:#}");
+// A download can finish before the frontend subscribes, or while the webview reloads.
+#[tauri::command]
+pub fn update_ready(state: tauri::State<'_, Updates>) -> Option<String> {
+    state.0.lock().unwrap().as_ref().map(|p| p.version.to_string())
+}
+
+#[tauri::command]
+pub async fn update_now(app: AppHandle) -> Result<(), String> {
+    if app.state::<crate::AppState>().grabs.active() {
+        return Err("busy".into());
     }
+    match install(&app) {
+        Ok(true) => {
+            app.request_restart();
+            Ok(())
+        }
+        Ok(false) => Err("notReady".into()),
+        Err(e) => {
+            log::error!("Update failed: {e:#}");
+            Err("installFailed".into())
+        }
+    }
+}
+
+pub fn install(app: &AppHandle) -> Result<bool> {
+    let state = app.state::<Updates>();
+    let mut slot = state.0.lock().unwrap();
+    let Some(update) = slot.as_ref() else {
+        return Ok(false);
+    };
+    replace(update)?;
+    if let Err(e) = update_installed_version(&update.version) {
+        log::warn!("Windows installation metadata: {e}");
+    }
+    slot.take();
+    Ok(true)
+}
+
+fn update_installed_version(version: &Version) -> Result<()> {
+    use winreg::{RegKey, enums::*};
+    let path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\RustyKick";
+    let key = match RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey_with_flags(path, KEY_QUERY_VALUE | KEY_SET_VALUE | KEY_WOW64_64KEY)
+    {
+        Ok(key) => key,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e.into()),
+    };
+    let dir: String = key.get_value("InstallLocation")?;
+    let installed = std::path::Path::new(&dir).join("RustyKick.exe");
+    if installed.try_exists()? && installed.canonicalize()? == std::env::current_exe()?.canonicalize()? {
+        key.set_value("DisplayVersion", &version.to_string())?;
+    }
+    Ok(())
 }
 
 fn replace(update: &Pending) -> Result<()> {

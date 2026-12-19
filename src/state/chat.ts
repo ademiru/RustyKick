@@ -1,6 +1,7 @@
 import { api, toApiError, type ApiError } from "../api/commands";
 import { on } from "../api/events";
 import type { ChatMessage, ChatModes, ChatStatus } from "../api/types";
+import { t } from "../lib/i18n";
 import { createStore, useStore } from "../lib/store";
 import { auth } from "./auth";
 import { logAction, logDeleted, logMessage, resetLog } from "./chatLog";
@@ -145,6 +146,8 @@ function sys(text: string, link?: { label: string; slug: string }) {
 
 // ---------------------------------------------------------------- target
 
+const joinError = t("Couldn't connect to chat", "Sohbete bağlanılamadı");
+
 export function setChatTarget(t: ChatTarget | null) {
   const prev = chat.get().target;
   if (prev?.channelId === t?.channelId) {
@@ -191,7 +194,7 @@ export function setChatTarget(t: ChatTarget | null) {
       api.chatJoin(t.channelId, t.chatroomId).catch((e: unknown) => {
         if (my === seq) {
           chat.set({ status: "offline" });
-          if (toApiError(e).kind !== "network") sys("Sohbete bağlanılamadı");
+          if (toApiError(e).kind !== "network") sys(joinError);
         }
       });
     });
@@ -218,13 +221,13 @@ const mine = (channelId: number) => chat.get().target?.channelId === channelId;
 function modesText(prev: ChatModes | null, next: ChatModes): string[] {
   const out: string[] = [];
   if ((prev?.slow ?? null) !== next.slow)
-    out.push(next.slow ? `Yavaş mod açıldı: ${next.slow} sn` : "Yavaş mod kapatıldı");
+    out.push(next.slow ? t(`Slow mode enabled: ${next.slow}s`, `Yavaş mod açıldı: ${next.slow} sn`) : t("Slow mode disabled", "Yavaş mod kapatıldı"));
   if ((prev?.followersOnly ?? null) !== next.followersOnly)
-    out.push(next.followersOnly !== null ? "Takipçi modu açıldı" : "Takipçi modu kapatıldı");
+    out.push(next.followersOnly !== null ? t("Followers-only mode enabled", "Takipçi modu açıldı") : t("Followers-only mode disabled", "Takipçi modu kapatıldı"));
   if (!!prev?.subscribersOnly !== next.subscribersOnly)
-    out.push(next.subscribersOnly ? "Abone modu açıldı" : "Abone modu kapatıldı");
+    out.push(next.subscribersOnly ? t("Subscribers-only mode enabled", "Abone modu açıldı") : t("Subscribers-only mode disabled", "Abone modu kapatıldı"));
   if (!!prev?.emotesOnly !== next.emotesOnly)
-    out.push(next.emotesOnly ? "Yalnızca emote modu açıldı" : "Yalnızca emote modu kapatıldı");
+    out.push(next.emotesOnly ? t("Emote-only mode enabled", "Yalnızca emote modu açıldı") : t("Emote-only mode disabled", "Yalnızca emote modu kapatıldı"));
   return out;
 }
 
@@ -253,14 +256,16 @@ export function initChatEvents(): () => void {
       atVideoTime(() => {
         logAction(p.username, p.permanent, p.expiresAt);
         enqueue({ t: "ban", username: p.username });
-        sys(p.permanent ? `${p.username} kalıcı olarak yasaklandı` : `${p.username} geçici olarak susturuldu`);
+        sys(p.permanent
+          ? t(`${p.username} was permanently banned`, `${p.username} kalıcı olarak yasaklandı`)
+          : t(`${p.username} was timed out`, `${p.username} geçici olarak susturuldu`));
       });
     }),
     on("chat:cleared", (p) => {
       if (!mine(p.channelId)) return;
       atVideoTime(() => {
         enqueue({ t: "clear" });
-        sys("Sohbet bir moderatör tarafından temizlendi");
+        sys(t("A moderator cleared the chat", "Sohbet bir moderatör tarafından temizlendi"));
       });
     }),
     on("chat:pinned", (p) => {
@@ -276,7 +281,10 @@ export function initChatEvents(): () => void {
       if (mine(p.channelId)) chat.set({ status: p.state });
     }),
     on("channel:host", (p) => {
-      if (mine(p.channelId)) sys(`Yayın ${p.target.name} kanalına yönlendiriliyor`, { label: "Kanala git", slug: p.target.slug });
+      if (mine(p.channelId)) sys(t(`Redirecting to ${p.target.name}`, `Yayın ${p.target.name} kanalına yönlendiriliyor`), {
+        label: t("Go to channel", "Kanala git"),
+        slug: p.target.slug,
+      });
     }),
   ];
   return () => offs.forEach((off) => off());

@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from "react";
 import type { ChatMessage, Token } from "../api/types";
 import { nameColor } from "../lib/color";
+import { locale, t } from "../lib/i18n";
 import { openUser } from "../shell/panels";
 import { copyText, openExternal } from "../state/actions";
 import { isMention } from "../state/mentions";
@@ -61,7 +62,8 @@ export function Tokens({ tokens }: { tokens: Token[] }): ReactNode {
 
 export const plainText = (tokens: Token[]) => tokens.map((t) => ("emote" in t ? t.emote.name : t.text)).join("");
 
-const hm = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" });
+const hm = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+const replyLabel = t("Reply", "Yanıtla");
 
 export type MessageActions = {
   me: string | null;
@@ -101,17 +103,17 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
     const anchor = e.currentTarget.querySelector<HTMLElement>(".msg-name") ?? e.currentTarget;
     openMenu(anchor, [
       { header: name },
-      ...(actions.onReply ? [{ label: "Yanıtla", icon: "reply" as const, onSelect: () => actions.onReply!(m) }] : []),
-      ...(actions.me ? [{ label: "Bahset", icon: "chat" as const, onSelect: () => actions.onMention(name) }] : []),
-      { label: "Mesajı kopyala", icon: "copy", onSelect: () => void copyText(plainText(m.tokens), "Mesaj kopyalandı") },
-      { label: "Kullanıcı adını kopyala", icon: "copy", onSelect: () => void copyText(name, "Kullanıcı adı kopyalandı") },
+      ...(actions.onReply ? [{ label: replyLabel, icon: "reply" as const, onSelect: () => actions.onReply!(m) }] : []),
+      ...(actions.me ? [{ label: t("Mention", "Bahset"), icon: "chat" as const, onSelect: () => actions.onMention(name) }] : []),
+      { label: t("Copy message", "Mesajı kopyala"), icon: "copy", onSelect: () => void copyText(plainText(m.tokens), t("Message copied", "Mesaj kopyalandı")) },
+      { label: t("Copy username", "Kullanıcı adını kopyala"), icon: "copy", onSelect: () => void copyText(name, t("Username copied", "Kullanıcı adı kopyalandı")) },
       { sep: true },
       {
-        label: "Kullanıcıyı gizle",
+        label: t("Hide user", "Kullanıcıyı gizle"),
         icon: "eyeOff",
         onSelect: () => {
           toggleUser("chatMutedUsers", name);
-          toast(`${name} gizlendi`, { label: "Geri al", run: () => toggleUser("chatMutedUsers", name) });
+          toast(t(`Hid ${name}`, `${name} gizlendi`), { label: t("Undo", "Geri al"), run: () => toggleUser("chatMutedUsers", name) });
         },
       },
     ]);
@@ -143,14 +145,14 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
         >
           {m.user.username}
         </button>
-        <span className="msg-text">{row.deleted && actions.deleted === "label" ? <em className="msg-gone">mesaj silindi</em> : <Tokens tokens={m.tokens} />}</span>
+        <span className="msg-text">{row.deleted && actions.deleted === "label" ? <em className="msg-gone">{t("message deleted", "mesaj silindi")}</em> : <Tokens tokens={m.tokens} />}</span>
       </div>
       {actions.onReply && !row.deleted && (
         <button
           type="button"
           className="msg-act"
-          data-tip="Yanıtla"
-          aria-label="Yanıtla"
+          data-tip={replyLabel}
+          aria-label={replyLabel}
           onClick={() => actions.onReply!(m)}
         >
           <Icon name="reply" size={14} />

@@ -1,4 +1,5 @@
 import { fmtInt, uptime } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useAuthReady, useMe } from "../state/auth";
 import { navigate } from "../state/router";
 import { channelContext, TrackIndex, TrackList, TrackRow } from "../ui/cards";
@@ -18,20 +19,30 @@ export function Following() {
   return (
     <Page>
       <PageHeader
-        title="Takip edilenler"
-        meta={me && followed.data ? [`${list.length} kanal`, liveCount ? `${liveCount} canlı` : "Şu an canlı yok"] : []}
+        title={t("Following", "Takip edilenler")}
+        meta={me && followed.data ? [
+          `${fmtInt(list.length)} ${t(list.length === 1 ? "channel" : "channels", "kanal")}`,
+          liveCount ? `${fmtInt(liveCount)} ${t("live", "canlı")}` : t("No one is live right now", "Şu an canlı yok"),
+        ] : []}
       />
       {!ready ? null : !me ? (
-        <SignInState title="Takip ettiğin kanallar" body="Kick hesabınla giriş yap; takip ettiğin kanallar canlı olanlar önce burada listelensin." />
+        <SignInState
+          title={t("Channels you follow", "Takip ettiğin kanallar")}
+          body={t("Sign in with your Kick account to see the channels you follow, with live channels first.", "Kick hesabınla giriş yap; takip ettiğin kanallar canlı olanlar önce burada listelensin.")}
+        />
       ) : followed.error && !followed.data ? (
         <ErrorState error={followed.error} onRetry={followed.reload} />
       ) : followed.data && list.length === 0 ? (
-        <EmptyState icon="users" title="Henüz kimseyi takip etmiyorsun" body="Bir kanal sayfasında kalp düğmesiyle takip edebilirsin." />
+        <EmptyState
+          icon="users"
+          title={t("You don't follow anyone yet", "Henüz kimseyi takip etmiyorsun")}
+          body={t("Click the heart on a channel page to follow it.", "Bir kanal sayfasında kalp düğmesiyle takip edebilirsin.")}
+        />
       ) : (
         <TrackList
           cols="28px minmax(0,1.4fr) minmax(0,1fr) 84px 84px"
           optional={[2]}
-          head={["#", "Kanal", "Kategori", <span className="ta-r">İzleyici</span>, <span className="ta-r">Süre</span>]}
+          head={["#", t("Channel", "Kanal"), t("Category", "Kategori"), <span className="ta-r">{t("Viewers", "İzleyici")}</span>, <span className="ta-r">{t("Uptime", "Süre")}</span>]}
         >
           {followed.loading ? (
             <RowSkeletons n={8} cols={5} />
@@ -49,11 +60,11 @@ export function Following() {
                   <Avatar src={f.avatar} name={f.name} size={28} />
                   <span className="track-text">
                     <span className="track-title">{f.name}</span>
-                    <span className="track-sub">{f.live ? f.live.title : "Çevrimdışı"}</span>
+                    <span className="track-sub">{f.live ? f.live.title : t("Offline", "Çevrimdışı")}</span>
                   </span>
                 </span>
                 <span className="track-muted" role="cell">
-                  {f.live ? (f.live.category?.name ?? "Kategori yok") : "Çevrimdışı"}
+                  {f.live ? (f.live.category?.name ?? t("No category", "Kategori yok")) : t("Offline", "Çevrimdışı")}
                 </span>
                 <span className="track-muted tnum ta-r" role="cell">
                   {f.live && (

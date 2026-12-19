@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { sourceTitle, stop, usePlayer } from "../state/player";
 import { prefs } from "../state/prefs";
@@ -116,13 +117,13 @@ export function MiniPlayer() {
             }}
           >
             <Icon name="external" size={12} />
-            <span>kanala dön</span>
+            <span>{t("back to channel", "kanala dön")}</span>
           </button>
           <button
             type="button"
             className="mini-close"
-            data-tip="Kapat"
-            aria-label="Kapat"
+            data-tip={t("Close", "Kapat")}
+            aria-label={t("Close", "Kapat")}
             onClick={(e) => {
               e.stopPropagation();
               stop();

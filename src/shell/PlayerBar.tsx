@@ -1,5 +1,6 @@
 import { api } from "../api/commands";
 import type { Channel } from "../api/types";
+import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { toggleFollow } from "../state/follow";
 import { sourceThumb, sourceTitle, usePlayer } from "../state/player";
@@ -19,7 +20,7 @@ function NowPlaying() {
       <button
         type="button"
         className="pb-open"
-        data-tip="Kanala git"
+        data-tip={t("Go to channel", "Kanala git")}
         onClick={() => navigate({ name: "channel", slug: source.channel.slug })}
       >
         <span className="pb-cover">
@@ -31,10 +32,10 @@ function NowPlaying() {
             {source.kind === "live" ? (
               <span className="pb-tag pb-tag-live">
                 <LiveDot />
-                CANLI
+                {t("LIVE", "CANLI")}
               </span>
             ) : (
-              <span className="pb-tag">{source.kind === "vod" ? "KAYIT" : "KLİP"}</span>
+              <span className="pb-tag">{source.kind === "vod" ? t("VOD", "KAYIT") : t("CLIP", "KLİP")}</span>
             )}
           </span>
           <span className="pb-sub">{source.channel.name}</span>
@@ -44,7 +45,7 @@ function NowPlaying() {
         variant="glyph"
         icon={following ? "heartFill" : "heart"}
         className={following ? "is-on" : ""}
-        tip={following ? "Takip ediliyor" : "Takip et"}
+        tip={following ? t("Following", "Takip ediliyor") : t("Follow", "Takip et")}
         onClick={() => void toggleFollow(source.channel.slug, source.channel.name, following)}
       />
     </div>

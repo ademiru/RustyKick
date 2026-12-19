@@ -1,5 +1,6 @@
 import { api } from "../api/commands";
 import type { Channel, FollowedChannel } from "../api/types";
+import { t } from "../lib/i18n";
 import { createStore, useStore } from "../lib/store";
 import { fetchQuery } from "../lib/query";
 import { auth } from "./auth";
@@ -20,7 +21,11 @@ function record(entries: [string, LiveInfo][]) {
     map[slug] = info;
     const bell = bells.find((b) => b.slug === slug);
     if (bell && before && !before.live && info.live) {
-      toast(`${bell.name} yayında`, { label: "İzle", run: () => navigate({ name: "channel", slug }) }, 8000);
+      toast(
+        t(`${bell.name} is live`, `${bell.name} yayında`),
+        { label: t("Watch", "İzle"), run: () => navigate({ name: "channel", slug }) },
+        8000,
+      );
     }
   }
   liveStatus.set({ map });
@@ -35,22 +40,29 @@ export function noteFollowed(list: FollowedChannel[]) {
 }
 
 export function fetchFollowed(): Promise<FollowedChannel[]> {
+  return loadFollowed();
+}
+
+function loadFollowed(isCurrent?: () => boolean): Promise<FollowedChannel[]> {
   const me = auth.get().me;
   if (!me) return Promise.resolve([]);
   return fetchQuery(`followed:${me.id}`, api.followedList).then((list) => {
-    noteFollowed(list);
+    if (!isCurrent || isCurrent()) noteFollowed(list);
     return list;
   });
 }
 
-async function poll() {
-  const followed = await fetchFollowed().catch(() => [] as FollowedChannel[]);
+async function poll(isCurrent: () => boolean) {
+  const followed = await loadFollowed(isCurrent).catch(() => [] as FollowedChannel[]);
+  if (!isCurrent()) return;
   const covered = new Set(followed.map((f) => f.slug));
   const { pinned, bells } = library.get();
   const slugs = [...new Set([...pinned, ...bells].map((c) => c.slug))].filter((s) => !covered.has(s));
   for (const slug of slugs.slice(0, 24)) {
+    if (!isCurrent()) return;
     try {
-      noteChannel(await fetchQuery(`channel:${slug}`, () => api.channelGet(slug)));
+      const channel = await fetchQuery(`channel:${slug}`, () => api.channelGet(slug));
+      if (isCurrent()) noteChannel(channel);
     } catch {
       // A single unreachable channel must not stop the others; it is retried next round.
     }
@@ -60,22 +72,33 @@ async function poll() {
 /** Polls live state of followed, pinned and bell channels every 90 s. */
 export function initLiveWatch(): () => void {
   let timer = 0;
-  const loop = () => {
-    poll().finally(() => {
-      timer = window.setTimeout(loop, 90_000);
-    });
+  let generation = 0;
+  const stop = () => {
+    generation++;
+    window.clearTimeout(timer);
   };
-  loop();
+  const start = () => {
+    const current = generation;
+    const isCurrent = () => current === generation;
+    const loop = () => {
+      poll(isCurrent).finally(() => {
+        if (isCurrent()) timer = window.setTimeout(loop, 90_000);
+      });
+    };
+    loop();
+  };
+  start();
   let lastMe = auth.get().me?.id;
   const unsubAuth = auth.subscribe(() => {
     const id = auth.get().me?.id;
     if (id !== lastMe) {
       lastMe = id;
-      void poll();
+      stop();
+      start();
     }
   });
   return () => {
-    window.clearTimeout(timer);
+    stop();
     unsubAuth();
   };
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api/commands";
 import type { ChannelUser } from "../api/types";
 import { fmtDate } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { closePanel } from "../shell/panels";
@@ -35,10 +36,14 @@ export function UserCard({ username, slug, anchor }: { username: string; slug: s
   const u = user.data;
   const rows: [string, string][] = u
     ? [
-        ["Kick'e katılma", u.createdAt ? fmtDate(u.createdAt) : "bilinmiyor"],
-        ["Bu kanalı takip", u.owner ? "Kanalın sahibi" : u.followingSince ? fmtDate(u.followingSince) : "Takip etmiyor"],
-        ["Abonelik", u.subscribedMonths ? `${u.subscribedMonths} ay` : "Yok"],
-        ["Bu oturumda", person ? `${person.count} mesaj · ${person.replies} yanıt` : "Henüz yazmadı"],
+        [t("Joined Kick", "Kick'e katılma"), u.createdAt ? fmtDate(u.createdAt) : t("Unknown", "Bilinmiyor")],
+        [t("Following since", "Bu kanalı takip"), u.owner ? t("Channel owner", "Kanalın sahibi") : u.followingSince ? fmtDate(u.followingSince) : t("Not following", "Takip etmiyor")],
+        [t("Subscription", "Abonelik"), u.subscribedMonths
+          ? t(`${u.subscribedMonths} ${u.subscribedMonths === 1 ? "month" : "months"}`, `${u.subscribedMonths} ay`)
+          : t("None", "Yok")],
+        [t("This session", "Bu oturumda"), person
+          ? t(`${person.count} ${person.count === 1 ? "message" : "messages"} · ${person.replies} ${person.replies === 1 ? "reply" : "replies"}`, `${person.count} mesaj · ${person.replies} yanıt`)
+          : t("No messages yet", "Henüz yazmadı")],
       ]
     : [];
 
@@ -47,23 +52,26 @@ export function UserCard({ username, slug, anchor }: { username: string; slug: s
       <header className="usercard-head">
         <Avatar src={u?.avatar ?? null} name={username} size={44} />
         <div className="field-text">
-          <button type="button" className="usercard-name" data-tip="Kullanıcı adını kopyala" onClick={() => void copyText(username, "Kullanıcı adı kopyalandı")}>
+          <button type="button" className="usercard-name" data-tip={t("Copy username", "Kullanıcı adını kopyala")} onClick={() => void copyText(username, t("Username copied", "Kullanıcı adı kopyalandı"))}>
             {username}
           </button>
           <span className="field-hint">
-            {u?.banned ? "Bu kanalda yasaklı" : u?.owner ? "Yayıncı" : u?.moderator ? "Moderatör" : "İzleyici"}
+            {u?.banned ? t("Banned from this channel", "Bu kanalda yasaklı")
+              : u?.owner ? t("Broadcaster", "Yayıncı")
+              : u?.moderator ? t("Moderator", "Moderatör")
+              : t("Viewer", "İzleyici")}
           </span>
         </div>
         <IconButton
           variant="glyph"
           icon="external"
-          tip="kick.com'da aç"
+          tip={t("Open on kick.com", "kick.com'da aç")}
           onClick={() => openExternal(kickUrl(u?.slug ?? key))}
         />
       </header>
       <dl className="usercard-facts tnum">
         {user.error && !u ? (
-          <p className="field-hint">Bilgiler alınamadı</p>
+          <p className="field-hint">{t("Couldn't load user details", "Bilgiler alınamadı")}</p>
         ) : u ? (
           rows.map(([k, v]) => (
             <div key={k}>
@@ -78,7 +86,7 @@ export function UserCard({ username, slug, anchor }: { username: string; slug: s
       <textarea
         className="usercard-note"
         rows={2}
-        placeholder="Yalnızca senin göreceğin bir not"
+        placeholder={t("A note only you can see", "Yalnızca senin göreceğin bir not")}
         value={note}
         spellCheck={false}
         onChange={(e) => {
@@ -94,7 +102,7 @@ export function UserCard({ username, slug, anchor }: { username: string; slug: s
             closePanel();
           }}
         >
-          Mesajları
+          {t("Messages", "Mesajları")}
         </Button>
         <Button
           icon="tv"
@@ -103,13 +111,17 @@ export function UserCard({ username, slug, anchor }: { username: string; slug: s
             navigate({ name: "channel", slug: u?.slug ?? key.replace(/_/g, "-") });
           }}
         >
-          Kanalı
+          {t("Channel", "Kanalı")}
         </Button>
-        <Button icon="star" onClick={() => toast(toggleUser("chatFriends", username) ? `${username} öne çıkarılacak` : `${username} artık öne çıkmıyor`)}>
-          {friend ? "Öne çıkarma" : "Öne çıkar"}
+        <Button icon="star" onClick={() => toast(toggleUser("chatFriends", username)
+          ? t(`Highlighting messages from ${username}`, `${username} öne çıkarılacak`)
+          : t(`Stopped highlighting messages from ${username}`, `${username} artık öne çıkmıyor`))}>
+          {friend ? t("Unhighlight", "Öne çıkarma") : t("Highlight", "Öne çıkar")}
         </Button>
-        <Button icon={muted ? "eye" : "eyeOff"} onClick={() => toast(toggleUser("chatMutedUsers", username) ? `${username} gizlendi` : `${username} yeniden görünüyor`)}>
-          {muted ? "Göster" : "Gizle"}
+        <Button icon={muted ? "eye" : "eyeOff"} onClick={() => toast(toggleUser("chatMutedUsers", username)
+          ? t(`Hid ${username}`, `${username} gizlendi`)
+          : t(`${username} is visible again`, `${username} yeniden görünüyor`))}>
+          {muted ? t("Show", "Göster") : t("Hide", "Gizle")}
         </Button>
       </div>
     </Popover>

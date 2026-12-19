@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/commands";
 import type { SearchResult } from "../api/types";
 import { fmtCompact } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { addSearch, library, removeSearch } from "../state/library";
@@ -46,7 +47,7 @@ export function Search({ q: initial }: { q?: string }) {
         <input
           ref={input}
           value={q}
-          placeholder="Kanal ya da kategori ara"
+          placeholder={t("Search channels or categories", "Kanal ya da kategori ara")}
           spellCheck={false}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
@@ -58,7 +59,7 @@ export function Search({ q: initial }: { q?: string }) {
           }}
         />
         {q && (
-          <button type="button" className="search-clear" aria-label="Temizle" onClick={() => (setQ(""), input.current?.focus())}>
+          <button type="button" className="search-clear" aria-label={t("Clear search", "Aramayı temizle")} onClick={() => (setQ(""), input.current?.focus())}>
             <Icon name="x" size={12} />
           </button>
         )}
@@ -66,14 +67,14 @@ export function Search({ q: initial }: { q?: string }) {
 
       {debounced.length < 2 ? (
         searches.length > 0 ? (
-          <Section title="Son aramalar">
+          <Section title={t("Recent searches", "Son aramalar")}>
             <div className="chips">
               {searches.map((s) => (
                 <span key={s} className="chip">
                   <button type="button" onClick={() => setQ(s)}>
                     {s}
                   </button>
-                  <button type="button" className="chip-x" aria-label={`${s} aramasını sil`} onClick={() => removeSearch(s)}>
+                  <button type="button" className="chip-x" aria-label={t(`Remove ${s} from recent searches`, `${s} aramasını sil`)} onClick={() => removeSearch(s)}>
                     <Icon name="x" size={10} />
                   </button>
                 </span>
@@ -81,17 +82,28 @@ export function Search({ q: initial }: { q?: string }) {
             </div>
           </Section>
         ) : (
-          <EmptyState icon="search" title="Ne izlemek istersin?" body="Kanal adı ya da kategori yaz; sonuçlar yazarken gelir." />
+          <EmptyState
+            icon="search"
+            title={t("What would you like to watch?", "Ne izlemek istersin?")}
+            body={t("Enter a channel name or category to see results as you type.", "Kanal adı ya da kategori yaz; sonuçlar yazarken gelir.")}
+          />
         )
       ) : res.error && !res.data ? (
         <ErrorState error={res.error} onRetry={res.reload} />
       ) : res.data && res.data.channels.length === 0 && res.data.categories.length === 0 && !typing ? (
-        <EmptyState icon="search" title={`"${debounced}" için sonuç yok`} body="Yazımı kontrol et ya da daha kısa bir arama dene." />
+        <EmptyState
+          icon="search"
+          title={t(`No results for "${debounced}"`, `"${debounced}" için sonuç yok`)}
+          body={t("Check the spelling or try a shorter search.", "Yazımı kontrol et ya da daha kısa bir arama dene.")}
+        />
       ) : (
         <div className="search-results" data-stale={typing || (res.loading && !!res.data) ? "" : undefined}>
           {(!res.data || res.data.channels.length > 0) && (
-            <Section title="Kanallar">
-              <TrackList cols="28px minmax(0,1fr) 120px 90px" head={["#", "Kanal", "Durum", <span className="ta-r">Takipçi</span>]}>
+            <Section title={t("Channels", "Kanallar")}>
+              <TrackList
+                cols="28px minmax(0,1fr) 120px 90px"
+                head={["#", t("Channel", "Kanal"), t("Status", "Durum"), <span className="ta-r">{t("Followers", "Takipçi")}</span>]}
+              >
                 {!res.data ? (
                   <RowSkeletons n={5} cols={4} />
                 ) : (
@@ -111,10 +123,10 @@ export function Search({ q: initial }: { q?: string }) {
                       <span className="track-muted" role="cell">
                         {c.isLive ? (
                           <>
-                            <LiveDot /> Canlı
+                            <LiveDot /> {t("Live", "Canlı")}
                           </>
                         ) : (
-                          "Çevrimdışı"
+                          t("Offline", "Çevrimdışı")
                         )}
                       </span>
                       <span className="track-muted tnum ta-r" role="cell">
@@ -127,7 +139,7 @@ export function Search({ q: initial }: { q?: string }) {
             </Section>
           )}
           {(!res.data || res.data.categories.length > 0) && (
-            <Section title="Kategoriler">
+            <Section title={t("Categories", "Kategoriler")}>
               <div className="grid grid-box">
                 {res.data ? (
                   res.data.categories.slice(0, 12).map((c) => (

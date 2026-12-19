@@ -12,7 +12,7 @@ export function on<K extends EventName>(name: K, cb: (payload: EventMap[K]) => v
   let unlisten: (() => void) | null = null;
   listen<EventMap[K]>(name, (e) => {
     if (!disposed) cb(e.payload);
-  }).then((fn) => {
+  }, { target: "main" }).then((fn) => {
     if (disposed) fn();
     else unlisten = fn;
   });

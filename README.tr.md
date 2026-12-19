@@ -1,0 +1,81 @@
+# <img src="src-tauri/icons/rustykick.png" width="40" height="40" align="absmiddle" alt=""> RustyKick
+
+[English](README.md) · **Türkçe**
+
+RustyKick, Windows için bağımsız bir Kick masaüstü istemcisidir. Canlı yayınları, geçmiş yayınları ve klipleri izlemek ya da sohbeti okumak için giriş yapmanız gerekmez. Kanal takip etmek ve mesaj göndermek için Kick hesabınızı kullanabilirsiniz. RustyKick, Kick’in resmî uygulaması değildir.
+
+## Kurulum
+
+Windows x64 ve [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) gerekir. [GitHub sürümleri](https://github.com/ademiru/RustyKick/releases) sayfasında son sürümün **Assets** bölümünden bir dosya seçin:
+
+- [Kurulum paketini indir](https://github.com/ademiru/RustyKick/releases/latest/download/RustyKick-Setup.exe) — `RustyKick-Setup.exe` uygulamayı yalnızca sizin Windows hesabınız için `%LOCALAPPDATA%\Programs\RustyKick` klasörüne kurar.
+- [Taşınabilir sürümü indir](https://github.com/ademiru/RustyKick/releases/latest/download/RustyKick.exe) — `RustyKick.exe` kurulum gerektirmez. Otomatik güncellemenin çalışması için dosyayı yazma izniniz olan bir klasöre kaydedin ve oradan çalıştırın.
+
+`update.json` sürüm bilgisini taşır. `Kicik.exe` önceki sürümlerin güncellenebilmesi için sunulan aynı uygulamadır. Bu iki dosyayı ayrıca indirmeniz gerekmez.
+
+## İlk kullanım
+
+Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan **Settings → Appearance → Language → Türkçe** yolunu izleyip **Apply and reload** düğmesine basın. Dil değişikliği arayüzü yeniden yükler ve oynatmayı durdurur.
+
+**Ayarlar → Görünüm → Tema** bölümünden **OLED** (varsayılan) veya kahverengi ve bakır tonlarındaki **Pas** temasını seçin. Seçiminiz bu cihazda saklanır. Tema, videonun renklerini değiştirmez.
+
+`Ctrl+K` ile bir kanal veya kategori arayın. Canlı yayınları dile, izleyici sayısına, yayın süresine ve başlıktaki kelimelere göre filtreleyebilirsiniz. Başka bir sayfaya geçtiğinizde yayın mini oynatıcıda devam eder.
+
+- Yayın takılıyorsa **Ayarlar → Yayın → Canlı gecikmesi** altında **Dengeli** veya **Kararlı** seçeneğini deneyin.
+- Sinema modunda sohbeti videonun yanında ya da üzerinde gösterebilirsiniz. **Ayarlar → Filtreler** bölümünden belirli kelimeleri ve kullanıcıları vurgulayabilir veya gizleyebilirsiniz.
+- **Son izlenenler** bölümünden geçmiş yayınlara kaldığınız yerden devam edebilirsiniz.
+- Canlı yayın kayıtları, indirilen geçmiş yayınlar ve klipler `Videolar\RustyKick` klasörüne, ekran görüntüleri ise `Resimler\RustyKick` klasörüne kaydedilir.
+
+### Klavye kısayolları
+
+- `Ctrl+K` veya `/` aramayı açar. `Alt+←` ve `Alt+→` sayfalar arasında gezinir. `F5` sayfayı yeniler.
+- `Boşluk` veya `K` oynatır ya da duraklatır. `M` sesi kapatır veya açar.
+- `←` ve `→` 10 saniye geri veya ileri sarar. Canlı yayında yalnızca oynatıcıda hâlâ erişilebilen bölüme dönebilirsiniz.
+- `T` sinema modunu, `F` tam ekranı açıp kapatır. Bu modlarda `↑` ve `↓` sesi ayarlar. `Esc` geçerli moddan çıkar.
+- `C` sohbeti açıp kapatır. `S` videonun o anki karesini PNG olarak kaydeder.
+
+## Güncellemeler
+
+RustyKick açılışta ve ardından 15 dakikada bir GitHub’da yeni sürüm olup olmadığını kontrol eder. Yeni sürümü arka planda indirir. Güncelleme hazır olduğunda üst çubukta sürüm numarasıyla birlikte **Güncelle** düğmesi görünür.
+
+- **Hemen geçmek için** düğmeye tıklayın. RustyKick güncellenip yeniden başlar. Devam eden kayıt veya indirme varsa önce onu bitirmeniz istenir.
+- **İzlemeye devam etmek için** bir şey yapmanız gerekmez. RustyKick’i normal şekilde kapattığınızda güncelleme uygulanır. Bir sonraki açılışta yeni sürüm çalışır.
+
+RustyKick, `update.json` içindeki sürüm ve dosya özetine ait Ed25519 imzasını kontrol eder. Yalnızca daha yeni bir kararlı sürümü ve SHA-256 özeti imzalı bilgiyle eşleşen `RustyKick.exe` dosyasını kabul eder. Bu doğrulama uygulama içi güncellemeler içindir.
+
+## Hesap ve gizlilik
+
+Üst çubuktan **Giriş yap** seçeneğini seçtiğinizde Kick’in giriş sayfası ayrı bir pencerede açılır. RustyKick oturum anahtarını Windows Kimlik Bilgisi Yöneticisi’nde saklar. Hesap menüsünden **Çıkış yap** dediğinizde bu anahtar silinir.
+
+Ayarlar, aramalar, izleme geçmişi ve videolarda kaldığınız yer bu cihazda saklanır. Hesaptan çıkmak bu verileri silmez. İzleme geçmişinizi temizlemek için **Son izlenenler → Geçmişi temizle** seçeneğini kullanın.
+
+RustyKick yayın, sohbet ve hesap işlemleri için Kick’in hizmetlerine bağlanır. Kick’in erişim sınırları veya hizmetteki değişiklikler bazı işlemleri geçici olarak engelleyebilir. Takip işlemi kısıtlanırsa RustyKick, işlemi onaylayabilmeniz için uygulama içinde Kick’in kanal sayfasını açar.
+
+## Geliştirme
+
+[React ve TypeScript arayüzü](src/) WebView2’de çalışır. [Tauri 2 uygulaması](src-tauri/) arayüzü Kick ile iletişimi yöneten [Rust kitaplığına](crates/kick-core/) bağlar. Komutlar ve olaylar [arayüz sözleşmesinde](docs/CONTRACT.md) açıklanır.
+
+Windows x64 üzerinde Node.js 24 LTS ve npm, rustup ile kararlı MSVC araç zinciri, Visual Studio C++ Build Tools ve Windows SDK gerekir. Depo kökünde çalıştırın:
+
+```powershell
+npm ci
+npm run tauri dev
+```
+
+### Test ve derleme
+
+```powershell
+node --test "tests/*.test.ts"
+cargo test --workspace
+npm run tauri build -- --no-bundle
+```
+
+Son komut arayüzü ve masaüstü uygulamasını derler. Kurulumsuz çıktı `target/release/rustykick.exe` dosyasıdır.
+
+### Kurulum paketi ve sürüm yayımlama
+
+`npm run setup` Tauri uygulamasını da derler ve `target/publish/RustyKick-Setup.exe` dosyasını oluşturur. Bunun için .NET Framework C# derleyicisi (`csc.exe`) ve NSIS (`makensis.exe`) gerekir. NSIS, `%LOCALAPPDATA%\tauri\NSIS-3.13` klasöründe değilse `MAKENSIS` ortam değişkenine `makensis.exe` dosyasının tam yolunu verin.
+
+`npm run release` doğrudan GitHub’da sürüm yayımlar. Yalnızca yayın yetkisi olan ve GitHub CLI ile oturum açmış kullanıcılar içindir. Windows hesabında [güncelleme açık anahtarıyla](src-tauri/update.pub) eşleşen, DPAPI ile korunan özel imzalama anahtarı bulunmalıdır.
+
+Yayımlamadan önce `package.json`, `package-lock.json` ve `src-tauri/Cargo.toml` sürümlerini birlikte artırın. `npm run setup` ile derleyip güncel `Cargo.lock` dosyasını da kaydedin. Çalışma dizini temiz ve `HEAD`, GitHub’daki `main` dalının son kaydıyla aynı olmalıdır. Betik `vX.Y.Z` etiketiyle kurulum paketini, taşınabilir uygulamayı, eski istemciler için uyumlu kopyayı ve imzalı `update.json` dosyasını birlikte yayımlar.

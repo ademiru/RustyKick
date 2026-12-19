@@ -22,6 +22,18 @@ pub struct AppState {
     pub login_waiters: Mutex<Vec<tokio::sync::oneshot::Sender<Result<Me, ApiError>>>>,
 }
 
+fn main_only(
+    dispatch: impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool,
+) -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool {
+    move |invoke| {
+        if invoke.message.webview_ref().label() != "main" {
+            invoke.resolver.reject("untrusted window");
+            return true;
+        }
+        dispatch(invoke)
+    }
+}
+
 /// The window starts hidden; the frontend shows it after its first render. This is the fallback.
 const SHOW_FALLBACK: Duration = Duration::from_secs(3);
 
@@ -42,7 +54,7 @@ pub fn run() {
             let (realtime, task) = Realtime::new(
                 kick.clone(),
                 Arc::new(move |event| {
-                    if let Err(err) = handle.emit(event.name(), event.payload()) {
+                    if let Err(err) = handle.emit_to("main", event.name(), event.payload()) {
                         log::warn!("{} not delivered: {err}", event.name());
                     }
                 }),
@@ -51,6 +63,7 @@ pub fn run() {
             let state = AppState { kick, realtime, media: media::Downloads::default(), grabs: grabs::Grabs::default(), login_waiters: Mutex::new(Vec::new()) };
             auth::restore(&state);
             app.manage(state);
+            app.manage(updates::Updates::default());
             if !cfg!(debug_assertions) {
                 updates::start(app.handle());
             }
@@ -76,7 +89,7 @@ pub fn run() {
                 state.media.abort_all();
             }
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(main_only(tauri::generate_handler![
             commands::channel_get,
             commands::channel_videos,
             commands::vod_source,
@@ -95,6 +108,9 @@ pub fn run() {
             commands::auth_logout,
             commands::followed_list,
             commands::follow_set,
+            commands::follow_confirm,
+            updates::update_ready,
+            updates::update_now,
             commands::chat_send,
             commands::chat_join,
             commands::chat_leave,
@@ -103,12 +119,14 @@ pub fn run() {
             grabs::grab_start,
             grabs::grab_control,
             grabs::screenshot_save,
-        ])
+        ]))
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
-            if matches!(event, tauri::RunEvent::Exit) {
-                updates::install(app);
+            if matches!(event, tauri::RunEvent::Exit)
+                && let Err(e) = updates::install(app)
+            {
+                log::error!("Update on exit failed: {e:#}");
             }
         });
 }

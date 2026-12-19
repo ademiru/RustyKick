@@ -59,8 +59,12 @@ export function useStreams(category: string, f: StreamFilters, query: string) {
               const seen = new Set(base.items.map((c) => c.slug));
               return {
                 key,
-                items: [...base.items, ...page.items.filter((c) => !seen.has(c.slug))],
-                cursor: page.nextCursor,
+                items: [...base.items, ...page.items.filter((c) => {
+                  if (seen.has(c.slug)) return false;
+                  seen.add(c.slug);
+                  return true;
+                })],
+                cursor: page.nextCursor === cursor ? null : page.nextCursor,
                 pages: base.pages + 1,
               };
             });

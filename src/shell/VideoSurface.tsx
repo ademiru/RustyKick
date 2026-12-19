@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { t } from "../lib/i18n";
 import { player, registerSlot, setFullscreen, togglePlay, usePlayer, type SlotName } from "../state/player";
 import { Button } from "../ui/common";
 import { Icon } from "../ui/Icon";
@@ -24,10 +25,10 @@ function StateOverlay({ compact }: { compact?: boolean }) {
     return (
       <div className="surface-state">
         <Icon name="alert" size={16} />
-        <span>{error ?? "Oynatılamıyor"}</span>
+        <span>{error ?? t("Playback failed", "Oynatılamıyor")}</span>
         {!compact && (
           <Button icon="refresh" onClick={(e) => (e.stopPropagation(), togglePlay())}>
-            Tekrar dene
+            {t("Try again", "Tekrar dene")}
           </Button>
         )}
       </div>
@@ -36,10 +37,10 @@ function StateOverlay({ compact }: { compact?: boolean }) {
     return (
       <div className="surface-state">
         {kind === "live" ? (
-          <span>Yayın sona erdi</span>
+          <span>{t("Stream ended", "Yayın sona erdi")}</span>
         ) : (
           <Button icon="play" onClick={(e) => (e.stopPropagation(), togglePlay())}>
-            Tekrar oynat
+            {t("Replay", "Tekrar oynat")}
           </Button>
         )}
       </div>
@@ -50,7 +51,8 @@ function StateOverlay({ compact }: { compact?: boolean }) {
         <Icon name="play" size={compact ? 14 : 18} />
       </div>
     );
-  if (slow) return <div className="surface-buffering">{phase === "loading" ? "Yükleniyor" : "Arabelleğe alınıyor"}</div>;
+  if (slow)
+    return <div className="surface-buffering">{phase === "loading" ? t("Loading", "Yükleniyor") : t("Buffering", "Arabelleğe alınıyor")}</div>;
   return null;
 }
 

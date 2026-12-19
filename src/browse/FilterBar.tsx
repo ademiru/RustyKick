@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { fmtInt, LANGUAGES } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { useMe } from "../state/auth";
 import { IconButton } from "../ui/common";
@@ -16,7 +17,7 @@ export function SearchInput({ value, placeholder, onChange }: { value: string; p
       <Icon name="search" size={14} />
       <input value={value} placeholder={placeholder} spellCheck={false} onChange={(e) => onChange(e.target.value)} />
       {value && (
-        <button type="button" aria-label="Aramayı temizle" onClick={() => onChange("")}>
+        <button type="button" aria-label={t("Clear search", "Aramayı temizle")} onClick={() => onChange("")}>
           <Icon name="x" size={12} />
         </button>
       )}
@@ -25,14 +26,14 @@ export function SearchInput({ value, placeholder, onChange }: { value: string; p
 }
 
 const PRESETS: readonly (readonly [string, number, number])[] = [
-  ["Küçük", 0, 50],
-  ["Orta", 50, 500],
-  ["Büyük", 500, 5000],
-  ["Dev", 5000, 0],
+  [t("Small", "Küçük"), 0, 50],
+  [t("Medium", "Orta"), 50, 500],
+  [t("Large", "Büyük"), 500, 5000],
+  [t("Huge", "Dev"), 5000, 0],
 ];
 
 const rangeText = ({ min, max }: { min: number; max: number }) =>
-  max === 0 ? `${fmtInt(min)}+` : min === 0 ? `en çok ${fmtInt(max)}` : `${fmtInt(min)}–${fmtInt(max)}`;
+  max === 0 ? `${fmtInt(min)}+` : min === 0 ? `${t("up to", "en çok")} ${fmtInt(max)}` : `${fmtInt(min)}–${fmtInt(max)}`;
 
 /** Types freely, applies on Enter or when leaving the field. */
 function CountInput({ label, value, empty, onCommit }: { label: string; value: number; empty: string; onCommit: (v: number) => void }) {
@@ -92,7 +93,7 @@ function RangeChart({ filters, buckets }: { filters: StreamFilters; buckets: num
       className="rc-handle"
       role="slider"
       tabIndex={0}
-      aria-label={side === "min" ? "En az izleyici" : "En çok izleyici"}
+      aria-label={side === "min" ? t("Minimum viewers", "En az izleyici") : t("Maximum viewers", "En çok izleyici")}
       aria-valuemin={0}
       aria-valuemax={BUCKETS}
       aria-valuenow={pos}
@@ -112,11 +113,12 @@ function RangeChart({ filters, buckets }: { filters: StreamFilters; buckets: num
       <div className="rc-bars">
         {buckets.map((n, i) => {
           const next = STOPS[i + 1];
+          const range = next ? `${fmtInt(STOPS[i])}–${fmtInt(next - 1)}` : `${fmtInt(STOPS[i])}+`;
           return (
             <span
               key={i}
               data-in={i + 1 > from && i < to ? "" : undefined}
-              data-tip={`${next ? `${fmtInt(STOPS[i])}–${fmtInt(next - 1)}` : `${fmtInt(STOPS[i])}+`} izleyici: ${n} yayın`}
+              data-tip={t(`${range} viewers: ${n} ${n === 1 ? "stream" : "streams"}`, `${range} izleyici: ${n} yayın`)}
             >
               <i style={{ transform: `scaleY(${n ? Math.max(0.05, n / peak) : 0})` }} />
             </span>
@@ -126,7 +128,7 @@ function RangeChart({ filters, buckets }: { filters: StreamFilters; buckets: num
       <div className="rc-track">
         <div className="rc-fill" style={{ left: `${(from / BUCKETS) * 100}%`, right: `${(1 - to / BUCKETS) * 100}%` }} />
         {handle("min", from, fmtInt(filters.min))}
-        {handle("max", to, filters.max ? fmtInt(filters.max) : "sınırsız")}
+        {handle("max", to, filters.max ? fmtInt(filters.max) : t("unlimited", "sınırsız"))}
       </div>
     </div>
   );
@@ -137,8 +139,8 @@ function ViewersPanel({ f, result }: { f: StreamFilters; result: Streams }) {
     <>
       <RangeChart filters={f} buckets={result.buckets} />
       <div className="count-inputs">
-        <CountInput label="En az" value={f.min} empty="0" onCommit={(min) => setFilters({ min, max: f.max && f.max < min ? 0 : f.max })} />
-        <CountInput label="En çok" value={f.max} empty="Sınırsız" onCommit={(max) => setFilters({ max, min: max && max < f.min ? 0 : f.min })} />
+        <CountInput label={t("Min", "En az")} value={f.min} empty="0" onCommit={(min) => setFilters({ min, max: f.max && f.max < min ? 0 : f.max })} />
+        <CountInput label={t("Max", "En çok")} value={f.max} empty={t("Unlimited", "Sınırsız")} onCommit={(max) => setFilters({ max, min: max && max < f.min ? 0 : f.min })} />
       </div>
       <div className="preset-row">
         {PRESETS.map(([name, min, max]) => {
@@ -151,12 +153,23 @@ function ViewersPanel({ f, result }: { f: StreamFilters; result: Streams }) {
           );
         })}
       </div>
-      <Field label="Ortalamaya göre" hint="Kick ortalama vermiyor. Kicik’in gördüğü sayıların ortalaması kullanılır ve uygulamayı kullandıkça netleşir.">
-        <Switch label="Ortalamaya göre" on={f.average} onChange={(average) => setFilters({ average })} />
+      <Field
+        label={t("Use average viewers", "Ortalamaya göre")}
+        hint={t(
+          "Kick doesn't provide averages. RustyKick averages the viewer counts it sees, so the estimate improves as you use the app.",
+          "Kick ortalama vermiyor. RustyKick’in gördüğü sayıların ortalaması kullanılır ve uygulamayı kullandıkça netleşir.",
+        )}
+      >
+        <Switch label={t("Use average viewers", "Ortalamaya göre")} on={f.average} onChange={(average) => setFilters({ average })} />
       </Field>
-      {!result.complete && <p className="field-hint tnum">Grafik şu ana kadar okunan {fmtInt(result.read)} yayını gösteriyor.</p>}
+      {!result.complete && <p className="field-hint tnum">{chartHint(result.read)}</p>}
     </>
   );
+}
+
+function chartHint(read: number) {
+  const count = fmtInt(read);
+  return t(`The chart shows ${count} ${read === 1 ? "stream" : "streams"} loaded so far.`, `Grafik şu ana kadar okunan ${count} yayını gösteriyor.`);
 }
 
 function LanguagePanel({ f }: { f: StreamFilters }) {
@@ -183,26 +196,26 @@ function LanguagePanel({ f }: { f: StreamFilters }) {
 }
 
 const AGES: readonly (readonly [Age, string])[] = [
-  ["any", "Hepsi"],
-  ["fresh", "1 saatten yeni"],
-  ["mid", "1–4 saat"],
-  ["long", "4 saatten uzun"],
+  ["any", t("Any duration", "Hepsi")],
+  ["fresh", t("Under 1 hour", "1 saatten yeni")],
+  ["mid", t("1–4 hours", "1–4 saat")],
+  ["long", t("Over 4 hours", "4 saatten uzun")],
 ];
 const MATURE: readonly (readonly [Mature, string])[] = [
-  ["any", "Göster"],
-  ["hide", "Gizle"],
-  ["only", "Yalnızca"],
+  ["any", t("Show", "Göster")],
+  ["hide", t("Hide", "Gizle")],
+  ["only", t("Only", "Yalnızca")],
 ];
 const FOLLOW: readonly (readonly [Follow, string])[] = [
-  ["any", "Hepsi"],
-  ["only", "Takip ettiklerim"],
-  ["new", "Etmediklerim"],
+  ["any", t("All", "Hepsi")],
+  ["only", t("Following", "Takip ettiklerim")],
+  ["new", t("Not following", "Etmediklerim")],
 ];
 const SORTS: readonly (readonly [Sort, string])[] = [
-  ["viewers", "En çok izlenen"],
-  ["fewest", "En az izlenen"],
-  ["newest", "Yeni başlayan"],
-  ["longest", "En uzun süredir yayında"],
+  ["viewers", t("Most viewers", "En çok izlenen")],
+  ["fewest", t("Fewest viewers", "En az izlenen")],
+  ["newest", t("Newest first", "Yeni başlayan")],
+  ["longest", t("Live the longest", "En uzun süredir yayında")],
 ];
 const nameOf = <T extends string>(list: readonly (readonly [T, string])[], v: T) => list.find(([k]) => k === v)![1];
 
@@ -224,18 +237,18 @@ function ContentPanel({ f }: { f: StreamFilters }) {
   return (
     <>
       {me && (
-        <Field label="Takip" stack>
-          <Segmented label="Takip" value={f.follow} options={FOLLOW} onChange={(follow) => setFilters({ follow })} />
+        <Field label={t("Follow status", "Takip")} stack>
+          <Segmented label={t("Follow status", "Takip")} value={f.follow} options={FOLLOW} onChange={(follow) => setFilters({ follow })} />
         </Field>
       )}
-      <Field label="Yetişkin içerik" stack>
-        <Segmented label="Yetişkin içerik" value={f.mature} options={MATURE} onChange={(mature) => setFilters({ mature })} />
+      <Field label={t("Mature content", "Yetişkin içerik")} stack>
+        <Segmented label={t("Mature content", "Yetişkin içerik")} value={f.mature} options={MATURE} onChange={(mature) => setFilters({ mature })} />
       </Field>
-      <Field label="Başlıkta bunlardan biri geçsin" stack>
-        <WordList values={f.words} placeholder="Kelime ekle" onChange={(words) => setFilters({ words })} />
+      <Field label={t("Title includes any of these words", "Başlıkta bunlardan biri geçsin")} stack>
+        <WordList values={f.words} placeholder={t("Add a word", "Kelime ekle")} onChange={(words) => setFilters({ words })} />
       </Field>
-      <Field label="Başlıkta bunlar geçmesin" stack>
-        <WordList values={f.without} placeholder="Kelime ekle" onChange={(without) => setFilters({ without })} />
+      <Field label={t("Title excludes these words", "Başlıkta bunlar geçmesin")} stack>
+        <WordList values={f.without} placeholder={t("Add a word", "Kelime ekle")} onChange={(without) => setFilters({ without })} />
       </Field>
     </>
   );
@@ -247,7 +260,7 @@ function SavedPanel({ onPick }: { onPick: () => void }) {
   const [name, setName] = useState("");
   return (
     <>
-      {saved.length === 0 && <p className="field-hint">Sık kullandığın filtreleri adlandırıp burada saklayabilirsin.</p>}
+      {saved.length === 0 && <p className="field-hint">{t("Name and save filters you use often here.", "Sık kullandığın filtreleri adlandırıp burada saklayabilirsin.")}</p>}
       {saved.map((s) => (
         <div key={s.name} className="saved">
           <button
@@ -260,7 +273,7 @@ function SavedPanel({ onPick }: { onPick: () => void }) {
           >
             {s.name}
           </button>
-          <IconButton variant="glyph" icon="x" tip="Sil" onClick={() => removeSaved(s.name)} />
+          <IconButton variant="glyph" icon="x" tip={t("Delete", "Sil")} onClick={() => removeSaved(s.name)} />
         </div>
       ))}
       {active && (
@@ -273,14 +286,25 @@ function SavedPanel({ onPick }: { onPick: () => void }) {
             setName("");
           }}
         >
-          <input value={name} maxLength={32} placeholder="Şu anki filtrelere ad ver" spellCheck={false} onChange={(e) => setName(e.target.value)} />
+          <input value={name} maxLength={32} placeholder={t("Name these filters", "Şu anki filtrelere ad ver")} spellCheck={false} onChange={(e) => setName(e.target.value)} />
           <button type="submit" className="btn btn-secondary" disabled={!name.trim()}>
-            Kaydet
+            {t("Save", "Kaydet")}
           </button>
         </form>
       )}
     </>
   );
+}
+
+function streamStatus({ matched, read, complete, loading }: Streams) {
+  const count = `${fmtInt(matched)}${complete ? "" : "+"}`;
+  let status = t(`${count} ${matched === 1 && complete ? "stream" : "streams"}`, `${count} yayın`);
+  if (matched < read) {
+    const total = fmtInt(read);
+    status += t(` · out of ${total}`, ` · ${total} içinden`);
+  }
+  if (loading) status += t(" · searching", " · aranıyor");
+  return status;
 }
 
 type PanelId = "viewers" | "langs" | "age" | "content" | "sort" | "saved";
@@ -310,15 +334,17 @@ export function FilterBar({ query, onQuery, result }: { query: string; onQuery: 
 
   return (
     <div className="filterbar" data-sticky="">
-      <SearchInput value={query} placeholder="Başlık ya da kanal" onChange={onQuery} />
-      {button("viewers", ranged(f) ? `${f.average ? "Ortalama" : "İzleyici"}: ${rangeText(f)}` : "İzleyici", ranged(f))}
+      <SearchInput value={query} placeholder={t("Title or channel", "Başlık ya da kanal")} onChange={onQuery} />
+      {button("viewers", ranged(f) ? `${f.average ? t("Average", "Ortalama") : t("Viewers", "İzleyici")}: ${rangeText(f)}` : t("Viewers", "İzleyici"), ranged(f))}
       {button(
         "langs",
-        f.langs.length === 0 ? "Dil" : f.langs.length <= 2 ? f.langs.map((l) => LANGUAGES[l] ?? l).join(", ") : `${f.langs.length} dil`,
+        f.langs.length === 0 ? t("Language", "Dil") : f.langs.length <= 2
+          ? f.langs.map((l) => LANGUAGES[l] ?? l).join(", ")
+          : t(`${f.langs.length} languages`, `${f.langs.length} dil`),
         f.langs.length > 0,
       )}
-      {button("age", f.age === "any" ? "Süre" : nameOf(AGES, f.age), f.age !== "any")}
-      {button("content", content ? `İçerik: ${content}` : "İçerik", content > 0)}
+      {button("age", f.age === "any" ? t("Duration", "Süre") : nameOf(AGES, f.age), f.age !== "any")}
+      {button("content", content ? t(`Content: ${content}`, `İçerik: ${content}`) : t("Content", "İçerik"), content > 0)}
       {(n > 0 || query) && (
         <button
           type="button"
@@ -328,20 +354,19 @@ export function FilterBar({ query, onQuery, result }: { query: string; onQuery: 
             onQuery("");
           }}
         >
-          Temizle
+          {t("Clear", "Temizle")}
         </button>
       )}
       <span className="filterbar-fill" />
       <span className="field-hint tnum" role="status">
-        {result.read > 0 &&
-          `${fmtInt(result.matched)}${result.complete ? "" : "+"} yayın${result.matched < result.read ? ` · ${fmtInt(result.read)} içinden` : ""}${result.loading ? " · aranıyor" : ""}`}
+        {result.read > 0 && streamStatus(result)}
       </span>
       {button("sort", nameOf(SORTS, f.sort), false)}
-      {button("saved", "Kayıtlı", false)}
+      {button("saved", t("Saved", "Kayıtlı"), false)}
       <IconButton
         variant="glyph"
         icon={view === "grid" ? "list" : "grid"}
-        tip={view === "grid" ? "Liste görünümü" : "Kutu görünümü"}
+        tip={view === "grid" ? t("List view", "Liste görünümü") : t("Grid view", "Kutu görünümü")}
         onClick={() => browse.set({ browseView: view === "grid" ? "list" : "grid" })}
       />
       {open && (
@@ -350,7 +375,7 @@ export function FilterBar({ query, onQuery, result }: { query: string; onQuery: 
           anchor={open.el}
           side="bottom"
           onClose={close}
-          label="Filtre"
+          label={t("Filter", "Filtre")}
           className={`filter-pop ${WIDE.includes(open.id) ? "filter-pop-wide" : ""}`}
         >
           {open.id === "viewers" && <ViewersPanel f={f} result={result} />}

@@ -49,6 +49,29 @@
   color-scheme: dark;
 }
 
+:root[data-theme="rust"] {
+  --bg: #100c0a;
+  --s0: #18110e;
+  --s1: #1c1410;
+  --s2: #291d17;
+  --s3: #3c281e;
+  --s4: #432c20;
+  --s5: #563725;
+  --line: #38271e;
+  --line-strong: #594032;
+  --t1: #fff3e7;
+  --t2: #d9bfae;
+  --t3: #b29481;
+  --t4: #8c7060;
+  --copper: #f1a16d;
+  --live: #f07647;
+  --glass: rgb(34 22 16 / 0.78);
+  --glass-strong: rgb(38 24 17 / 0.89);
+  --glass-video: rgb(26 16 12 / 0.77);
+  --glass-line: rgb(255 198 150 / 0.15);
+  --glass-hover: rgb(255 182 120 / 0.12);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --fast: 0ms;
@@ -56,6 +79,12 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  :root[data-theme="rust"] {
+    --glass: #211610;
+    --glass-strong: #2b1c14;
+    --glass-video: #1b120e;
+  }
+
   :root {
     --glass: #101013;
     --glass-strong: #18181b;

@@ -1,0 +1,75 @@
+# <img src="src-tauri/icons/rustykick.png" width="40" height="40" align="absmiddle" alt=""> RustyKick
+
+**English** · [Türkçe](README.tr.md)
+
+RustyKick is an independent Kick desktop client for Windows. Watch live streams, past broadcasts and clips, or read chat without signing in. Sign in with your Kick account to follow channels and send messages. RustyKick is not an official Kick application.
+
+## Installation
+
+RustyKick requires Windows x64 and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Choose one download from the [latest release](https://github.com/ademiru/RustyKick/releases/latest):
+
+- [Download the installer](https://github.com/ademiru/RustyKick/releases/latest/download/RustyKick-Setup.exe) — `RustyKick-Setup.exe` installs the app for your Windows account under `%LOCALAPPDATA%\Programs\RustyKick` and creates desktop and Start menu shortcuts.
+- [Download the portable app](https://github.com/ademiru/RustyKick/releases/latest/download/RustyKick.exe) — run `RustyKick.exe` from a folder you can write to so the updater can replace it.
+
+You don't need to download `update.json` or `Kicik.exe`. The former contains update metadata; the latter is the same app under the filename older clients expect.
+
+## Getting started
+
+Press `Ctrl+K` to search for a channel or category. Filter streams by language, viewer count, time on air or words in the title. When you browse away from a channel, playback continues in a draggable mini player.
+
+- **Settings → Appearance** lets you choose the OLED or Rust theme. To switch from English to Turkish, select **Language → Türkçe → Apply and reload**. This reloads the interface and stops playback. Theme changes take effect immediately without changing video colors.
+- If playback stutters, try **Settings → Stream → Live latency → Balanced** or **Stable**.
+- In theater mode, place chat beside the video or over it. Use **Settings → Filters** to highlight or hide words and users.
+- Resume past broadcasts from your viewing history. Recordings and downloads go to `Videos\RustyKick`; screenshots go to `Pictures\RustyKick`.
+
+### Keyboard shortcuts
+
+- `Ctrl+K` or `/` opens search. `Alt+←` and `Alt+→` navigate back and forward. `F5` refreshes the page.
+- `Space` or `K` plays or pauses. `M` toggles mute.
+- `←` and `→` seek ten seconds. Live streams can only seek within the available playback window.
+- `T` toggles theater mode and `F` toggles full screen. In either mode, `↑` and `↓` adjust volume. `Esc` exits the current mode.
+- `C` toggles chat. `S` saves the current frame as a PNG.
+
+## Updates
+
+RustyKick checks GitHub on startup and every 15 minutes while running. It downloads new releases in the background. When a verified update is ready, the top bar shows **Update** and the version number.
+
+- **Update now:** click the button to install and restart. Finish active recordings and downloads first.
+- **Keep watching:** close RustyKick normally when you're finished. The update installs on exit, and the next launch uses the new version.
+
+The in-app updater verifies an Ed25519 signature over the version and SHA-256 digest. It only installs a newer stable release whose executable matches the signed digest. This verification is separate from Windows code signing.
+
+## Account and privacy
+
+Signing in opens Kick's sign-in page in a private window. RustyKick stores the session token in Windows Credential Manager and removes it when you sign out. Preferences, searches, viewing history and playback positions stay on this device after sign-out. Clear your viewing history from **Recently watched**.
+
+Playback, chat and account actions depend on Kick's services. Rate limits or service changes may interrupt individual features. If Kick restricts a follow request, RustyKick opens the channel in an in-app window so you can confirm the action.
+
+## Development
+
+The [React and TypeScript interface](src/) runs in WebView2. The [Tauri 2 app](src-tauri/) connects it to the [Rust client library](crates/kick-core/). See the [command and event contract](docs/CONTRACT.md) for interface details.
+
+On Windows x64, install Node.js 24 LTS with npm, the stable Rust MSVC toolchain, Visual Studio C++ Build Tools and the Windows SDK. From the repository root:
+
+```powershell
+npm ci
+npm run tauri dev
+```
+
+### Test and build
+
+```powershell
+node --test "tests/*.test.ts"
+cargo test --workspace
+npm run tauri build -- --no-bundle
+```
+
+The portable executable is `target/release/rustykick.exe`.
+
+### Package and publish
+
+`npm run setup` builds the application and creates `target/publish/RustyKick-Setup.exe`. It requires the .NET Framework C# compiler (`csc.exe`) and NSIS. If NSIS isn't in `%LOCALAPPDATA%\tauri\NSIS-3.13`, set `MAKENSIS` to the full path of `makensis.exe`.
+
+`npm run release` publishes directly to GitHub. It requires repository release permissions, an authenticated GitHub CLI and the DPAPI-protected signing key matching the [updater public key](src-tauri/update.pub).
+
+Bump the version in `package.json`, `package-lock.json` and `src-tauri/Cargo.toml` together. Run `npm run setup` and include the updated `Cargo.lock` in the commit. Publish from a clean checkout at the current GitHub `main` commit. The release script uploads the installer, portable executable, legacy-compatible copy and signed `update.json` under `vX.Y.Z`.

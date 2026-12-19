@@ -1,34 +1,39 @@
 import { api, toApiError } from "../api/commands";
-import { kickUrl, openExternal } from "./actions";
 import type { Channel } from "../api/types";
+import { t } from "../lib/i18n";
 import { fetchQuery, invalidate, updateQueryData } from "../lib/query";
 import { auth, handleSessionError, signIn } from "./auth";
 import { toast } from "./toasts";
 
 const busy = new Set<string>();
 
-function completeOnKick(slug: string, name: string, wanted: boolean) {
+function showFollowStatus(name: string, following: boolean) {
+  toast(following ? t(`Following ${name}`, `${name} takip ediliyor`) : t(`Unfollowed ${name}`, `${name} takipten çıkarıldı`));
+}
+
+async function confirmInApp(slug: string, name: string, wanted: boolean) {
   const user = auth.get().me;
   if (!user) return;
   const check = async () => {
-    window.clearTimeout(expiry);
     if (auth.get().me?.id !== user.id) return;
-    try {
-      const channel = await fetchQuery(`channel:${slug}`, () => api.channelGet(slug));
-      if (auth.get().me?.id !== user.id) return;
-      if (channel.following === wanted) {
-        invalidate(`followed:${user.id}`);
-        toast(wanted ? `${name} takip ediliyor` : `${name} takipten çıkarıldı`);
-      } else {
-        toast(`Takip değişikliği doğrulanamadı. Kick’te ${user.username} hesabını kullan.`, { label: "Kontrol et", run: check });
-      }
-    } catch (e) {
-      handleSessionError(e, "Takip durumu alınamadı");
+    const channel = await fetchQuery(`channel:${slug}`, () => api.channelGet(slug));
+    if (auth.get().me?.id !== user.id) return;
+    if (channel.following === wanted) {
+      invalidate(`followed:${user.id}`);
+      showFollowStatus(name, wanted);
+    } else {
+      toast(t("Couldn’t confirm the change to your follows.", "Takip değişikliği doğrulanamadı."), {
+        label: t("Check again", "Kontrol et"),
+        run: () => void check().catch((e) => handleSessionError(e, t("Couldn’t check follow status", "Takip durumu alınamadı"))),
+      });
     }
   };
-  const expiry = window.setTimeout(() => window.removeEventListener("focus", check), 600_000);
-  window.addEventListener("focus", check, { once: true });
-  openExternal(kickUrl(encodeURIComponent(slug)));
+  try {
+    await api.followConfirm(slug, wanted);
+    await check();
+  } catch (e) {
+    handleSessionError(e, t("Couldn’t update follow status", "Takip işlemi tamamlanamadı"));
+  }
 }
 
 export async function toggleFollow(slug: string, name: string, following: boolean) {
@@ -48,20 +53,16 @@ export async function toggleFollow(slug: string, name: string, following: boolea
       following: next,
       followers: Math.max(0, c.followers + (c.following === next ? 0 : next ? 1 : -1)),
     }));
-    toast(next ? `${name} takip ediliyor` : `${name} takipten çıkarıldı`);
+    showFollowStatus(name, next);
     invalidate("followed");
   } catch (e) {
     if (auth.get().me?.id !== userId) return;
     const { kind } = toApiError(e);
     if (kind === "rateLimited" || kind === "blocked") {
-      toast(
-        `Kick ${next ? "takip isteğini" : "takipten çıkmayı"} sınırladı. İşlemi tarayıcıda tamamla.`,
-        { label: "Kick’te aç", run: () => completeOnKick(slug, name, next) },
-        15_000,
-      );
+      await confirmInApp(slug, name, next);
       return;
     }
-    handleSessionError(e, next ? "Takip edilemedi" : "Takipten çıkılamadı");
+    handleSessionError(e, next ? t("Couldn’t follow channel", "Takip edilemedi") : t("Couldn’t unfollow channel", "Takipten çıkılamadı"));
   } finally {
     busy.delete(slug);
   }

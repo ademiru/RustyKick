@@ -1,8 +1,10 @@
-const intFmt = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
-const oneDecimal = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
-const dateFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", year: "numeric" });
-const dateShortFmt = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" });
-const rel = new Intl.RelativeTimeFormat("tr-TR", { numeric: "auto" });
+import { locale, t } from "./i18n";
+
+const intFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+const oneDecimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+const dateFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
+const dateShortFmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+const rel = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
 
 /** `9.222` */
 export function fmtInt(n: number): string {
@@ -12,8 +14,8 @@ export function fmtInt(n: number): string {
 /** `950`, `9,2 B`, `468,9 B`, `1,2 Mn`: compact form for followers and view counts. */
 export function fmtCompact(n: number): string {
   if (n < 1_000) return intFmt.format(n);
-  if (n < 999_950) return `${oneDecimal.format(n / 1_000)} B`;
-  return `${oneDecimal.format(n / 1_000_000)} Mn`;
+  if (n < 999_950) return `${oneDecimal.format(n / 1_000)}${t("K", " B")}`;
+  return `${oneDecimal.format(n / 1_000_000)}${t("M", " Mn")}`;
 }
 
 /** Uptime / long durations: `6 sa 10 dk`, `42 dk`, `2 gün 3 sa`. */
@@ -22,9 +24,9 @@ export function fmtSpan(ms: number): string {
   const d = Math.floor(totalMin / 1440);
   const h = Math.floor((totalMin % 1440) / 60);
   const m = totalMin % 60;
-  if (d > 0) return h ? `${d} gün ${h} sa` : `${d} gün`;
-  if (h > 0) return m ? `${h} sa ${m} dk` : `${h} sa`;
-  return `${m} dk`;
+  if (d > 0) return h ? t(`${d}d ${h}h`, `${d} gün ${h} sa`) : t(`${d}d`, `${d} gün`);
+  if (h > 0) return m ? t(`${h}h ${m}m`, `${h} sa ${m} dk`) : t(`${h}h`, `${h} sa`);
+  return t(`${m}m`, `${m} dk`);
 }
 
 export function uptime(startedAt: string, now = Date.now()): string {
@@ -48,14 +50,14 @@ export function fmtDate(iso: string): string {
 
 /** `şimdi`, `5 dk önce`, `dün`, `3 gün önce`, falling back to a date. */
 export function fmtAgo(iso: string | number, now = Date.now()): string {
-  const t = typeof iso === "number" ? iso : Date.parse(iso);
-  const sec = Math.round((t - now) / 1000);
+  const timestamp = typeof iso === "number" ? iso : Date.parse(iso);
+  const sec = Math.round((timestamp - now) / 1000);
   const abs = Math.abs(sec);
-  if (abs < 45) return "şimdi";
+  if (abs < 45) return t("now", "şimdi");
   if (abs < 3600) return rel.format(Math.round(sec / 60), "minute");
   if (abs < 86_400) return rel.format(Math.round(sec / 3600), "hour");
   if (abs < 86_400 * 30) return rel.format(Math.round(sec / 86_400), "day");
-  return dateFmt.format(new Date(t));
+  return dateFmt.format(new Date(timestamp));
 }
 
 export const LANGUAGES: Record<string, string> = {

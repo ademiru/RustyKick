@@ -1,4 +1,5 @@
 import { fmtAgo, fmtClock } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { clearRecent, library, type RecentItem } from "../state/library";
 import { useLiveInfo } from "../state/live";
@@ -44,10 +45,10 @@ function ChannelLive({ slug }: { slug: string }) {
   const info = useLiveInfo(slug);
   return info?.live ? (
     <>
-      <LiveDot /> Canlı
+      <LiveDot /> {t("Live", "Canlı")}
     </>
   ) : (
-    <>Kanal</>
+    <>{t("Channel", "Kanal")}</>
   );
 }
 
@@ -62,23 +63,30 @@ export function Recent() {
   return (
     <Page>
       <PageHeader
-        title="Son izlenenler"
-        meta={recent.length ? [`${recent.length} öğe`, "Bu cihazda saklanır"] : []}
+        title={t("Recently watched", "Son izlenenler")}
+        meta={recent.length ? [
+          `${recent.length} ${t(recent.length === 1 ? "item" : "items", "öğe")}`,
+          t("Stored on this device", "Bu cihazda saklanır"),
+        ] : []}
         actions={
           recent.length > 0 && (
             <Button variant="secondary" onClick={clearRecent}>
-              Geçmişi temizle
+              {t("Clear history", "Geçmişi temizle")}
             </Button>
           )
         }
       />
       {recent.length === 0 ? (
-        <EmptyState icon="history" title="Henüz bir şey izlemedin" body="İzlediğin kanallar, yayınlar ve klipler burada listelenir." />
+        <EmptyState
+          icon="history"
+          title={t("You haven't watched anything yet", "Henüz bir şey izlemedin")}
+          body={t("Channels, broadcasts and clips you watch will appear here.", "İzlediğin kanallar, yayınlar ve klipler burada listelenir.")}
+        />
       ) : (
         <TrackList
           cols="28px minmax(0,1fr) 110px 110px 96px"
           optional={[2]}
-          head={["#", "Başlık", "Tür", "İzlendi", <span className="ta-r">Süre</span>]}
+          head={["#", t("Title", "Başlık"), t("Type", "Tür"), t("Watched", "İzlendi"), <span className="ta-r">{t("Duration", "Süre")}</span>]}
         >
           {recent.map((r, i) => {
             const key = r.type === "channel" ? `c:${r.slug}` : r.id;
@@ -100,12 +108,12 @@ export function Recent() {
                     <TrackThumb src={r.thumbnail} />
                   )}
                   <span className="track-text">
-                    <span className="track-title">{r.type === "channel" ? r.name : r.title || "Adsız"}</span>
+                    <span className="track-title">{r.type === "channel" ? r.name : r.title || t("Untitled", "Adsız")}</span>
                     <span className="track-sub">{r.type === "channel" ? `kick.com/${r.slug}` : r.channel.name}</span>
                   </span>
                 </span>
                 <span className="track-muted" role="cell">
-                  {r.type === "channel" ? <ChannelLive slug={r.slug} /> : r.type === "vod" ? "Geçmiş yayın" : "Klip"}
+                  {r.type === "channel" ? <ChannelLive slug={r.slug} /> : r.type === "vod" ? t("Past broadcast", "Geçmiş yayın") : t("Clip", "Klip")}
                 </span>
                 <span className="track-muted tnum" role="cell">
                   {fmtAgo(r.at, now)}

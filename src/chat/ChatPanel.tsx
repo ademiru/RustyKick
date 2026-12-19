@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { api, toApiError } from "../api/commands";
 import type { Channel, ChatMessage, ChatModes, Emote, EmoteSet } from "../api/types";
 import { fmtSpan } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { auth, handleSessionError, signIn, useMe } from "../state/auth";
@@ -44,28 +45,31 @@ export function useChatTargetSync() {
 
 function ModeIcons({ modes }: { modes: ChatModes | null }) {
   if (!modes) return null;
+  const minimum = modes.followersOnly !== null && modes.followersOnly > 0 ? fmtSpan(modes.followersOnly * 60_000) : null;
   return (
     <span className="chat-modes">
       {modes.slow !== null && modes.slow > 0 && (
-        <span className="chat-mode" data-tip={`Yavaş mod · ${modes.slow} sn`}>
+        <span className="chat-mode" data-tip={t(`Slow mode · ${modes.slow}s`, `Yavaş mod · ${modes.slow} sn`)}>
           <Icon name="slow" size={14} />
         </span>
       )}
       {modes.followersOnly !== null && (
         <span
           className="chat-mode"
-          data-tip={modes.followersOnly > 0 ? `Takipçi modu · en az ${fmtSpan(modes.followersOnly * 60_000)} takip` : "Takipçi modu"}
+          data-tip={minimum
+            ? t(`Followers only · follow for at least ${minimum}`, `Takipçi modu · en az ${minimum} takip`)
+            : t("Followers only", "Takipçi modu")}
         >
           <Icon name="followers" size={14} />
         </span>
       )}
       {modes.subscribersOnly && (
-        <span className="chat-mode" data-tip="Abone modu">
+        <span className="chat-mode" data-tip={t("Subscribers only", "Abone modu")}>
           <Icon name="star" size={14} />
         </span>
       )}
       {modes.emotesOnly && (
-        <span className="chat-mode" data-tip="Yalnızca emote">
+        <span className="chat-mode" data-tip={t("Emotes only", "Yalnızca emote")}>
           <Icon name="smile" size={14} />
         </span>
       )}
@@ -97,7 +101,7 @@ function Pinned() {
     <div className="chat-pinned" data-open={open ? "" : undefined}>
       <button type="button" className="chat-pinned-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <Icon name="pin" size={12} />
-        <span>Sabitlenmiş · {m.user.username}</span>
+        <span>{t("Pinned", "Sabitlenmiş")} · {m.user.username}</span>
         <Icon name="chevronDown" size={12} className={open ? "" : "rot-90"} />
       </button>
       {open && (
@@ -180,7 +184,7 @@ function List({ actions }: { actions: MessageActions }) {
           {history === "error" && rows.length === 0 && historyError && (
             <ErrorState error={historyError} onRetry={retryChat} compact />
           )}
-          {history === "ready" && rows.length === 0 && <div className="chat-empty">Henüz mesaj yok</div>}
+          {history === "ready" && rows.length === 0 && <div className="chat-empty">{t("No messages yet", "Henüz mesaj yok")}</div>}
           {rows.map((r) => (
             <MessageRow key={r.id} row={r} actions={actions} />
           ))}
@@ -199,7 +203,9 @@ function List({ actions }: { actions: MessageActions }) {
           }}
         >
           <Icon name="chevronDown" size={12} />
-          {pending > 0 ? `Yeni mesajlar · ${pending >= 200 ? "200+" : pending}` : "En alta in"}
+          {pending > 0
+            ? `${t(pending === 1 ? "New message" : "New messages", "Yeni mesajlar")} · ${pending >= 200 ? "200+" : pending}`
+            : t("Jump to bottom", "En alta in")}
         </button>
       )}
     </div>
@@ -273,7 +279,7 @@ function Composer({
     const content = encode(text.trim(), emotes.data);
     if (!content || sending || cooldown > 0) return;
     if (Array.from(content).length > MAX_LEN) {
-      toast("Emote kodlarıyla birlikte mesaj 500 karakteri geçiyor.");
+      toast(t(`Your message exceeds ${MAX_LEN} characters including emote codes.`, `Emote kodlarıyla birlikte mesaj ${MAX_LEN} karakteri geçiyor.`));
       return;
     }
     setSending(true);
@@ -285,30 +291,31 @@ function Composer({
       if (modes?.slow) setCooldown(modes.slow);
     } catch (e) {
       const err = toApiError(e);
-      if (err.kind === "rateLimited") toast("Çok hızlı yazıyorsun, biraz bekle");
+      if (err.kind === "rateLimited") toast(t("You're sending messages too fast. Wait a moment.", "Çok hızlı yazıyorsun, biraz bekle."));
       else if (err.kind === "blocked" || err.kind === "invalid") {
         const detail = err.message.toLowerCase();
-        if (detail.includes("follower")) toast("Bu kanalda yalnızca takipçiler yazabilir.");
-        else if (detail.includes("subscriber")) toast("Bu kanalda yalnızca aboneler yazabilir.");
-        else if (detail.includes("emote")) toast("Kanalın emote kısıtlamalarını kontrol et.");
-        else if (detail.includes("slow")) toast("Yavaş mod açık. Biraz bekle.");
-        else if (detail.includes("banned")) toast("Bu kanalda mesaj gönderme iznin yok.");
-        else toast("Kick mesajı reddetti. Mesajın taslakta kaldı.");
-      } else handleSessionError(err, "Mesaj gönderilemedi");
+        if (detail.includes("follower")) toast(t("Only followers can chat in this channel.", "Bu kanalda yalnızca takipçiler yazabilir."));
+        else if (detail.includes("subscriber")) toast(t("Only subscribers can chat in this channel.", "Bu kanalda yalnızca aboneler yazabilir."));
+        else if (detail.includes("emote")) toast(t("Check this channel's emote restrictions.", "Kanalın emote kısıtlamalarını kontrol et."));
+        else if (detail.includes("slow")) toast(t("Slow mode is on. Wait a moment.", "Yavaş mod açık. Biraz bekle."));
+        else if (detail.includes("banned")) toast(t("You can't send messages in this channel.", "Bu kanalda mesaj gönderme iznin yok."));
+        else toast(t("Kick rejected your message. It's still in your draft.", "Kick mesajı reddetti. Mesajın taslakta kaldı."));
+      } else handleSessionError(err, t("Couldn't send message", "Mesaj gönderilemedi"));
     } finally {
       setSending(false);
       input.current?.focus();
     }
   };
 
-  const placeholder = !me ? (busy ? "Giriş penceresi açık" : "Göndermek için giriş yap") :
-    cooldown > 0
-      ? `Yavaş mod · ${cooldown} sn`
+  const placeholder = !me
+    ? busy ? t("Sign-in window open", "Giriş penceresi açık") : t("Sign in to send a message", "Göndermek için giriş yap")
+    : cooldown > 0
+      ? t(`Slow mode · ${cooldown}s`, `Yavaş mod · ${cooldown} sn`)
       : modes?.subscribersOnly
-        ? "Abone modu açık"
+        ? t("Subscribers only", "Abone modu açık")
         : modes?.emotesOnly
-          ? "Yalnızca emote"
-          : "Mesaj gönder";
+          ? t("Emotes only", "Yalnızca emote")
+          : t("Send a message", "Mesaj gönder");
 
   return (
     <div className="composer">
@@ -326,7 +333,7 @@ function Composer({
             const after = text.slice(el.selectionEnd ?? text.length);
             const left = before + (/\S$/.test(before) ? " " : "") + e.name + (/^\s/.test(after) ? "" : " ");
             if (left.length + after.length > MAX_LEN) {
-              toast("Mesajda bu emote için yer kalmadı.");
+              toast(t("There's no room for this emote in your message.", "Mesajda bu emote için yer kalmadı."));
               return;
             }
             setText(left + after);
@@ -342,7 +349,7 @@ function Composer({
           <span className="composer-reply-text">
             <b>@{reply.user.username}</b> {plainText(reply.tokens)}
           </span>
-          <button type="button" className="composer-reply-x" aria-label="Yanıtı iptal et" onClick={clearReply}>
+          <button type="button" className="composer-reply-x" aria-label={t("Cancel reply", "Yanıtı iptal et")} onClick={clearReply}>
             <Icon name="x" size={12} />
           </button>
         </div>
@@ -371,14 +378,14 @@ function Composer({
           ref={pickerBtn}
           variant="glyph"
           icon="smile"
-          tip="Emote"
+          tip={t("Choose an emote", "Emote seç")}
           active={picker}
           onClick={() => setPicker(!picker)}
         />
         <IconButton
           variant="glyph"
           icon={me ? "send" : "login"}
-          tip={me ? "Gönder" : "Sohbet için giriş yap"}
+          tip={me ? t("Send", "Gönder") : t("Sign in to chat", "Sohbet için giriş yap")}
           tipKey="Enter"
           disabled={me ? !text.trim() || sending || cooldown > 0 : busy}
           onClick={() => void send()}
@@ -389,9 +396,9 @@ function Composer({
 }
 
 const STATUS_TEXT: Record<string, string> = {
-  connecting: "Bağlanıyor",
-  reconnecting: "Yeniden bağlanıyor",
-  offline: "Bağlantı yok",
+  connecting: t("Connecting", "Bağlanıyor"),
+  reconnecting: t("Reconnecting", "Yeniden bağlanıyor"),
+  offline: t("Disconnected", "Bağlantı yok"),
 };
 
 /** Drag to resize chat; double-click returns to the automatic width. */
@@ -452,7 +459,7 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
   return (
     <aside
       className="chat"
-      aria-label="Sohbet"
+      aria-label={t("Chat", "Sohbet")}
       data-density={p.chatDensity}
       data-stripes={p.chatStripes ? "" : undefined}
       data-overlay={overlay ? "" : undefined}
@@ -468,7 +475,7 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
     >
       <ResizeEdge side={p.chatSide} />
       <header className="chat-head">
-        <span className="chat-label">Sohbet</span>
+        <span className="chat-label">{t("Chat", "Sohbet")}</span>
         <span className="chat-channel">{target.name}</span>
         {status !== "connected" && (
           <span className="chat-status" data-state={status}>
@@ -479,7 +486,7 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
         <IconButton
           variant="glyph"
           icon="stats"
-          tip={tool ? "Mesajlara dön" : "Sohbet araçları"}
+          tip={tool ? t("Back to messages", "Mesajlara dön") : t("Chat tools", "Sohbet araçları")}
           active={!!tool}
           onClick={() => chatTools.set({ tab: tool ? null : "log", user: null })}
         />
@@ -487,14 +494,14 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
           <IconButton
             variant="glyph"
             icon={overlay ? "theater" : "mini"}
-            tip={overlay ? "Videonun yanına al" : "Videonun üstüne al"}
+            tip={overlay ? t("Move chat beside video", "Videonun yanına al") : t("Show chat over video", "Videonun üstüne al")}
             onClick={() => prefs.set({ theaterChat: overlay ? "side" : "overlay" })}
           />
         )}
         <IconButton
           variant="glyph"
           icon="settings"
-          tip="Sohbet ayarları"
+          tip={t("Chat settings", "Sohbet ayarları")}
           data-popover-anchor=""
           onClick={(e) => openSettings(e.currentTarget, "chat")}
         />

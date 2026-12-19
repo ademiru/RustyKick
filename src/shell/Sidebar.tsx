@@ -1,3 +1,4 @@
+import { locale, t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { auth, signIn, signOut, useMe } from "../state/auth";
 import { library, type ChannelRef } from "../state/library";
@@ -25,7 +26,11 @@ function NavItem({ icon, label, to, active }: { icon: IconName; label: string; t
   );
 }
 
-const SORT_LABEL: Record<PinSort, string> = { added: "Eklenme sırası", live: "Canlılar önce", name: "Ada göre" };
+const SORT_LABEL: Record<PinSort, string> = {
+  added: t("Date added", "Eklenme sırası"),
+  live: t("Live first", "Canlılar önce"),
+  name: t("By name", "Ada göre"),
+};
 
 function Pinned({ activeSlug }: { activeSlug: string | null }) {
   const pinned = useStore(library, (s) => s.pinned);
@@ -41,7 +46,7 @@ function Pinned({ activeSlug }: { activeSlug: string | null }) {
             const d = Number(!!live[b.slug]?.live) - Number(!!live[a.slug]?.live);
             if (d) return d;
           }
-          return a.name.localeCompare(b.name, "tr");
+          return a.name.localeCompare(b.name, locale);
         });
 
   return (
@@ -53,14 +58,14 @@ function Pinned({ activeSlug }: { activeSlug: string | null }) {
           aria-expanded={open}
           onClick={() => prefs.set({ pinsOpen: !open })}
         >
-          <span>Sabitlenenler</span>
+          <span>{t("Pinned", "Sabitlenenler")}</span>
           <Icon name="chevronDown" size={12} className={open ? "" : "rot-90"} />
         </button>
         <IconButton
           variant="glyph"
           icon="sort"
           className="ibtn-xs"
-          tip="Sırala"
+          tip={t("Sort", "Sırala")}
           tipSide="right"
           onClick={(e) =>
             openMenu(
@@ -78,7 +83,7 @@ function Pinned({ activeSlug }: { activeSlug: string | null }) {
         (list.length === 0 ? (
           <div className="pins-empty">
             <Icon name="pin" size={14} />
-            <span>Burada bir şey yok</span>
+            <span>{t("Nothing pinned yet", "Burada bir şey yok")}</span>
           </div>
         ) : (
           <div className="pins-list">
@@ -112,7 +117,7 @@ function Account() {
       <div className="side-account">
         <button type="button" className="nav-item" disabled={busy} onClick={() => void signIn()}>
           <Icon name="login" size={14} />
-          <span>{busy ? "Giriş penceresi açık" : "Giriş yap"}</span>
+          <span>{busy ? t("Sign-in window open", "Giriş penceresi açık") : t("Sign in", "Giriş yap")}</span>
         </button>
       </div>
     );
@@ -125,9 +130,9 @@ function Account() {
           openMenu(
             e.currentTarget,
             [
-              { label: "Profilim (kick.com)", icon: "external", onSelect: () => openExternal(kickUrl(me.slug)) },
+              { label: t("My profile (kick.com)", "Profilim (kick.com)"), icon: "external", onSelect: () => openExternal(kickUrl(me.slug)) },
               { sep: true },
-              { label: "Çıkış yap", icon: "logout", onSelect: () => void signOut() },
+              { label: t("Sign out", "Çıkış yap"), icon: "logout", onSelect: () => void signOut() },
             ],
             { side: "top" },
           )
@@ -145,18 +150,18 @@ export function Sidebar() {
   const route = useRoute();
   const is = (...names: Route["name"][]) => names.includes(route.name);
   return (
-    <nav className="sidebar" aria-label="Gezinme">
+    <nav className="sidebar" aria-label={t("Navigation", "Gezinme")}>
       <div className="side-scroll">
         <div className="side-group">
-          <NavItem icon="home" label="Ana sayfa" to={{ name: "home" }} active={is("home")} />
-          <NavItem icon="search" label="Ara" to={{ name: "search" }} active={is("search")} />
-          <NavItem icon="history" label="Son izlenenler" to={{ name: "recent" }} active={is("recent")} />
+          <NavItem icon="home" label={t("Home", "Ana sayfa")} to={{ name: "home" }} active={is("home")} />
+          <NavItem icon="search" label={t("Search", "Ara")} to={{ name: "search" }} active={is("search")} />
+          <NavItem icon="history" label={t("Recently watched", "Son izlenenler")} to={{ name: "recent" }} active={is("recent")} />
         </div>
         <div className="side-group">
-          <div className="side-label">Kitaplık</div>
-          <NavItem icon="users" label="Takip edilenler" to={{ name: "following" }} active={is("following")} />
-          <NavItem icon="grid" label="Kategoriler" to={{ name: "categories" }} active={is("categories", "category")} />
-          <NavItem icon="clip" label="Klipler" to={{ name: "clips" }} active={is("clips")} />
+          <div className="side-label">{t("Library", "Kitaplık")}</div>
+          <NavItem icon="users" label={t("Following", "Takip edilenler")} to={{ name: "following" }} active={is("following")} />
+          <NavItem icon="grid" label={t("Categories", "Kategoriler")} to={{ name: "categories" }} active={is("categories", "category")} />
+          <NavItem icon="clip" label={t("Clips", "Klipler")} to={{ name: "clips" }} active={is("clips")} />
         </div>
         <Pinned activeSlug={route.name === "channel" ? route.slug : null} />
       </div>

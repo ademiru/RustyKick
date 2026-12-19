@@ -58,7 +58,7 @@ pub async fn search(state: State<'_, AppState>, query: String) -> Res<SearchResu
 pub async fn chat_history(app: AppHandle, state: State<'_, AppState>, channel_id: u64) -> Res<Vec<ChatMessage>> {
     let history = state.kick.chat_history(channel_id).await?;
     let pinned = RealtimeEvent::Pinned { channel_id, pin: history.pin };
-    if let Err(err) = app.emit(pinned.name(), pinned.payload()) {
+    if let Err(err) = app.emit_to("main", pinned.name(), pinned.payload()) {
         log::warn!("chat:pinned not delivered: {err}");
     }
     Ok(history.messages)
@@ -85,8 +85,8 @@ pub async fn auth_status(app: AppHandle) -> Res<Option<Me>> {
 }
 
 #[tauri::command]
-pub async fn auth_login(app: AppHandle) -> Res<Me> {
-    auth::login(&app).await
+pub async fn auth_login(app: AppHandle, language: Option<String>) -> Res<Me> {
+    auth::login(&app, language.as_deref() == Some("tr")).await
 }
 
 #[tauri::command]
@@ -104,6 +104,11 @@ pub async fn followed_list(app: AppHandle, state: State<'_, AppState>) -> Res<Ve
 pub async fn follow_set(app: AppHandle, state: State<'_, AppState>, slug: String, follow: bool) -> Res<()> {
     let result = state.kick.follow_set(&slug, follow).await;
     auth::check_unauthorized(&app, result).await
+}
+
+#[tauri::command]
+pub async fn follow_confirm(app: AppHandle, slug: String, follow: bool, language: Option<String>) -> Res<()> {
+    auth::confirm_follow(&app, &slug, follow, language.as_deref() == Some("tr")).await
 }
 
 #[tauri::command]

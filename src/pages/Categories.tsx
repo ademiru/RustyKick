@@ -6,6 +6,7 @@ import { countActive } from "../browse/filters";
 import { browse, clearFilters } from "../browse/state";
 import { useStreams } from "../browse/useStreams";
 import { fmtCompact, fmtInt, LANGUAGES, uptime } from "../lib/format";
+import { locale, t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { useVisible } from "../state/library";
@@ -15,7 +16,7 @@ import { Button, EmptyState, ErrorState, Img, PageHeader, Skel, useNow } from ".
 import { Segmented } from "../ui/form";
 import { Page, RowSkeletons, TileSkeletons } from "./shared";
 
-const fold = (s: string) => s.toLocaleLowerCase("tr");
+const fold = (s: string) => s.toLocaleLowerCase(locale);
 
 export function Categories() {
   const cats = useQuery<Cat[]>("categories", api.categoriesTop, 2 * 60_000);
@@ -33,18 +34,25 @@ export function Categories() {
       .slice(0, 10)
       .map(([t]) => t);
   }, [all]);
-  const list = all.filter((c) => fold(c.name).includes(fold(q.trim())) && (!tag || c.tags?.includes(tag)));
-  if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  const query = fold(q.trim());
+  const list = all.filter((c) => fold(c.name).includes(query) && (!tag || c.tags?.includes(tag)));
+  if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, locale));
 
   return (
     <Page>
-      <PageHeader title="Kategoriler" meta={cats.data ? [`${all.length} kategori`, `${fmtCompact(total)} izleyici`] : []} />
+      <PageHeader
+        title={t("Categories", "Kategoriler")}
+        meta={cats.data ? [
+          `${fmtInt(all.length)} ${t(all.length === 1 ? "category" : "categories", "kategori")}`,
+          `${fmtCompact(total)} ${t(total === 1 ? "viewer" : "viewers", "izleyici")}`,
+        ] : []}
+      />
       {cats.error && !cats.data ? (
         <ErrorState error={cats.error} onRetry={cats.reload} />
       ) : (
         <>
           <div className="filterbar" data-sticky="">
-            <SearchInput value={q} placeholder="Kategori ara" onChange={setQ} />
+            <SearchInput value={q} placeholder={t("Search categories", "Kategori ara")} onChange={setQ} />
             {tags.map((t) => (
               <button
                 key={t}
@@ -59,17 +67,21 @@ export function Categories() {
             ))}
             <span className="filterbar-fill" />
             <Segmented
-              label="Sıralama"
+              label={t("Sort by", "Sıralama")}
               value={sort}
               options={[
-                ["viewers", "İzleyiciye göre"],
-                ["name", "Ada göre"],
+                ["viewers", t("Viewers", "İzleyiciye göre")],
+                ["name", t("Name", "Ada göre")],
               ]}
               onChange={setSort}
             />
           </div>
           {cats.data && list.length === 0 ? (
-            <EmptyState icon="grid" title="Eşleşen kategori yok" body="Burada en çok izlenen kategoriler var. Diğerlerini Ara sayfasında bulabilirsin." />
+            <EmptyState
+              icon="grid"
+              title={t("No matching categories", "Eşleşen kategori yok")}
+              body={t("Only the most watched categories appear here. Use Search to find others.", "Burada en çok izlenen kategoriler var. Diğerlerini Ara sayfasında bulabilirsin.")}
+            />
           ) : (
             <div className="grid grid-box">
               {cats.data ? list.map((c) => <CategoryTile key={c.id} category={c} />) : <TileSkeletons n={18} box />}
@@ -112,31 +124,39 @@ export function CategoryPage({ slug }: { slug: string }) {
           </span>
         }
         title={cat?.name ?? slug.replace(/-/g, " ")}
-        meta={[cat?.viewers !== undefined ? `${fmtInt(cat.viewers)} izleyici` : null]}
+        meta={[cat?.viewers !== undefined ? `${fmtInt(cat.viewers)} ${t(cat.viewers === 1 ? "viewer" : "viewers", "izleyici")}` : null]}
       />
       <FilterBar query={query} onQuery={setQuery} result={s} />
       {s.error && s.read === 0 ? (
         <ErrorState error={s.error} onRetry={s.retry} />
       ) : !s.loading && !s.error && s.matched === 0 ? (
         filtered ? (
-          <EmptyState icon="sliders" title="Bu filtrelere uyan yayın yok" body={`${fmtInt(s.read)} yayına bakıldı.`}>
+          <EmptyState
+            icon="sliders"
+            title={t("No streams match these filters", "Bu filtrelere uyan yayın yok")}
+            body={`${fmtInt(s.read)} ${t(s.read === 1 ? "stream checked." : "streams checked.", "yayına bakıldı.")}`}
+          >
             <Button
               onClick={() => {
                 clearFilters();
                 setQuery("");
               }}
             >
-              Filtreleri temizle
+              {t("Clear filters", "Filtreleri temizle")}
             </Button>
           </EmptyState>
         ) : (
-          <EmptyState icon="tv" title="Şu an canlı yayın yok" body="Bu kategoride şu an kimse yayında değil." />
+          <EmptyState
+            icon="tv"
+            title={t("No live streams", "Şu an canlı yayın yok")}
+            body={t("No one is live in this category right now.", "Bu kategoride şu an kimse yayında değil.")}
+          />
         )
       ) : view === "list" ? (
         <TrackList
           cols="28px minmax(0,1fr) 110px 90px 96px"
           optional={[2]}
-          head={["#", "Yayın", "Dil", <span className="ta-r">İzleyici</span>, <span className="ta-r">Süre</span>]}
+          head={["#", t("Stream", "Yayın"), t("Language", "Dil"), <span className="ta-r">{t("Viewers", "İzleyici")}</span>, <span className="ta-r">{t("Uptime", "Süre")}</span>]}
         >
           {first ? (
             <RowSkeletons n={10} cols={5} />
@@ -152,10 +172,10 @@ export function CategoryPage({ slug }: { slug: string }) {
                   </span>
                 </span>
                 <span className="track-muted" role="cell">
-                  {c.language ? (LANGUAGES[c.language] ?? c.language) : "bilinmiyor"}
+                  {c.language ? (LANGUAGES[c.language] ?? c.language) : t("Unknown", "Bilinmiyor")}
                 </span>
                 <span className="track-muted tnum ta-r" role="cell">
-                  {c.viewersHidden ? "Gizli" : fmtInt(c.viewers)}
+                  {c.viewersHidden ? t("Hidden", "Gizli") : fmtInt(c.viewers)}
                 </span>
                 <span className="track-muted tnum ta-r" role="cell">
                   {uptime(c.startedAt, now)}

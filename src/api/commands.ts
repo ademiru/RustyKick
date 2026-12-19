@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { language } from "../lib/i18n";
 import type {
   ApiErrorKind,
   Category,
@@ -85,10 +86,11 @@ export const api = {
     }),
 
   authStatus: () => call<Me | null>("auth_status", {}),
-  authLogin: () => call<Me>("auth_login", {}),
+  authLogin: () => call<Me>("auth_login", { language }),
   authLogout: () => call<null>("auth_logout", {}),
   followedList: () => call<FollowedChannel[]>("followed_list", {}),
   followSet: (slug: string, follow: boolean) => call<null>("follow_set", { slug, follow }),
+  followConfirm: (slug: string, follow: boolean) => call<null>("follow_confirm", { slug, follow, language }),
   chatSend: (channelId: number, content: string, replyTo?: string) =>
     call<null>("chat_send", { channelId, content, replyTo: replyTo ?? null }),
 

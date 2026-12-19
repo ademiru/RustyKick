@@ -1,6 +1,7 @@
 import { api, toApiError } from "../api/commands";
 import { on } from "../api/events";
 import type { Me } from "../api/types";
+import { t } from "../lib/i18n";
 import { createStore, useStore } from "../lib/store";
 import { invalidate } from "../lib/query";
 import { toast, toastError } from "./toasts";
@@ -36,11 +37,11 @@ export async function signIn(): Promise<boolean> {
   try {
     const me = await api.authLogin();
     setMe(me);
-    toast(`${me.username} olarak giriş yapıldı`);
+    toast(t(`Signed in as ${me.username}`, `${me.username} olarak giriş yapıldı`));
     return true;
   } catch (e) {
     // `invalid` means the user closed the login window: that's a choice, not an error.
-    if (toApiError(e).kind !== "invalid") toastError(e, "Giriş yapılamadı");
+    if (toApiError(e).kind !== "invalid") toastError(e, t("Couldn’t sign in", "Giriş yapılamadı"));
     return false;
   } finally {
     auth.set({ signingIn: false });
@@ -51,9 +52,9 @@ export async function signOut() {
   try {
     await api.authLogout();
     setMe(null);
-    toast("Çıkış yapıldı");
+    toast(t("Signed out", "Çıkış yapıldı"));
   } catch (e) {
-    toastError(e, "Çıkış yapılamadı");
+    toastError(e, t("Couldn’t sign out", "Çıkış yapılamadı"));
   }
 }
 
@@ -62,7 +63,7 @@ export function handleSessionError(e: unknown, what: string) {
   const err = toApiError(e);
   if (err.kind === "unauthorized") {
     setMe(null);
-    toast("Oturumun sona erdi", { label: "Giriş yap", run: () => void signIn() });
+    toast(t("Your session expired", "Oturumun sona erdi"), { label: t("Sign in", "Giriş yap"), run: () => void signIn() });
   } else {
     toastError(err, what);
   }

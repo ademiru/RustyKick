@@ -22,6 +22,7 @@ function checkSource() {
 }
 checkSource();
 execFileSync(process.execPath, ['node_modules/@tauri-apps/cli/tauri.js', 'build', '--no-bundle'], {stdio:'inherit'});
+execFileSync(process.execPath, ['installer/build.mjs'], {stdio:'inherit'});
 checkSource();
 const keyFile = join(process.env.LOCALAPPDATA, 'RustyKick-Publisher', 'signing.dpapi');
 const der = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `
@@ -34,14 +35,20 @@ const pub = createPublicKey(key);
 if (pub.export({type:'spki',format:'der'}).subarray(-32).toString('hex') !== readFileSync('src-tauri/update.pub','utf8').trim()) {
   throw Error('This key does not match the updater public key');
 }
-const exe = 'target/publish/Kicik.exe';
+const exe = 'target/publish/RustyKick.exe';
+const legacy = 'target/publish/Kicik.exe';
 const manifest = 'target/publish/update.json';
 mkdirSync('target/publish', {recursive:true});
-copyFileSync('target/release/kicik.exe', exe);
+copyFileSync('target/release/rustykick.exe', exe);
+// Existing clients pin both the asset name and the signed domain separator.
+copyFileSync(exe, legacy);
 const sha256 = createHash('sha256').update(readFileSync(exe)).digest('hex');
 const message = Buffer.from(`Kicik/windows-x64\n${version}\n${sha256}`);
 const signature = sign(null, message, key);
 if (!verify(null, message, pub, signature)) throw Error('Signature verification failed');
 writeFileSync(manifest, JSON.stringify({version, sha256, signature:signature.toString('hex')}) + '\n');
-const notes = process.argv.slice(2).join(' ') || 'Windows x64 · Kicik.exe taşınabilir sürüm. Güncelleme uygulama kapanırken uygulanır.';
-console.log(gh('create', tag, exe, manifest, '--target', head, '--title', `RustyKick ${tag} — Kicik`, '--notes', notes, '--latest'));
+const setup = 'target/publish/RustyKick-Setup.exe';
+const notes = process.argv.slice(2).join(' ') || 'Windows x64 · Kurulum: RustyKick-Setup.exe · Taşınabilir: RustyKick.exe';
+const setupHash = createHash('sha256').update(readFileSync(setup)).digest('hex');
+console.log(gh('create', tag, setup, exe, legacy, manifest, '--target', head, '--title', `RustyKick ${tag}`,
+  '--notes', `${notes}\n\nSHA-256 · RustyKick-Setup.exe: \`${setupHash}\``, '--latest'));

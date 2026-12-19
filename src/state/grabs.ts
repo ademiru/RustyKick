@@ -2,6 +2,7 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { api } from "../api/commands";
 import { on } from "../api/events";
 import type { GrabTarget, GrabUpdate } from "../api/types";
+import { t } from "../lib/i18n";
 import { createStore, useStore } from "../lib/store";
 import { player, video, type Source } from "./player";
 import { toast, toastError } from "./toasts";
@@ -19,7 +20,8 @@ let nextId = Date.now() % 1_000_000;
 const patch = (id: number, p: Partial<Grab>) =>
   grabs.set((s) => ({ list: s.list.map((g) => (g.id === id ? { ...g, ...p } : g)) }));
 
-export const reveal = (path: string) => void revealItemInDir(path).catch(() => toast("Klasör açılamadı"));
+export const reveal = (path: string) =>
+  void revealItemInDir(path).catch(() => toast(t("Couldn’t open folder", "Klasör açılamadı")));
 
 export function initGrabs(): () => void {
   return on("grab:update", (u) => {
@@ -29,8 +31,14 @@ export function initGrabs(): () => void {
     patch(u.id, { ...u, path: u.path ?? g.path, state: paused ? "paused" : u.state });
     if (u.state === "done" && u.path) {
       const path = u.path;
-      toast(g.kind === "live" ? "Kayıt kaydedildi" : "İndirme tamamlandı", { label: "Göster", run: () => reveal(path) }, 8000);
-    } else if (u.state === "failed") toast(g.kind === "live" ? "Yayın kaydedilemedi" : "İndirilemedi");
+      toast(
+        g.kind === "live" ? t("Recording saved", "Kayıt kaydedildi") : t("Download complete", "İndirme tamamlandı"),
+        { label: t("Show", "Göster"), run: () => reveal(path) },
+        8000,
+      );
+    } else if (u.state === "failed") {
+      toast(g.kind === "live" ? t("Couldn’t record stream", "Yayın kaydedilemedi") : t("Download failed", "İndirilemedi"));
+    }
   });
 }
 
@@ -44,10 +52,10 @@ async function start(target: GrabTarget, slug: string, name: string, title: stri
   grabs.set((s) => ({ list: [item, ...s.list].slice(0, 30) }));
   try {
     await api.grabStart(id, target, [name, title, when], null);
-    toast(target.kind === "live" ? "Yayın kaydediliyor" : "İndiriliyor");
+    toast(target.kind === "live" ? t("Recording stream", "Yayın kaydediliyor") : t("Downloading", "İndiriliyor"));
   } catch (e) {
     patch(id, { state: "failed" });
-    toastError(e, "Başlatılamadı");
+    toastError(e, t("Couldn’t start", "Başlatılamadı"));
   }
 }
 
@@ -102,9 +110,9 @@ export async function saveScreenshot() {
   if (!png || !slug) return;
   try {
     const path = await api.screenshotSave(`${slug} - ${stamp()}.${pad(new Date().getSeconds())}`, await png.arrayBuffer());
-    toast("Ekran görüntüsü kaydedildi", { label: "Göster", run: () => reveal(path) });
+    toast(t("Screenshot saved", "Ekran görüntüsü kaydedildi"), { label: t("Show", "Göster"), run: () => reveal(path) });
   } catch (e) {
-    toastError(e, "Ekran görüntüsü kaydedilemedi");
+    toastError(e, t("Couldn’t save screenshot", "Ekran görüntüsü kaydedilemedi"));
   }
 }
 
@@ -113,8 +121,8 @@ export async function copyScreenshot() {
   if (!png) return;
   try {
     await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-    toast("Ekran görüntüsü kopyalandı");
+    toast(t("Screenshot copied", "Ekran görüntüsü kopyalandı"));
   } catch {
-    toast("Panoya kopyalanamadı");
+    toast(t("Couldn’t copy to clipboard", "Panoya kopyalanamadı"));
   }
 }

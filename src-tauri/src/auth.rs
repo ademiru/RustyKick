@@ -15,6 +15,7 @@ const KICK_HOME: &str = "https://kick.com/";
 /// Kick's own sign-in page (captcha, 2FA, social sign-in); it returns to kick.com when done.
 const KICK_LOGIN: &str = "https://id.kick.com/login?redirect=https%3A%2F%2Fkick.com%2F";
 const SESSION_COOKIE: &str = "session_token";
+const FOLLOW_WINDOW: &str = "follow";
 const COOKIE_POLL: Duration = Duration::from_millis(700);
 
 /// The session token lives in Windows Credential Manager, never in plain files.
@@ -61,7 +62,7 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, ApiError> + S
 }
 
 fn emit_changed(app: &AppHandle, me: Option<&Me>) {
-    if let Err(err) = app.emit("auth:changed", me) {
+    if let Err(err) = app.emit_to("main", "auth:changed", me) {
         log::warn!("auth:changed not delivered: {err}");
     }
 }
@@ -71,6 +72,9 @@ async fn forget(app: &AppHandle) -> Result<(), ApiError> {
     let state = app.state::<AppState>();
     let had_session = state.kick.signed_in();
     state.kick.set_session(None);
+    if let Some(window) = app.get_webview_window(FOLLOW_WINDOW) {
+        let _ = window.destroy();
+    }
     blocking(store::delete).await?;
     if had_session {
         state.realtime.session_changed();
@@ -117,7 +121,60 @@ pub async fn logout(app: &AppHandle) -> Result<(), ApiError> {
     forget(app).await
 }
 
-pub async fn login(app: &AppHandle) -> Result<Me, ApiError> {
+/// The channel page handles interactive confirmation. No session data crosses the frontend IPC.
+pub async fn confirm_follow(app: &AppHandle, slug: &str, follow: bool, turkish: bool) -> Result<(), ApiError> {
+    use tauri::webview::{Cookie, NewWindowResponse};
+
+    if slug.is_empty() || slug.len() > 100 || !slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+        return Err(ApiError::invalid("invalid channel"));
+    }
+    let state = app.state::<AppState>();
+    let token = state.kick.session().ok_or_else(|| ApiError::unauthorized("not signed in"))?;
+    let main = app.get_webview_window("main").ok_or_else(|| ApiError::internal("missing main window"))?;
+    let url = Url::parse(&format!("{KICK_HOME}{slug}")).map_err(|_| ApiError::invalid("invalid channel"))?;
+    let blank = Url::parse("about:blank").expect("valid blank page");
+    let error = |_| ApiError::internal("could not open the confirmation window");
+    let action = match (turkish, follow) {
+        (true, true) => "Takip et ve bu pencereyi kapat",
+        (true, false) => "Takipten çık ve bu pencereyi kapat",
+        (false, true) => "Follow and close this window",
+        (false, false) => "Unfollow and close this window",
+    };
+    let window = WebviewWindowBuilder::new(app, FOLLOW_WINDOW, WebviewUrl::External(blank))
+        .title(format!("RustyKick · {slug} · {action}"))
+        .inner_size(860.0, 650.0)
+        .parent(&main).map_err(error)?
+        .center()
+        .incognito(true)
+        .visible(false)
+        .on_navigation(|url| url.as_str() == "about:blank"
+            || (url.scheme() == "https" && matches!(url.host_str(), Some("kick.com" | "id.kick.com")) && url.port().is_none()))
+        .on_new_window(|_, _| NewWindowResponse::Deny)
+        .build().map_err(error)?;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let sender = std::sync::Mutex::new(Some(tx));
+    window.on_window_event(move |event| {
+        if matches!(event, tauri::WindowEvent::Destroyed)
+            && let Some(tx) = sender.lock().unwrap_or_else(PoisonError::into_inner).take()
+        {
+            let _ = tx.send(());
+        }
+    });
+    let encoded = percent_encoding::utf8_percent_encode(&token, percent_encoding::NON_ALPHANUMERIC).to_string();
+    let cookie = Cookie::build((SESSION_COOKIE, encoded)).domain("kick.com").path("/").secure(true).http_only(true).build();
+    if state.kick.session().as_ref() != Some(&token) {
+        let _ = window.destroy();
+        return Err(ApiError::unauthorized("session changed"));
+    }
+    if let Err(err) = window.set_cookie(cookie).and_then(|_| window.navigate(url)).and_then(|_| window.show()) {
+        let _ = window.destroy();
+        return Err(error(err));
+    }
+    let _ = window.set_focus();
+    rx.await.map_err(|_| ApiError::internal("confirmation interrupted"))
+}
+
+pub async fn login(app: &AppHandle, turkish: bool) -> Result<Me, ApiError> {
     let state = app.state::<AppState>();
     let (tx, rx) = tokio::sync::oneshot::channel();
     let first = {
@@ -126,7 +183,7 @@ pub async fn login(app: &AppHandle) -> Result<Me, ApiError> {
         waiters.len() == 1
     };
     if first {
-        if let Err(err) = open_window(app) {
+        if let Err(err) = open_window(app, turkish) {
             finish(app, Err(err));
         }
     } else if let Some(window) = app.get_webview_window(LOGIN_WINDOW) {
@@ -144,11 +201,11 @@ fn finish(app: &AppHandle, result: Result<Me, ApiError>) {
     }
 }
 
-fn open_window(app: &AppHandle) -> Result<(), ApiError> {
+fn open_window(app: &AppHandle, turkish: bool) -> Result<(), ApiError> {
     let url: Url = KICK_LOGIN.parse().map_err(|e| ApiError::internal(format!("{e}")))?;
     let main = app.get_webview_window("main");
     let mut builder = WebviewWindowBuilder::new(app, LOGIN_WINDOW, WebviewUrl::External(url))
-        .title("Kick ile giriş yap")
+        .title(if turkish { "Kick ile giriş yap" } else { "Sign in with Kick" })
         .inner_size(520.0, 780.0)
         .min_inner_size(420.0, 560.0)
         // A private profile: nothing of the sign-in survives the window, so signing out is complete.

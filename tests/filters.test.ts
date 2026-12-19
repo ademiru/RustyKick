@@ -48,6 +48,18 @@ test("sorting and when reading may stop", () => {
   assert.ok(needsAll({ ...NO_FILTERS, sort: "newest" }) && !needsAll(NO_FILTERS));
 });
 
+test("English and Turkish stream titles remain searchable across languages", () => {
+  const channel = s("name", 120, 1, { title: "LIVE · İSTANBUL · IĞDIR" });
+  for (const query of ["live", "istanbul", "ığdır"]) {
+    assert.ok(matchesRest(channel, NO_FILTERS, { ...ctx, query }));
+  }
+  assert.ok(!matchesRest(channel, { ...NO_FILTERS, without: ["live"] }, ctx));
+});
+
+test("hidden counts cannot prove that the next page is below the minimum", () => {
+  assert.equal(exhausted(s("hidden", 0, 1, { viewersHidden: true }), { ...NO_FILTERS, min: 100 }), false);
+});
+
 test("viewer scale", () => {
   const h = histogram([0, 4, 5, 60_000]);
   assert.equal(h[0], 2);

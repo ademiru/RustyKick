@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { ApiError } from "../api/commands";
+import { t } from "../lib/i18n";
 import { auth, signIn } from "../state/auth";
 import { useStore } from "../lib/store";
 import { ERROR_COPY } from "../state/toasts";
@@ -81,12 +82,12 @@ export function Avatar({
 }
 
 export function LiveDot({ className }: { className?: string }) {
-  return <span className={`live-dot ${className ?? ""}`} aria-label="Canlı" />;
+  return <span className={`live-dot ${className ?? ""}`} aria-label={t("Live", "Canlı")} />;
 }
 
 export function Verified({ size = 13 }: { size?: number }) {
   return (
-    <span className="verified" data-tip="Doğrulanmış kanal">
+    <span className="verified" data-tip={t("Verified channel", "Doğrulanmış kanal")}>
       <Icon name="verified" size={size} />
     </span>
   );
@@ -175,14 +176,14 @@ export function ErrorState({ error, onRetry, compact }: { error: ApiError; onRet
     <>
       {error.kind === "unauthorized" ? (
         <Button variant="primary" icon="login" onClick={() => void signIn()}>
-          Giriş yap
+          {t("Sign in", "Giriş yap")}
         </Button>
       ) : (
         onRetry &&
         error.kind !== "notFound" &&
         error.kind !== "invalid" && (
           <Button icon="refresh" onClick={onRetry}>
-            Tekrar dene
+            {t("Try again", "Tekrar dene")}
           </Button>
         )
       )}
@@ -209,7 +210,7 @@ export function SignInState({ title, body }: { title: string; body: string }) {
   return (
     <EmptyState icon="user" title={title} body={body}>
       <Button variant="primary" icon="login" disabled={busy} onClick={() => void signIn()}>
-        {busy ? "Giriş penceresi açık" : "Giriş yap"}
+        {busy ? t("Sign-in window open", "Giriş penceresi açık") : t("Sign in", "Giriş yap")}
       </Button>
     </EmptyState>
   );
@@ -223,7 +224,7 @@ export function SignInLine({ text }: { text: string }) {
       <Icon name="user" size={14} />
       <span>{text}</span>
       <button type="button" className="link" disabled={busy} onClick={() => void signIn()}>
-        {busy ? "Giriş penceresi açık" : "Giriş yap"}
+        {busy ? t("Sign-in window open", "Giriş penceresi açık") : t("Sign in", "Giriş yap")}
       </button>
     </div>
   );
@@ -290,8 +291,8 @@ export function Carousel({ title, children, className }: { title: string; childr
       right={
         edges.start && edges.end ? undefined : (
           <>
-            <IconButton icon="back" variant="bordered" className="ibtn-sm" tip="Önceki" disabled={edges.start} onClick={() => page(-1)} />
-            <IconButton icon="forward" variant="bordered" className="ibtn-sm" tip="Sonraki" disabled={edges.end} onClick={() => page(1)} />
+            <IconButton icon="back" variant="bordered" className="ibtn-sm" tip={t("Previous", "Önceki")} disabled={edges.start} onClick={() => page(-1)} />
+            <IconButton icon="forward" variant="bordered" className="ibtn-sm" tip={t("Next", "Sonraki")} disabled={edges.end} onClick={() => page(1)} />
           </>
         )
       }

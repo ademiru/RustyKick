@@ -108,7 +108,7 @@ pub fn file_stem(parts: &[&str]) -> String {
         .collect();
     let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
     let clean = clean.trim_end_matches(['.', ' ']);
-    if clean.is_empty() { "Kicik".into() } else { clean.into() }
+    if clean.is_empty() { "RustyKick".into() } else { clean.into() }
 }
 
 /// `dir/stem.ext`, numbered when that already exists.
@@ -327,6 +327,6 @@ mod tests {
     #[test]
     fn file_names_are_safe() {
         assert_eq!(file_stem(&["Jahrein", "a/b: c? | !dc..", ""]), "Jahrein - a b c !dc");
-        assert_eq!(file_stem(&["  "]), "Kicik");
+        assert_eq!(file_stem(&["  "]), "RustyKick");
     }
 }

@@ -1,6 +1,6 @@
-# Kicik: frontend ↔ backend contract
+# RustyKick: frontend ↔ backend contract
 
-Kicik is a Windows desktop client that fully replaces kick.com's UI: live video, chat, followed channels, past broadcasts, clips, categories and search, signed in with the user's own kick.com account.
+RustyKick is a Windows desktop client for Kick: live video, chat, followed channels, past broadcasts, clips, categories and search, signed in with the user's own kick.com account.
 
 - **Backend:** `crates/kick-core` is UI-agnostic Rust that talks to Kick. `src-tauri` exposes it as Tauri commands and events.
 - **Frontend:** React and TypeScript in `src/`, rendered in WebView2. All Kick data comes through the commands below.
@@ -86,10 +86,11 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | Command | Arguments | Returns |
 |---|---|---|
 | `auth_status` | `{}` | `Me \| null` |
-| `auth_login` | `{}` | `Me`. Opens Kicik's own login window on kick.com and resolves once the session is captured; rejects with `invalid` if the user closes the window |
+| `auth_login` | `{ language?: "en" \| "tr" }` | `Me`. Opens RustyKick's own login window on kick.com and resolves once the session is captured; rejects with `invalid` if the user closes the window |
 | `auth_logout` | `{}` | `null`. Clears the session and the login webview's cookies |
 | `followed_list` | `{}` | `FollowedChannel[]`, live first by viewers, then offline by name |
-| `follow_set` | `{ slug, follow }` | `null` on acceptance. No automatic retries. On a restriction the viewer can finish on Kick; on return refresh the channel and verify `following` before confirming. |
+| `follow_set` | `{ slug, follow }` | `null` on acceptance. No automatic retries. |
+| `follow_confirm` | `{ slug, follow, language?: "en" \| "tr" }` | Opens private in-app confirmation when restricted. Resolves on close, not success; refresh the channel and verify `following`. |
 | `chat_send` | `{ channelId, content, replyTo?: string /* parent message id */ }` | `null` |
 
 ### Realtime chat
@@ -134,7 +135,11 @@ Delay comes from three places, and the player handles each:
 | `grab_control` | `{ id, action: "stop" \| "pause" \| "resume" }` | `null` |
 | `screenshot_save` | raw PNG body, ASCII `x-name` header | the file's path |
 
-Files are the original stream (`.ts`, or `.mp4` where it has an init map) in Videos\Kicik and Pictures\Kicik. A live recording also includes what the playlist still holds from just before.
+Files are the original stream (`.ts`, or `.mp4` where it has an init map) in Videos\RustyKick and Pictures\RustyKick. A live recording also includes what the playlist still holds from just before.
+
+### Application updates
+
+`update:ready` delivers the verified version string to the main window. `update_ready` returns the staged version or `null` after reload. `update_now` applies it and restarts, unless a download or recording is active. Normal exit applies a staged version without relaunching.
 
 ## Rate limits
 

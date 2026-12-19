@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { t } from "../lib/i18n";
 import { Slider } from "../shell/Slider";
 import { Icon } from "./Icon";
 
@@ -111,7 +112,7 @@ export function WordList({
       {values.map((v) => (
         <span key={v} className="word">
           {v}
-          <button type="button" aria-label={`${v} sil`} onClick={() => onChange(values.filter((x) => x !== v))}>
+          <button type="button" aria-label={t(`Remove ${v}`, `${v} sil`)} onClick={() => onChange(values.filter((x) => x !== v))}>
             <Icon name="x" size={10} />
           </button>
         </span>

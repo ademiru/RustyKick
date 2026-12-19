@@ -52,7 +52,8 @@ export type Context = {
 };
 
 const HOUR = 3_600_000;
-const fold = (s: string) => s.toLocaleLowerCase("tr");
+// Titles can be English or Turkish regardless of the interface language.
+const fold = (s: string) => s.replace(/[İı]/g, "i").toLowerCase();
 
 export const viewersOf = (s: Stream, f: StreamFilters, ctx: Context): number =>
   (f.average ? ctx.average(s.slug) : null) ?? s.viewers;
@@ -75,8 +76,10 @@ export function matchesRest(s: Stream, f: StreamFilters, ctx: Context): boolean 
     const h = (ctx.now - Date.parse(s.startedAt)) / HOUR;
     if (f.age === "fresh" ? h >= 1 : f.age === "mid" ? h < 1 || h >= 4 : h < 4) return false;
   }
+  const query = ctx.query.trim();
+  if (!query && !f.words.length && !f.without.length) return true;
   const text = fold(`${s.title} ${s.name}`);
-  if (ctx.query.trim() && !text.includes(fold(ctx.query.trim()))) return false;
+  if (query && !text.includes(fold(query))) return false;
   if (f.words.length && !f.words.some((w) => text.includes(fold(w)))) return false;
   return !f.without.some((w) => text.includes(fold(w)));
 }
@@ -97,7 +100,7 @@ export function sortStreams<T extends Stream>(list: T[], f: StreamFilters, ctx: 
  * was read; with this one, reading can stop as soon as the counts drop below the range.
  */
 export function exhausted(last: Stream | undefined, f: StreamFilters): boolean {
-  return !!last && f.sort === "viewers" && !f.average && f.min > 0 && last.viewers < f.min;
+  return !!last && !last.viewersHidden && f.sort === "viewers" && !f.average && f.min > 0 && last.viewers < f.min;
 }
 export const needsAll = (f: StreamFilters) => f.sort !== "viewers" || (f.average && ranged(f));
 

@@ -2,6 +2,7 @@ import Hls, { ErrorTypes, Events, type ErrorData } from "hls.js";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api, toApiError } from "../api/commands";
 import type { Channel, Clip, Live, Vod } from "../api/types";
+import { t } from "../lib/i18n";
 import { fetchQuery, updateQueryData } from "../lib/query";
 import { createStore, useStore } from "../lib/store";
 import { createIpcLoader } from "../player/ipcLoader";
@@ -207,7 +208,7 @@ function startPlayback(seq: number) {
     // Autoplay restrictions are not a user mute preference. Retry on a gesture.
     player.set({ phase: "paused", intent: false });
     if (e instanceof DOMException && e.name === "NotAllowedError") {
-      toast("Oynatmak için videoya tıkla.");
+      toast(t("Click the video to play.", "Oynatmak için videoya tıkla."));
     }
   });
 }
@@ -302,7 +303,7 @@ function reconnect(seq: number, live: boolean) {
   const { source, intent } = player.get();
   if (!source) return;
   if (attempts >= RETRY_MS.length) {
-    fail(live ? "Yayına ulaşılamıyor" : "Video oynatılamıyor");
+    fail(live ? t("Can’t connect to the stream", "Yayına ulaşılamıyor") : t("Can’t play this video", "Video oynatılamıyor"));
     return;
   }
   const wait = RETRY_MS[attempts++];
@@ -378,7 +379,7 @@ export function playLive(channel: Channel) {
   const seq = begin({ kind: "live", channel: pc, live }, live.thumbnail);
   addRecent({ type: "channel", at: Date.now(), slug: pc.slug, name: pc.name, avatar: pc.avatar });
   if (!live.playbackUrl) {
-    fail("Yayın adresi alınamadı");
+    fail(t("Couldn’t get the stream URL", "Yayın adresi alınamadı"));
     return;
   }
   attachHls(live.playbackUrl, seq, { live: true });
@@ -512,7 +513,7 @@ function replay() {
   void withChannel(source.channel.slug, (ch) => {
     if (source.kind === "live") {
       if (ch.live) playLive(ch);
-      else toast("Yayın şu an kapalı");
+      else toast(t("The channel is offline", "Yayın şu an kapalı"));
     } else if (source.kind === "vod") return playVod(ch, source.vod);
     else return playClip(ch, source.clip);
   });

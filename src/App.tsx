@@ -83,6 +83,11 @@ export default function App() {
   const side = usePref("chatSide");
   const fit = usePref("fit");
   const stage = usePref("stageSize");
+  const theme = usePref("theme");
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     const offs = [initAuth(), initChatEvents(), initLiveWatch(), initGrabs()];

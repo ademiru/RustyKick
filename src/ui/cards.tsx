@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import type { Category, Clip } from "../api/types";
 import { fmtClock, fmtCompact, fmtInt, uptime } from "../lib/format";
+import { t } from "../lib/i18n";
 import { categoryMenu, channelMenu } from "../state/actions";
 import type { ChannelRef } from "../state/library";
 import { navigate } from "../state/router";
@@ -54,7 +55,7 @@ export function LiveTile({ card, now, showCategory = true }: { card: LiveTileDat
             {showCategory && card.category && <> · {card.category.name}</>}
           </span>
           <span className="tile-sub tnum">
-            <LiveDot /> {card.viewersHidden ? "İzleyici gizli" : fmtInt(card.viewers)} · {uptime(card.startedAt, now)}
+            <LiveDot /> {card.viewersHidden ? t("Viewer count hidden", "İzleyici gizli") : fmtInt(card.viewers)} · {uptime(card.startedAt, now)}
           </span>
         </span>
       </span>
@@ -75,7 +76,7 @@ export function CategoryTile({ category }: { category: Category }) {
       <span className="tile-text">
         <span className="tile-title">{category.name}</span>
         {category.viewers !== undefined && (
-          <span className="tile-sub tnum">{fmtCompact(category.viewers)} izleyici</span>
+          <span className="tile-sub tnum">{fmtCompact(category.viewers)} {t(category.viewers === 1 ? "viewer" : "viewers", "izleyici")}</span>
         )}
       </span>
     </button>
@@ -104,7 +105,7 @@ export function ClipTile({
         <span className="tile-title">{clip.title}</span>
         <span className="tile-sub tnum">
           {showChannel ? `${showChannel} · ` : ""}
-          {fmtCompact(clip.views)} izlenme · {fmtClock(clip.durationS)}
+          {fmtCompact(clip.views)} {t(clip.views === 1 ? "view" : "views", "izlenme")} · {fmtClock(clip.durationS)}
         </span>
       </span>
     </button>
@@ -128,7 +129,10 @@ export function ChannelBubble({
     >
       <Avatar src={channel.avatar} name={channel.name} size={82} live={viewers !== null} />
       <span className="tile-title">{channel.name}</span>
-      <span className="tile-sub tnum">{viewers === null ? "Çevrimdışı" : viewers === undefined ? "Canlı" : `Canlı · ${fmtInt(viewers)}`}</span>
+      <span className="tile-sub tnum">
+        {viewers === null ? t("Offline", "Çevrimdışı") : t("Live", "Canlı")}
+        {typeof viewers === "number" && ` · ${fmtInt(viewers)}`}
+      </span>
     </button>
   );
 }

@@ -1,6 +1,6 @@
-# Kicik design: the user's chosen direction
+# RustyKick design: the user's chosen direction
 
-The user picked a reference: a dark desktop music player, in the style of a custom Apple Music / Spotify client. Kicik must feel like that app, translated to live streaming. The player sits at the bottom, exactly like the reference. The user said "detaylıca" (in detail): every state, size and edge must be finished at Linear / Apple polish. Mediocre gets rejected.
+The user picked a reference: a dark desktop music player, in the style of a custom Apple Music / Spotify client. RustyKick must feel like that app, translated to live streaming. The player sits at the bottom, exactly like the reference. The user said "detaylıca" (in detail): every state, size and edge must be finished at Linear / Apple polish. Mediocre gets rejected.
 
 ## The reference, measured (window 1568×858)
 

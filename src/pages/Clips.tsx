@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api/commands";
 import type { Clip, ClipTime } from "../api/types";
+import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { useAuthReady, useMe } from "../state/auth";
@@ -12,10 +13,10 @@ import { EmptyState, ErrorState, PageHeader, SignInLine } from "../ui/common";
 import { Page, TileSkeletons, useFollowed } from "./shared";
 
 const TIMES: { value: ClipTime; label: string }[] = [
-  { value: "day", label: "Bugün" },
-  { value: "week", label: "Bu hafta" },
-  { value: "month", label: "Bu ay" },
-  { value: "all", label: "Tümü" },
+  { value: "day", label: t("Today", "Bugün") },
+  { value: "week", label: t("This week", "Bu hafta") },
+  { value: "month", label: t("This month", "Bu ay") },
+  { value: "all", label: t("All time", "Tümü") },
 ];
 
 const MAX_CHANNELS = 10;
@@ -67,8 +68,10 @@ export function Clips() {
   return (
     <Page>
       <PageHeader
-        title="Klipler"
-        meta={[me ? "Takip ettiğin kanallardan" : picked.length ? "Son izlediğin kanallardan" : null]}
+        title={t("Clips", "Klipler")}
+        meta={[me
+          ? t("From channels you follow", "Takip ettiğin kanallardan")
+          : picked.length ? t("From channels you recently watched", "Son izlediğin kanallardan") : null]}
         actions={
           <div className="segmented" role="tablist">
             {TIMES.map((t) => (
@@ -86,7 +89,7 @@ export function Clips() {
           </div>
         }
       />
-      {ready && !me && <SignInLine text="Takip ettiğin kanalların kliplerini görmek için giriş yap." />}
+      {ready && !me && <SignInLine text={t("Sign in to see clips from channels you follow.", "Takip ettiğin kanalların kliplerini görmek için giriş yap.")} />}
       {waiting ? (
         <div className="grid grid-video">
           <TileSkeletons n={8} />
@@ -96,13 +99,15 @@ export function Clips() {
       ) : picked.length === 0 ? (
         <EmptyState
           icon="clip"
-          title={me ? "Takip ettiğin kanal yok" : "Henüz kanal izlemedin"}
-          body={me ? "Kanalları takip ettikçe popüler klipleri burada görürsün." : "İzlediğin kanalların popüler klipleri burada görünür."}
+          title={me ? t("You don't follow any channels yet", "Takip ettiğin kanal yok") : t("You haven't watched any channels yet", "Henüz kanal izlemedin")}
+          body={me
+            ? t("Follow channels to see their popular clips here.", "Kanalları takip ettikçe popüler klipleri burada görürsün.")
+            : t("Popular clips from channels you watch will appear here.", "İzlediğin kanalların popüler klipleri burada görünür.")}
         />
       ) : clips.error && !clips.data ? (
         <ErrorState error={clips.error} onRetry={clips.reload} />
       ) : clips.data && clips.data.length === 0 ? (
-        <EmptyState icon="clip" title="Bu aralıkta klip yok" body="Daha geniş bir zaman aralığı dene." />
+        <EmptyState icon="clip" title={t("No clips in this time range", "Bu aralıkta klip yok")} body={t("Try a wider time range.", "Daha geniş bir zaman aralığı dene.")} />
       ) : (
         <div className="grid grid-video" data-stale={clips.loading && clips.data ? "" : undefined}>
           {clips.data ? (

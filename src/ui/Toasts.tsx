@@ -1,6 +1,9 @@
+import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { dismissToast, toasts } from "../state/toasts";
 import { Icon } from "./Icon";
+
+const closeLabel = t("Close", "Kapat");
 
 export function ToastHost() {
   const list = useStore(toasts, (s) => s.list);
@@ -21,7 +24,7 @@ export function ToastHost() {
               {t.action.label}
             </button>
           )}
-          <button type="button" className="toast-close" aria-label="Kapat" onClick={() => dismissToast(t.id)}>
+          <button type="button" className="toast-close" aria-label={closeLabel} onClick={() => dismissToast(t.id)}>
             <Icon name="x" size={12} />
           </button>
         </div>

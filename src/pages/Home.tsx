@@ -1,6 +1,7 @@
 import { api } from "../api/commands";
 import type { Category, FollowedChannel, LiveCard, Page as P, Vod } from "../api/types";
 import { fmtClock, fmtDate } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { useAuthReady, useMe } from "../state/auth";
@@ -69,7 +70,7 @@ function Broadcasts({ title, items, loading }: { title: string; items: ResumeIte
       <TrackList
         cols="28px minmax(0,1fr) 110px 96px"
         optional={[2]}
-        head={["#", "Başlık", "Tarih", <span className="ta-r">Süre</span>]}
+        head={["#", t("Title", "Başlık"), t("Date", "Tarih"), <span className="ta-r">{t("Duration", "Süre")}</span>]}
       >
         {loading ? (
           <RowSkeletons n={4} cols={4} />
@@ -90,7 +91,7 @@ function Broadcasts({ title, items, loading }: { title: string; items: ResumeIte
               <span className="track-main" role="cell">
                 <TrackThumb src={it.vod.thumbnail} />
                 <span className="track-text">
-                  <span className="track-title">{it.vod.title || "Adsız yayın"}</span>
+                  <span className="track-title">{it.vod.title || t("Untitled broadcast", "Adsız yayın")}</span>
                   <span className="track-sub">
                     {it.channel.name}
                     {it.vod.category && ` · ${it.vod.category.name}`}
@@ -122,8 +123,8 @@ function Resume({ followed }: { followed: FollowedChannel[] | undefined }) {
   const { started, fresh, loading } = useResume(followed);
   return (
     <>
-      <Broadcasts title="Kaldığın yerden" items={started} loading={false} />
-      <Broadcasts title="Son yayınlar" items={fresh} loading={loading} />
+      <Broadcasts title={t("Continue watching", "Kaldığın yerden")} items={started} loading={false} />
+      <Broadcasts title={t("Recent broadcasts", "Son yayınlar")} items={fresh} loading={loading} />
     </>
   );
 }
@@ -140,9 +141,9 @@ export function Home() {
 
   return (
     <Page>
-      {ready && !me && <SignInLine text="Takip ettiğin kanalları burada görmek için giriş yap." />}
+      {ready && !me && <SignInLine text={t("Sign in to see the channels you follow here.", "Takip ettiğin kanalları burada görmek için giriş yap.")} />}
       {me && (followed.loading || liveFollowed.length > 0) && (
-        <Carousel title="Takip ettiklerin canlı" className="carousel-video">
+        <Carousel title={t("Live channels you follow", "Takip ettiklerin canlı")} className="carousel-video">
           {followed.loading ? (
             <TileSkeletons n={4} />
           ) : (
@@ -167,7 +168,7 @@ export function Home() {
       )}
       {me && followed.error && <ErrorState error={followed.error} onRetry={followed.reload} compact />}
       <Resume followed={followed.data} />
-      <Carousel title="Popüler kategoriler" className="carousel-box">
+      <Carousel title={t("Popular categories", "Popüler kategoriler")} className="carousel-box">
         {cats.error ? (
           <ErrorState error={cats.error} onRetry={cats.reload} compact />
         ) : cats.data ? (
@@ -177,10 +178,10 @@ export function Home() {
         )}
       </Carousel>
       <Section
-        title="Şu an popüler"
+        title={t("Popular now", "Şu an popüler")}
         right={
           <Button variant="quiet" onClick={() => navigate({ name: "categories" })}>
-            Kategoriler
+            {t("Categories", "Kategoriler")}
           </Button>
         }
       >

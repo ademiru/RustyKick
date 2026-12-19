@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { api } from "../api/commands";
 import { nameColor } from "../lib/color";
 import { fmtAgo, fmtInt, fmtSpan } from "../lib/format";
+import { locale, t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { openUser } from "../shell/panels";
@@ -14,25 +15,26 @@ import { Icon } from "../ui/Icon";
 import { Tokens } from "./Message";
 
 const TABS: readonly (readonly [ToolTab, string])[] = [
-  ["log", "Kayıt"],
-  ["people", "Topluluk"],
-  ["stats", "İstatistik"],
-  ["mod", "Moderasyon"],
+  ["log", t("Log", "Kayıt")],
+  ["people", t("People", "Topluluk")],
+  ["stats", t("Stats", "İstatistik")],
+  ["mod", t("Moderation", "Moderasyon")],
 ];
 
 const ROLE_LABEL: Record<Role, string> = {
-  broadcaster: "Yayıncı",
-  moderator: "Moderatörler",
+  broadcaster: t("Broadcaster", "Yayıncı"),
+  moderator: t("Moderators", "Moderatörler"),
   vip: "VIP",
   og: "OG",
-  subscriber: "Aboneler",
-  viewer: "İzleyiciler",
+  subscriber: t("Subscribers", "Aboneler"),
+  viewer: t("Viewers", "İzleyiciler"),
 };
 const ROLE_ORDER = Object.keys(ROLE_LABEL) as Role[];
 
-const hm = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" });
+const hm = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+const percent = new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const clockTime = (at: string | number) => hm.format(new Date(at));
-const fold = (s: string) => s.toLocaleLowerCase("tr");
+const fold = (s: string) => s.toLocaleLowerCase(locale);
 
 function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
@@ -66,31 +68,33 @@ function Log({ slug }: { slug: string }) {
 
   return (
     <>
-      <SearchBox value={query} placeholder="Mesaj ya da kullanıcı ara" onChange={(q) => chatTools.set({ query: q })} />
+      <SearchBox value={query} placeholder={t("Search messages or users", "Mesaj ya da kullanıcı ara")} onChange={(q) => chatTools.set({ query: q })} />
       <div className="tool-filter">
         {user && (
           <span className="word">
             {user}
-            <button type="button" aria-label="Kullanıcı süzgecini kaldır" onClick={() => chatTools.set({ user: null })}>
+            <button type="button" aria-label={t("Remove user filter", "Kullanıcı süzgecini kaldır")} onClick={() => chatTools.set({ user: null })}>
               <Icon name="x" size={10} />
             </button>
           </span>
         )}
         <Segmented
-          label="Süzgeç"
+          label={t("Filter", "Süzgeç")}
           value={role}
           options={[
-            ["all", "Hepsi"],
-            ["moderator", "Mod"],
+            ["all", t("All", "Hepsi")],
+            ["moderator", t("Mods", "Mod")],
             ["vip", "VIP"],
-            ["subscriber", "Abone"],
-            ["deleted", "Silinen"],
+            ["subscriber", t("Subs", "Abone")],
+            ["deleted", t("Deleted", "Silinen")],
           ]}
           onChange={setRole}
         />
       </div>
       <div className="tool-list">
-        {found.length === 0 && <p className="chat-empty">{log.total ? "Eşleşen mesaj yok" : "Sohbete katıldığından beri mesaj gelmedi"}</p>}
+        {found.length === 0 && <p className="chat-empty">{log.total
+          ? t("No matching messages", "Eşleşen mesaj yok")
+          : t("No messages since you joined the chat", "Sohbete katıldığından beri mesaj gelmedi")}</p>}
         {found.map(({ m, deleted }) => (
           <div key={m.id} className="msg" data-logged="" data-deleted={deleted ? "" : undefined}>
             <span className="msg-time tnum">{clockTime(m.at)}</span>
@@ -118,19 +122,23 @@ function People({ slug }: { slug: string }) {
   useStore(logVersion, (s) => s.v);
   const [q, setQ] = useState("");
   const now = useNow(10_000);
-  const all = [...log.people.values()].filter((p) => fold(p.username).includes(fold(q.trim())));
+  const needle = fold(q.trim());
+  const people = [...log.people.values()];
+  const all = needle ? people.filter((p) => fold(p.username).includes(needle)) : people;
   return (
     <>
-      <SearchBox value={q} placeholder="Kullanıcı bul" onChange={setQ} />
+      <SearchBox value={q} placeholder={t("Find a user", "Kullanıcı bul")} onChange={setQ} />
       <div className="tool-list">
-        {all.length === 0 && <p className="chat-empty">{q ? "Bu adla yazan yok" : "Yazanlar burada listelenir"}</p>}
+        {all.length === 0 && <p className="chat-empty">{needle
+          ? t("No matching users", "Bu adla yazan yok")
+          : t("People who chat will appear here", "Yazanlar burada listelenir")}</p>}
         {ROLE_ORDER.map((role) => {
           const list = all.filter((p) => p.role === role).sort((a, b) => b.last - a.last);
           if (!list.length) return null;
           return (
             <section key={role}>
               <h3 className="tool-head">
-                {ROLE_LABEL[role]} <span className="tnum">{list.length}</span>
+                {ROLE_LABEL[role]} <span className="tnum">{fmtInt(list.length)}</span>
               </h3>
               {list.slice(0, 150).map((p) => (
                 <button key={p.username} type="button" className="person" data-away={now - p.last > ACTIVE_MS ? "" : undefined} onClick={(e) => openUser(e.currentTarget, p.username, slug)}>
@@ -138,7 +146,7 @@ function People({ slug }: { slug: string }) {
                     {p.username}
                   </span>
                   <span className="field-hint tnum">
-                    {p.count} mesaj · {fmtAgo(p.last, now)}
+                    {fmtInt(p.count)} {t(p.count === 1 ? "message" : "messages", "mesaj")} · {fmtAgo(p.last, now)}
                   </span>
                 </button>
               ))}
@@ -155,6 +163,8 @@ function Stats({ slug }: { slug: string }) {
   const now = useNow(1000);
   const viewers = usePlayer((s) => (s.source?.kind === "live" && s.source.channel.slug === slug ? s.source.live.viewers : 0));
   const active = [...log.people.values()].filter((p) => now - p.last < ACTIVE_MS).length;
+  const share = viewers ? percent.format(active / viewers) : null;
+  const duration = fmtSpan(Math.max(60_000, now - log.since));
   const lastMinute = log.entries.filter((e) => now - Date.parse(e.m.at) < 60_000).length;
   const bars = log.minutes.slice(-30);
   const peak = Math.max(1, ...bars);
@@ -162,54 +172,60 @@ function Stats({ slug }: { slug: string }) {
   const emotes = [...log.emotes.values()].sort((a, b) => b.count - a.count).slice(0, 12);
   return (
     <div className="tool-list tool-stats">
-      <p className="field-hint">Son {fmtSpan(Math.max(60_000, now - log.since))} içinde, sohbete katıldığından beri</p>
+      <p className="field-hint">{t(`Since you joined the chat · ${duration}`, `Sohbete katıldığından beri · ${duration}`)}</p>
       <dl className="figures tnum">
         <div>
           <dd>{fmtInt(log.total)}</dd>
-          <dt>mesaj</dt>
+          <dt>{t(log.total === 1 ? "message" : "messages", "mesaj")}</dt>
         </div>
         <div>
           <dd>{fmtInt(lastMinute)}</dd>
-          <dt>son dakikada</dt>
+          <dt>{t("in the last minute", "son dakikada")}</dt>
         </div>
         <div>
           <dd>{fmtInt(active)}</dd>
-          <dt>{viewers ? `yazan · izleyiciye oranı %${((active / viewers) * 100).toFixed(1).replace(".", ",")}` : "son 5 dakikada yazan"}</dt>
+          <dt>{share
+            ? t(`active in chat · ${share} of viewers`, `yazan · izleyiciye oranı ${share}`)
+            : t("active in chat in the last 5 min", "son 5 dakikada yazan")}</dt>
         </div>
       </dl>
       {bars.length > 1 && (
         <section>
-          <h3 className="tool-head">Dakikadaki mesaj</h3>
+          <h3 className="tool-head">{t("Messages per minute", "Dakikadaki mesaj")}</h3>
           <div className="minutes">
-            {bars.map((n, i) => (
-              <span key={i} data-tip={`${bars.length - 1 - i ? `${bars.length - 1 - i} dk önce` : "Bu dakika"}: ${n} mesaj`}>
-                <i style={{ transform: `scaleY(${Math.max(0.03, n / peak)})` }} />
-              </span>
-            ))}
+            {bars.map((n, i) => {
+              const minutes = bars.length - 1 - i;
+              const when = minutes ? t(`${minutes} min ago`, `${minutes} dk önce`) : t("This minute", "Bu dakika");
+              return (
+                <span key={i} data-tip={`${when}: ${fmtInt(n)} ${t(n === 1 ? "message" : "messages", "mesaj")}`}>
+                  <i style={{ transform: `scaleY(${Math.max(0.03, n / peak)})` }} />
+                </span>
+              );
+            })}
           </div>
         </section>
       )}
       {top.length > 0 && (
         <section>
-          <h3 className="tool-head">En çok yazanlar</h3>
+          <h3 className="tool-head">{t("Top chatters", "En çok yazanlar")}</h3>
           {top.map((p, i) => (
             <button key={p.username} type="button" className="person" onClick={(e) => openUser(e.currentTarget, p.username, slug)}>
               <span className="person-name" style={{ color: nameColor(p.color, p.username) }}>
                 {i + 1}. {p.username}
               </span>
-              <span className="field-hint tnum">{p.count}</span>
+              <span className="field-hint tnum">{fmtInt(p.count)}</span>
             </button>
           ))}
         </section>
       )}
       {emotes.length > 0 && (
         <section>
-          <h3 className="tool-head">En çok kullanılan emote'lar</h3>
+          <h3 className="tool-head">{t("Most used emotes", "En çok kullanılan emote'lar")}</h3>
           <div className="top-emotes">
             {emotes.map((e) => (
               <span key={e.name} data-tip={e.name}>
                 <img src={e.src} alt={e.name} />
-                <span className="field-hint tnum">{e.count}</span>
+                <span className="field-hint tnum">{fmtInt(e.count)}</span>
               </span>
             ))}
           </div>
@@ -227,26 +243,31 @@ function Moderation({ slug }: { slug: string }) {
   return (
     <div className="tool-list tool-stats">
       <section>
-        <h3 className="tool-head">Sohbet kuralları</h3>
-        <p className="rules">{rules.data || (rules.loading ? "…" : rules.error ? "Kurallar alınamadı" : "Bu kanal kural yazmamış.")}</p>
+        <h3 className="tool-head">{t("Chat rules", "Sohbet kuralları")}</h3>
+        <p className="rules">{rules.data || (rules.loading ? "…" : rules.error
+          ? t("Couldn't load rules", "Kurallar alınamadı")
+          : t("This channel hasn't posted any rules.", "Bu kanal kural yazmamış."))}</p>
       </section>
       <section>
         <h3 className="tool-head">
-          Yasaklama ve susturmalar <span className="tnum">{log.actions.length}</span>
+          {t("Bans and timeouts", "Yasaklama ve susturmalar")} <span className="tnum">{fmtInt(log.actions.length)}</span>
         </h3>
-        {log.actions.length === 0 && <p className="field-hint">Sohbete katıldığından beri olmadı.</p>}
+        {log.actions.length === 0 && <p className="field-hint">{t("None since you joined the chat.", "Sohbete katıldığından beri olmadı.")}</p>}
         {[...log.actions].reverse().map((a, i) => (
           <button key={i} type="button" className="person" onClick={(e) => openUser(e.currentTarget, a.username, slug)}>
             <span className="person-name">{a.username}</span>
             <span className="field-hint tnum">
-              {a.permanent ? "Kalıcı yasak" : a.until && a.until > now ? `${Math.ceil((a.until - now) / 60_000)} dk kaldı` : "Susturma bitti"} · {clockTime(a.at)}
+              {a.permanent ? t("Permanent ban", "Kalıcı yasak")
+                : a.until && a.until > now ? `${Math.ceil((a.until - now) / 60_000)} ${t("min left", "dk kaldı")}`
+                : t("Timeout ended", "Susturma bitti")} · {clockTime(a.at)}
             </span>
           </button>
         ))}
       </section>
       {deleted > 0 && (
         <p className="field-hint">
-          {deleted} mesaj silindi. Kayıt bölümünde “Silinen” ile okuyabilirsin.
+          {t(`${deleted} ${deleted === 1 ? "message was" : "messages were"} deleted. Select “Deleted” in the Log to read ${deleted === 1 ? "it" : "them"}.`,
+            `${deleted} mesaj silindi. Kayıt bölümünde “Silinen” ile okuyabilirsin.`)}
         </p>
       )}
     </div>
@@ -259,7 +280,7 @@ export function ChatTools({ slug }: { slug: string }) {
   if (!tab) return null;
   return (
     <div className="chat-tools">
-      <Segmented label="Sohbet araçları" value={tab} options={TABS} onChange={(t) => chatTools.set({ tab: t })} />
+      <Segmented label={t("Chat tools", "Sohbet araçları")} value={tab} options={TABS} onChange={(next) => chatTools.set({ tab: next })} />
       {tab === "log" && <Log slug={slug} />}
       {tab === "people" && <People slug={slug} />}
       {tab === "stats" && <Stats slug={slug} />}
