@@ -38,6 +38,16 @@ impl Kick {
         map_channel(&channel, settings.ok().as_ref().map(|s| at(s, "/data")), following)
     }
 
+    /// The About panels in the streamer's order, and the sub gift leaderboards.
+    /// A missing leaderboard is not worth failing the panels for.
+    pub async fn channel_about(&self, slug: &str) -> Result<ChannelAbout> {
+        let slug = check_segment("slug", slug)?;
+        let (links_url, boards_url) =
+            (format!("{KICK}/api/v2/channels/{slug}/links"), format!("{KICK}/api/v2/channels/{slug}/leaderboards"));
+        let (links, boards) = tokio::join!(self.http.get(&links_url, &[], None), self.http.get(&boards_url, &[], None));
+        Ok(ChannelAbout { panels: map_panels(&links?), gifters: boards.map(|b| map_gifters(&b)).unwrap_or_default() })
+    }
+
     /// Finished broadcasts, newest first.
     pub async fn channel_videos(&self, slug: &str) -> Result<Vec<Vod>> {
         let slug = check_segment("slug", slug)?;
@@ -95,6 +105,16 @@ impl Kick {
         let slug = check_segment("slug", slug)?;
         let v = self.http.get(&format!("{KICK}/api/v2/channels/{slug}/chatroom/rules"), &[], None).await?;
         Ok(str_at(&v, "/data/rules").unwrap_or_default())
+    }
+
+    /// Whether the signed-in viewer follows the channel; `None` when Kick doesn't say.
+    pub async fn follow_state(&self, slug: &str) -> Result<Option<bool>> {
+        let slug = check_segment("slug", slug)?;
+        let token = self.require_session()?;
+        let channel = self.http.get(&format!("{KICK}/api/v2/channels/{slug}"), &[], None).await?;
+        let id = u64_at(&channel, "/id").ok_or_else(|| ApiError::internal("channel without id"))?;
+        let me = self.http.get(&format!("{WEB}/api/v1/channels/{id}/me/follower"), &[], Some(&token)).await?;
+        Ok(following_of(&me))
     }
 
     /// Follows or unfollows a channel with the signed-in session.
@@ -162,6 +182,124 @@ pub(crate) fn channel_thumbnail(channel_id: u64) -> String {
     format!("{WEB}/api/v1/channels/{channel_id}/thumbnail.jpeg?height=720")
 }
 
+/// Only Kick-hosted images, never arbitrary URLs supplied by a chat event.
+pub(crate) fn badge_image(v: &Value) -> Option<String> {
+    image_of(v).filter(|src| {
+        src.starts_with("https://files.kick.com/")
+            || src.starts_with("https://ext.cdn.kick.com/")
+            || src.starts_with("https://static.kick.com/")
+    })
+}
+
+fn subscriber_badges(v: &Value) -> Vec<SubscriberBadge> {
+    let mut tiers: Vec<_> = at(v, "/subscriber_badges")
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|b| {
+            Some(SubscriberBadge {
+                months: u64_at(b, "/months")?,
+                src: badge_image(at(b, "/badge_image"))?,
+            })
+        })
+        .collect();
+    tiers.sort_unstable_by_key(|b| std::cmp::Reverse(b.months));
+    tiers
+}
+
+/// Trailing spaces per line and runs of blank lines are noise in Kick's free-text fields.
+fn tidy_text(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut blank = 0;
+    for line in s.trim().lines().map(str::trim_end) {
+        if line.is_empty() {
+            blank += 1;
+            if blank > 1 {
+                continue;
+            }
+        } else {
+            blank = 0;
+        }
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        out.push_str(line);
+    }
+    out
+}
+
+/// An absolute `http(s)` URL without credentials, or `None`.
+fn web_link(raw: &str) -> Option<String> {
+    let raw = raw.trim();
+    let rest = raw.strip_prefix("https://").or_else(|| raw.strip_prefix("http://"))?;
+    let host = rest.split(['/', '?', '#']).next()?;
+    (!host.is_empty() && !host.contains('@') && !raw.contains(char::is_whitespace)).then(|| raw.to_owned())
+}
+
+/// Kick stores bare handles (`haxiays`, `@Haxi35`) and sometimes whole URLs in the profile.
+fn socials_of(user: &Value) -> Vec<Social> {
+    const PLATFORMS: [(&str, &str, &str); 6] = [
+        ("instagram", "instagram", "https://www.instagram.com/"),
+        ("twitter", "x", "https://x.com/"),
+        ("youtube", "youtube", "https://www.youtube.com/@"),
+        ("tiktok", "tiktok", "https://www.tiktok.com/@"),
+        ("discord", "discord", "https://discord.gg/"),
+        ("facebook", "facebook", "https://www.facebook.com/"),
+    ];
+    PLATFORMS
+        .iter()
+        .filter_map(|(field, platform, base)| {
+            let raw = str_at(user, &format!("/{field}"))?;
+            if raw.contains("://") {
+                let url = web_link(&raw)?;
+                let handle = url.trim_end_matches('/').rsplit('/').next().unwrap_or_default().trim_start_matches('@').to_owned();
+                return Some(Social { platform: (*platform).into(), handle, url });
+            }
+            let handle = raw.trim_start_matches('@');
+            let ok = !handle.is_empty() && handle.len() <= 100 && handle.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b));
+            ok.then(|| Social { platform: (*platform).into(), handle: handle.into(), url: format!("{base}{handle}") })
+        })
+        .collect()
+}
+
+pub(crate) fn map_gifters(v: &Value) -> Vec<GiftBoard> {
+    [("week", "gifts_week"), ("month", "gifts_month"), ("all", "gifts")]
+        .into_iter()
+        .filter(|(_, key)| at(v, &format!("/{key}_enabled")).is_null() || bool_at(v, &format!("/{key}_enabled")))
+        .filter_map(|(period, key)| {
+            let mut entries: Vec<Gifter> = at(v, &format!("/{key}"))
+                .as_array()?
+                .iter()
+                .filter_map(|g| Some(Gifter { username: str_at(g, "/username")?, quantity: u64_at(g, "/quantity").filter(|q| *q > 0)? }))
+                .collect();
+            entries.sort_by_key(|g| std::cmp::Reverse(g.quantity));
+            entries.truncate(10);
+            (!entries.is_empty()).then(|| GiftBoard { period: period.into(), entries })
+        })
+        .collect()
+}
+
+pub(crate) fn map_panels(v: &Value) -> Vec<ChannelPanel> {
+    let mut panels: Vec<(u64, ChannelPanel)> = v
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| {
+            let panel = ChannelPanel {
+                id: u64_at(p, "/id")?,
+                title: str_at(p, "/title").unwrap_or_default(),
+                description: str_at(p, "/description").map(|d| tidy_text(&d)).unwrap_or_default(),
+                link: str_at(p, "/link").and_then(|l| web_link(&l)),
+                image: image_at(p, "/image"),
+            };
+            let empty = panel.title.is_empty() && panel.description.is_empty() && panel.link.is_none() && panel.image.is_none();
+            (!empty).then(|| (u64_at(p, "/order").unwrap_or(u64::MAX), panel))
+        })
+        .collect();
+    panels.sort_by_key(|(order, p)| (*order, p.id));
+    panels.into_iter().map(|(_, p)| p).collect()
+}
+
 pub(crate) fn map_channel(v: &Value, settings: Option<&Value>, following: Option<bool>) -> Result<Channel> {
     let id = u64_at(v, "/id").ok_or_else(|| ApiError::internal("channel without id"))?;
     let slug = str_at(v, "/slug").ok_or_else(|| ApiError::internal("channel without slug"))?;
@@ -181,11 +319,15 @@ pub(crate) fn map_channel(v: &Value, settings: Option<&Value>, following: Option
         slug,
         verified: verified_of(at(v, "/verified")),
         followers: u64_at(v, "/followers_count").or_else(|| u64_at(v, "/followersCount")).unwrap_or(0),
-        bio: str_at(v, "/user/bio").unwrap_or_default(),
+        bio: str_at(v, "/user/bio").map(|b| tidy_text(&b)).unwrap_or_default(),
+        socials: socials_of(at(v, "/user")),
+        affiliate: bool_at(v, "/is_affiliate"),
+        recent_categories: at(v, "/recent_categories").as_array().into_iter().flatten().filter_map(category_ref_of).take(6).collect(),
         avatar: image_at(v, "/user/profile_pic").or_else(|| image_at(v, "/user/profilepic")),
         banner: image_at(v, "/banner_image").or_else(|| image_at(v, "/offline_banner_image")),
         chatroom_id,
         chat_modes,
+        subscriber_badges: subscriber_badges(v),
         live,
         following,
     })
@@ -351,6 +493,38 @@ mod tests {
         assert!(follow_result(&json!({"success":false}), false).is_err());
     }
 
+    #[test]
+    fn about_fields_are_cleaned_and_unsafe_links_dropped() {
+        assert_eq!(tidy_text("Emre 26, komik    \n\n\n\nİletişim : a@b.com  "), "Emre 26, komik\n\nİletişim : a@b.com");
+        let user = json!({"instagram":"haxiays","twitter":"","youtube":"@Haxi35","tiktok":"bad handle","discord":"https://discord.gg/abc","facebook":"javascript://x"});
+        let s = socials_of(&user);
+        let got: Vec<_> = s.iter().map(|s| (s.platform.as_str(), s.handle.as_str(), s.url.as_str())).collect();
+        assert_eq!(got, [
+            ("instagram", "haxiays", "https://www.instagram.com/haxiays"),
+            ("youtube", "Haxi35", "https://www.youtube.com/@Haxi35"),
+            ("discord", "abc", "https://discord.gg/abc"),
+        ]);
+        let panels = map_panels(&json!([
+            {"id":2,"order":2,"title":"","description":"","link":"https://discord.gg/x","image":{"url":"https://files.kick.com/a.webp"}},
+            {"id":1,"order":1,"title":"Bağış","description":"Destek  \n","link":"https://user:pw@evil.com","image":null},
+            {"id":3,"order":3,"title":"","description":"","link":"","image":null},
+        ]));
+        assert_eq!(panels.iter().map(|p| p.id).collect::<Vec<_>>(), [1, 2]);
+        assert_eq!(panels[0].description, "Destek");
+        assert_eq!(panels[0].link, None);
+        assert_eq!(panels[1].image.as_deref(), Some("https://files.kick.com/a.webp"));
+
+        let boards = map_gifters(&json!({
+            "gifts":[{"username":"b","quantity":3},{"username":"a","quantity":581},{"username":"z","quantity":0}],
+            "gifts_enabled":true,
+            "gifts_month":[{"username":"m","quantity":1}],"gifts_month_enabled":false,
+            "gifts_week":[],"gifts_week_enabled":true
+        }));
+        assert_eq!(boards.len(), 1);
+        assert_eq!(boards[0].period, "all");
+        assert_eq!(boards[0].entries.iter().map(|g| g.username.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+    }
+
     fn fixture(name: &str) -> Value {
         let path = format!("{}/tests/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
@@ -369,6 +543,17 @@ mod tests {
     }
 
     #[test]
+    fn subscriber_tiers_ignore_missing_or_untrusted_images() {
+        let tiers = subscriber_badges(&serde_json::json!({"subscriber_badges": [
+            {"months": "1", "badge_image": {"src": "https://files.kick.com/first.png"}},
+            {"months": 2, "badge_image": null},
+            {"months": 3, "badge_image": {"src": "https://files.kick.com.example.org/wrong.png"}},
+            {"months": 6, "badge_image": {"src": "https://files.kick.com/six.png"}}
+        ]}));
+        assert_eq!(tiers.iter().map(|b| b.months).collect::<Vec<_>>(), [6, 1]);
+    }
+
+    #[test]
     fn channel_from_recording() {
         let v = fixture("channel_v2");
         let settings = fixture("chat_settings");
@@ -376,6 +561,11 @@ mod tests {
         assert_eq!((c.id, c.user_id, c.chatroom_id), (669746, 690420, 669512));
         assert_eq!(c.slug, "westcol");
         assert_eq!(c.name, "Westcol");
+        assert_eq!(c.subscriber_badges[0].months, 18);
+        assert_eq!(
+            c.subscriber_badges.iter().find(|b| b.months <= 8).unwrap().src,
+            "https://files.kick.com/channel_subscriber_badges/211481/conversion/original-fullsize.png"
+        );
         assert!(c.verified);
         // followers_count is a string in this recording.
         assert!(c.followers > 5_000_000);

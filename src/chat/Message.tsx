@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from "react";
-import type { ChatMessage, Token } from "../api/types";
+import type { ChatMessage, SubscriberBadge, Token } from "../api/types";
 import { nameColor } from "../lib/color";
 import { locale, t } from "../lib/i18n";
 import { openUser } from "../shell/panels";
@@ -11,7 +11,7 @@ import { toast } from "../state/toasts";
 import type { Row } from "../state/chat";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
-import { BadgeIcon, sortBadges } from "./Badges";
+import { BadgeRow } from "./Badges";
 import { toggleUser } from "./UserCard";
 
 const SPLIT = /(@[\p{L}\p{N}_]{2,25}|https?:\/\/[^\s]+)/gu;
@@ -73,6 +73,7 @@ export type MessageActions = {
   highlights: string[];
   times: boolean;
   badges: boolean;
+  subscriberBadges: SubscriberBadge[] | undefined;
   colors: boolean;
   deleted: DeletedStyle;
   onReply: ((m: ChatMessage) => void) | null;
@@ -131,11 +132,7 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
       <div className="msg-body">
         {actions.times && <span className="msg-time tnum">{hm.format(new Date(m.at))}</span>}
         {actions.badges && m.badges.length > 0 && (
-          <span className="msg-badges">
-            {sortBadges(m.badges).map((b, i) => (
-              <BadgeIcon key={i} badge={b} />
-            ))}
-          </span>
+          <BadgeRow badges={m.badges} subscriberBadges={actions.subscriberBadges} />
         )}
         <button
           type="button"

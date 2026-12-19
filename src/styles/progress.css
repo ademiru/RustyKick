@@ -1,0 +1,51 @@
+.kick-level, .kick-progress, .kick-progress button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.kick-level, .kick-progress button {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.kick-level { font-size: 11px; line-height: 1.2; font-weight: 800; }
+.kick-level .img { width: 24px; height: 24px; object-fit: contain; }
+.kick-level progress { display: block; width: 47px; height: 4px; margin-top: 3px; accent-color: var(--accent); }
+.kick-progress { min-height: 42px; flex-wrap: wrap; }
+.kick-progress .kick-points { background: none; padding-inline: 2px 8px; color: var(--t2); }
+.kick-points strong { font-size: 15px; color: var(--t1); font-variant-numeric: tabular-nums; }
+.kick-points .icon:first-child { color: var(--accent); fill: currentColor; }
+.kick-progress button:hover:enabled, .kick-level:hover:enabled { background: var(--s4); color: var(--t1); }
+.kick-progress button:disabled { color: var(--t3); }
+
+/* Watch-time status: grey until the player plays this stream, then a live green dot. */
+.kick-xp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--t2);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+.kick-xp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--t3); }
+.kick-xp[data-on] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
+.kick-xp[data-on] .kick-xp-dot { background: var(--accent); animation: xp-beat 2s var(--ease) infinite; }
+
+/* The level chip pulses softly while XP is being earned. */
+.kick-level[data-earning] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.kick-level[data-earning] .img { animation: xp-beat 2.4s var(--ease) infinite; }
+
+@keyframes xp-beat {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  60% { box-shadow: 0 0 0 5px transparent; }
+}

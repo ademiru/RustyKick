@@ -14,6 +14,11 @@ pub async fn channel_get(state: State<'_, AppState>, slug: String) -> Res<Channe
 }
 
 #[tauri::command]
+pub async fn channel_about(state: State<'_, AppState>, slug: String) -> Res<ChannelAbout> {
+    state.kick.channel_about(&slug).await
+}
+
+#[tauri::command]
 pub async fn channel_videos(state: State<'_, AppState>, slug: String) -> Res<Vec<Vod>> {
     state.kick.channel_videos(&slug).await
 }
@@ -108,7 +113,25 @@ pub async fn follow_set(app: AppHandle, state: State<'_, AppState>, slug: String
 
 #[tauri::command]
 pub async fn follow_confirm(app: AppHandle, slug: String, follow: bool, language: Option<String>) -> Res<()> {
-    auth::confirm_follow(&app, &slug, follow, language.as_deref() == Some("tr")).await
+    auth::follow_window(&app, &slug, follow, language.as_deref() == Some("tr")).await
+}
+
+/// What the player is playing live right now (`None` when nothing): Kick credits that watch time.
+#[tauri::command]
+pub async fn watch_presence(state: State<'_, AppState>, channel_id: Option<u64>, livestream_id: Option<u64>) -> Res<()> {
+    let watching = channel_id.zip(livestream_id).filter(|_| state.kick.signed_in());
+    state.presence.set(state.kick.clone(), watching.map(|(channel_id, livestream_id)| kick_core::Watching { channel_id, livestream_id }));
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn viewer_level(app: AppHandle, state: State<'_, AppState>) -> Res<kick_core::ViewerLevel> {
+    auth::check_unauthorized(&app, state.kick.viewer_level().await).await
+}
+
+#[tauri::command]
+pub async fn channel_points(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<u64> {
+    auth::check_unauthorized(&app, state.kick.channel_points(&slug).await).await
 }
 
 #[tauri::command]

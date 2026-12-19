@@ -9,16 +9,19 @@ import { auth, handleSessionError, signIn, useMe } from "../state/auth";
 import { openSettings } from "../shell/panels";
 import { chat, retryChat, setChatTarget, setPaused, useChat } from "../state/chat";
 import { chatTools } from "../state/chatTools";
-import { isFiltered } from "../state/mentions";
+import { isFiltered, isMention } from "../state/mentions";
+import { quietRows } from "./quiet";
 import { prefs, usePref } from "../state/prefs";
-import { useCinema } from "../state/view";
+import { toggleChat, useCinema } from "../state/view";
 import { player } from "../state/player";
 import { useRoute } from "../state/router";
 import { toast } from "../state/toasts";
-import { ErrorState, IconButton, Skel } from "../ui/common";
+import { Avatar, ErrorState, IconButton, Skel, Verified } from "../ui/common";
 import { Icon } from "../ui/Icon";
+import { BadgeRow } from "./Badges";
 import { ChatTools } from "./ChatTools";
 import { EmotePicker } from "./EmotePicker";
+import { GiftLeaders } from "./GiftLeaders";
 import { MessageRow, plainText, Tokens, type MessageActions } from "./Message";
 
 const MAX_LEN = 500;
@@ -77,14 +80,13 @@ function ModeIcons({ modes }: { modes: ChatModes | null }) {
   );
 }
 
-function Pinned() {
+function Pinned({ actions }: { actions: MessageActions }) {
   const pinned = useChat((s) => s.pinned);
-  const [open, setOpen] = useState(true);
+  const open = !usePref("chatPinCollapsed");
   const [expired, setExpired] = useState(false);
 
   useEffect(() => {
     setExpired(false);
-    setOpen(true);
     if (!pinned?.finishAt) return;
     const ms = Date.parse(pinned.finishAt) - Date.now();
     if (ms <= 0) {
@@ -99,9 +101,15 @@ function Pinned() {
   const m = pinned.message;
   return (
     <div className="chat-pinned" data-open={open ? "" : undefined}>
-      <button type="button" className="chat-pinned-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button type="button" className="chat-pinned-head" onClick={() => prefs.set({ chatPinCollapsed: open })} aria-expanded={open}>
         <Icon name="pin" size={12} />
-        <span>{t("Pinned", "Sabitlenmiş")} · {m.user.username}</span>
+        <span>
+          {t("Pinned", "Sabitlenmiş")} ·{" "}
+          {actions.badges && m.badges.length > 0 && (
+            <BadgeRow badges={m.badges} subscriberBadges={actions.subscriberBadges} />
+          )}
+          {m.user.username}
+        </span>
         <Icon name="chevronDown" size={12} className={open ? "" : "rot-90"} />
       </button>
       {open && (
@@ -120,11 +128,21 @@ function List({ actions }: { actions: MessageActions }) {
   const bots = usePref("chatHideBots");
   const commands = usePref("chatHideCommands");
   const notices = usePref("chatNotices");
-  const rows = useMemo(() => {
+  const quiet = usePref("chatQuiet");
+  const filtered = useMemo(() => {
     const f = { users, words, bots, commands };
     if (!users.length && !words.length && !bots && !commands && notices) return all;
     return all.filter((r) => (r.kind === "sys" ? notices || !!r.link : !isFiltered(r.m, f)));
   }, [all, users, words, bots, commands, notices]);
+  const rows = useMemo(() => {
+    if (!quiet) return filtered;
+    const me = actions.me?.toLowerCase();
+    return quietRows(filtered, m => {
+      const name = m.user.username.toLowerCase();
+      return name === me || actions.friends.includes(name) || isMention(m, actions.me)
+        || m.badges.some(b => b.type === "moderator" || b.type === "broadcaster");
+    });
+  }, [filtered, quiet, actions]);
   const pending = useChat((s) => s.pending.length);
   const paused = useChat((s) => s.paused);
   const history = useChat((s) => s.history);
@@ -160,6 +178,14 @@ function List({ actions }: { actions: MessageActions }) {
   };
 
   return (
+    <>
+      {quiet && (
+        <button type="button" className="quiet-summary" onClick={() => prefs.set({ chatQuiet: false })}>
+          <Icon name="sliders" size={14} />
+          {t(`Quiet chat · ${filtered.length - rows.length} hidden`, `Sade sohbet · ${filtered.length - rows.length} gizli`)}
+          <strong>{t("Show all", "Tümünü göster")}</strong>
+        </button>
+      )}
     <div className="chat-list-wrap">
       <div
         ref={scroller}
@@ -209,6 +235,7 @@ function List({ actions }: { actions: MessageActions }) {
         </button>
       )}
     </div>
+    </>
   );
 }
 
@@ -439,6 +466,13 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
 
   const p = useStore(prefs, (s) => s);
   const tool = useStore(chatTools, (s) => s.tab);
+  // Read the same channel cache as useChatTargetSync, including refreshed tier art.
+  const { data: channel } = useQuery<Channel>(
+    target ? `channel:${target.slug}` : null,
+    () => api.channelGet(target!.slug),
+    60_000,
+  );
+  const subscriberBadges = channel?.subscriberBadges;
   const actions = useMemo<MessageActions>(
     () => ({
       me: me?.username ?? null,
@@ -447,12 +481,13 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
       highlights: p.chatHighlights,
       times: p.chatTimes,
       badges: p.chatBadges,
+      subscriberBadges,
       colors: p.chatColors,
       deleted: p.chatDeleted,
       onReply: me ? setReply : null,
       onMention: (u) => draft.current?.(`@${u} `),
     }),
-    [me, target?.slug, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, p.chatColors, p.chatDeleted],
+    [me, target?.slug, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, subscriberBadges, p.chatColors, p.chatDeleted],
   );
 
   if (!target) return null;
@@ -475,17 +510,29 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
     >
       <ResizeEdge side={p.chatSide} />
       <header className="chat-head">
-        <span className="chat-label">{t("Chat", "Sohbet")}</span>
-        <span className="chat-channel">{target.name}</span>
-        {status !== "connected" && (
-          <span className="chat-status" data-state={status}>
-            {STATUS_TEXT[status]}
-          </span>
+        <div className="chat-portrait" data-state={status} data-tip={STATUS_TEXT[status] ?? t("Connected", "Bağlı")}>
+          <Avatar src={channel?.avatar ?? null} name={target.name} size={34} />
+        </div>
+        <div className="chat-identity">
+          <h2>{tool ? t("Chat tools", "Sohbet araçları") : t("Stream chat", "Yayın sohbeti")}</h2>
+          <div className="chat-subtitle" role="status">
+            <span data-tip={target.name}>{status === "connected" ? target.name : STATUS_TEXT[status]}</span>
+            {status === "connected" && channel?.verified && <Verified size={14} />}
+            <ModeIcons modes={modes} />
+          </div>
+        </div>
+        {!tool && (
+          <IconButton
+            variant="glyph"
+            icon="sliders"
+            tip={p.chatQuiet ? t("Show repeats and emote walls", "Tekrarları ve emote dizilerini göster") : t("Quiet chat · Hide repeats and emote walls", "Sade sohbet · Tekrarları ve emote dizilerini gizle")}
+            active={p.chatQuiet}
+            onClick={() => prefs.set({ chatQuiet: !p.chatQuiet })}
+          />
         )}
-        <ModeIcons modes={modes} />
         <IconButton
           variant="glyph"
-          icon="stats"
+          icon={tool ? "chat" : "stats"}
           tip={tool ? t("Back to messages", "Mesajlara dön") : t("Chat tools", "Sohbet araçları")}
           active={!!tool}
           onClick={() => chatTools.set({ tab: tool ? null : "log", user: null })}
@@ -505,8 +552,16 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
           data-popover-anchor=""
           onClick={(e) => openSettings(e.currentTarget, "chat")}
         />
+        <IconButton
+          variant="glyph"
+          icon={p.chatSide === "left" ? "back" : "forward"}
+          tip={t("Hide chat", "Sohbeti gizle")}
+          tipKey="C"
+          onClick={toggleChat}
+        />
       </header>
-      {p.chatPinned && !tool && <Pinned />}
+      {p.chatGifters && !tool && <GiftLeaders slug={target.slug} />}
+      {p.chatPinned && !tool && <Pinned actions={actions} />}
       {tool ? <ChatTools slug={target.slug} /> : <List actions={actions} />}
       {p.chatComposer && <Composer
         key={target.channelId}

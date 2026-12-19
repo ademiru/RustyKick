@@ -46,10 +46,14 @@ export type Channel = {
   verified: boolean;
   followers: number;
   bio: string;
+  socials: Social[];
+  affiliate: boolean;
+  recentCategories: Category[];
   avatar: string | null;
   banner: string | null;
   chatroomId: number;
   chatModes: ChatModes;
+  subscriberBadges: SubscriberBadge[];
   live: Live | null;
   following: boolean | null;
 };
@@ -97,7 +101,21 @@ export type Clip = {
 
 export type ClipSource = { id: string; videoUrl: string };
 
-export type Badge = { type: string; text: string; count: number | null };
+export type SubscriberBadge = { months: number; src: string };
+export type Social = { platform: "instagram" | "x" | "youtube" | "tiktok" | "discord" | "facebook"; handle: string; url: string };
+export type ChannelPanel = { id: number; title: string; description: string; link: string | null; image: string | null };
+export type GiftPeriod = "week" | "month" | "all";
+export type GiftBoard = { period: GiftPeriod; entries: { username: string; quantity: number }[] };
+export type ChannelAbout = { panels: ChannelPanel[]; gifters: GiftBoard[] };
+
+export type Badge = {
+  type: string;
+  text: string;
+  count: number | null;
+  src: string | null;
+  tier: string | null;
+  sortOrder: number | null;
+};
 
 export type EmoteRef = { id: number; name: string; src: string };
 export type Token = { text: string } | { emote: EmoteRef };
@@ -188,4 +206,5 @@ export type EventMap = {
   "channel:live": { channelId: number; live: boolean };
   "channel:host": { channelId: number; target: { slug: string; name: string } };
   "auth:changed": Me | null;
+  presence: boolean;
 };

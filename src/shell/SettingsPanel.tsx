@@ -72,11 +72,11 @@ function ViewTab() {
       <LanguagePicker />
       <h3>{t("Theme", "Tema")}</h3>
       <div className="theme-picker" role="group" aria-label={t("Theme", "Tema")}>
-        {(["oled", "rust"] as const).map((theme) => (
+        {(["kick", "oled", "rust"] as const).map((theme) => (
           <button key={theme} type="button" data-palette={theme} aria-pressed={p.theme === theme}
             onClick={() => prefs.set({ theme })}>
             <span className="theme-sample" aria-hidden="true" />
-            {theme === "oled" ? "OLED" : t("Rust", "Pas")}
+            {theme === "kick" ? "Kick" : theme === "oled" ? "OLED" : t("Rust", "Pas")}
             {p.theme === theme && <Icon name="check" size={14} />}
           </button>
         ))}
@@ -238,7 +238,9 @@ function ChatTab() {
         />
       </Field>
       <Toggle k="chatNotices" label={t("Ban and moderation notices", "Yasaklama ve mod bildirimleri")} />
+      <Toggle k="chatQuiet" label={t("Quiet chat", "Sade sohbet")} hint={t("Hide repeats by the same sender for 15 seconds and messages made up of 5 or more emotes. Keep mentions, replies and friends.", "Aynı kişinin 15 saniye içindeki tekrarlarını ve yalnızca 5 veya daha fazla emoteden oluşan mesajları gizler. Bahsetmeler, yanıtlar ve arkadaşlar kalır.")} />
       <Toggle k="chatPinned" label={t("Pinned message", "Sabitlenmiş mesaj")} />
+      <Toggle k="chatGifters" label={t("Top sub gifters", "En çok abonelik hediye edenler")} />
       <Toggle k="chatComposer" label={t("Message box", "Mesaj yazma alanı")} />
     </>
   );

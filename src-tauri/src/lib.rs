@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kick_core::types::Me;
-use kick_core::{ApiError, Kick, Realtime};
+use kick_core::{ApiError, Kick, Presence, Realtime};
 use tauri::webview::PageLoadEvent;
 use tauri::{Emitter, Manager};
 
@@ -16,6 +16,8 @@ use tauri::{Emitter, Manager};
 pub struct AppState {
     pub kick: Arc<Kick>,
     pub realtime: Realtime,
+    /// Reports watch time to Kick while the player plays a live stream.
+    pub presence: Presence,
     pub media: media::Downloads,
     pub grabs: grabs::Grabs,
     /// Pending `auth_login` calls, resolved together when the sign-in window finishes.
@@ -60,7 +62,18 @@ pub fn run() {
                 }),
             );
             tauri::async_runtime::spawn(task);
-            let state = AppState { kick, realtime, media: media::Downloads::default(), grabs: grabs::Grabs::default(), login_waiters: Mutex::new(Vec::new()) };
+            let handle = app.handle().clone();
+            let presence = Presence::new(move |active| {
+                let _ = handle.emit_to("main", "presence", active);
+            });
+            let state = AppState {
+                kick,
+                realtime,
+                presence,
+                media: media::Downloads::default(),
+                grabs: grabs::Grabs::default(),
+                login_waiters: Mutex::new(Vec::new()),
+            };
             auth::restore(&state);
             app.manage(state);
             app.manage(updates::Updates::default());
@@ -91,6 +104,7 @@ pub fn run() {
         })
         .invoke_handler(main_only(tauri::generate_handler![
             commands::channel_get,
+            commands::channel_about,
             commands::channel_videos,
             commands::vod_source,
             commands::channel_clips,
@@ -109,6 +123,9 @@ pub fn run() {
             commands::followed_list,
             commands::follow_set,
             commands::follow_confirm,
+            commands::watch_presence,
+            commands::viewer_level,
+            commands::channel_points,
             updates::update_ready,
             updates::update_now,
             commands::chat_send,

@@ -4,6 +4,7 @@ import type {
   ApiErrorKind,
   Category,
   Channel,
+  ChannelAbout,
   ChannelUser,
   ClipSort,
   ClipSource,
@@ -59,8 +60,12 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 }
 
 export const api = {
+  watchPresence: (channelId: number | null, livestreamId: number | null) => call<void>("watch_presence", { channelId, livestreamId }),
+  viewerLevel: () => call<{ level: number; progressXp: number | null; xpToNextLevel: number | null; badge: string | null }>("viewer_level"),
+  channelPoints: (slug: string) => call<number>("channel_points", { slug }),
   channelGet: (slug: string) => call<Channel>("channel_get", { slug }),
   channelVideos: (slug: string) => call<Vod[]>("channel_videos", { slug }),
+  channelAbout: (slug: string) => call<ChannelAbout>("channel_about", { slug }),
   vodSource: (channelId: number, id: string) => call<VodSource>("vod_source", { channelId, id }),
   channelClips: (slug: string, sort: ClipSort, time: ClipTime) =>
     call<Clip[]>("channel_clips", { slug, sort, time }),

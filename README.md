@@ -17,7 +17,9 @@ You don't need to download `update.json` or `Kicik.exe`. The former contains upd
 
 Press `Ctrl+K` to search for a channel or category. Filter streams by language, viewer count, time on air or words in the title. When you browse away from a channel, playback continues in a draggable mini player.
 
-- **Settings → Appearance** lets you choose the OLED or Rust theme. To switch from English to Turkish, select **Language → Türkçe → Apply and reload**. This reloads the interface and stops playback. Theme changes take effect immediately without changing video colors.
+**Watch time and rewards:** Signed in, watching a live stream in RustyKick's own player earns [Kick level XP](https://help.kick.com/en/articles/15332522-level-badges) the same way kick.com does: the player reports the stream to Kick while it plays and stops when you pause or leave. The channel page shows **Earning level XP**, and the level chip in the top bar glows and refreshes every two minutes. Kick credits about 4 XP every two minutes. [Channel points](https://help.kick.com/en/articles/10709188-guide-to-channel-points) are shown per channel; they are not a watch-hours counter.
+
+- **Settings → Appearance** lets you choose Kick green (default), OLED or Rust. To switch from English to Turkish, select **Language → Türkçe → Apply and reload**. This reloads the interface and stops playback. Theme changes take effect immediately without changing video colors.
 - If playback stutters, try **Settings → Stream → Live latency → Balanced** or **Stable**.
 - In theater mode, place chat beside the video or over it. Use **Settings → Filters** to highlight or hide words and users.
 - Resume past broadcasts from your viewing history. Recordings and downloads go to `Videos\RustyKick`; screenshots go to `Pictures\RustyKick`.

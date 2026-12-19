@@ -52,8 +52,3 @@ export function useZoom() {
   }, [zoom]);
 }
 
-/**
- * One set of controls at a time: a video on the page or in cinema carries its own, so the bar is
- * only there while the picture sits in the corner.
- */
-export const useBarShown = () => usePlayer((s) => !!s.source && s.slot === "mini");

@@ -4,17 +4,53 @@ use std::collections::HashMap;
 
 use serde_json::Value;
 
-use crate::channel::channel_thumbnail;
+use crate::channel::{channel_thumbnail, check_segment};
 use crate::client::Kick;
 use crate::error::{ApiError, Result};
-use crate::http::KICK;
+use crate::http::{KICK, WEB};
 use crate::parse::*;
 use crate::types::*;
 
 /// Guards against a cursor that never ends.
 const MAX_FOLLOWED_PAGES: usize = 50;
 
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewerLevel {
+    level: u64,
+    progress_xp: Option<u64>,
+    xp_to_next_level: Option<u64>,
+    badge: Option<String>,
+}
+
+fn map_level(v: &Value) -> Result<ViewerLevel> {
+    let data = at(v, "/data");
+    Ok(ViewerLevel {
+        level: u64_at(data, "/level").ok_or_else(|| ApiError::internal("missing Kick level"))?,
+        progress_xp: u64_at(data, "/progress_xp"),
+        xp_to_next_level: u64_at(data, "/xp_to_next_level"),
+        badge: image_at(data, "/badge/animated_image_url").or_else(|| image_at(data, "/badge/image_url")),
+    })
+}
+
+fn map_points(v: &Value) -> Result<u64> {
+    u64_at(v, "/data/points").ok_or_else(|| ApiError::internal("missing channel points"))
+}
+
 impl Kick {
+    pub async fn viewer_level(&self) -> Result<ViewerLevel> {
+        let token = self.require_session()?;
+        let v = self.http.get(&format!("{WEB}/api/v1/gamification/user/level"), &[], Some(&token)).await?;
+        map_level(&v)
+    }
+
+    pub async fn channel_points(&self, slug: &str) -> Result<u64> {
+        let slug = check_segment("slug", slug)?;
+        let token = self.require_session()?;
+        let v = self.http.get(&format!("{KICK}/api/v2/channels/{slug}/points"), &[], Some(&token)).await?;
+        map_points(&v)
+    }
+
     /// The signed-in viewer, with the current session.
     pub async fn me(&self) -> Result<Me> {
         let token = self.require_session()?;
@@ -120,6 +156,17 @@ pub(crate) fn map_followed(pages: &[Value], live: &Value) -> Vec<FollowedChannel
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn account_progress_preserves_zero_and_missing_fields() {
+        let level = map_level(&json!({"data":{"level":"38","progress_xp":0,"xp_to_next_level":"124",
+            "badge":{"image_url":"https://ext.cdn.kick.com/chat/badges/level.png"}}})).unwrap();
+        assert_eq!((level.level, level.progress_xp, level.xp_to_next_level), (38, Some(0), Some(124)));
+        assert_eq!(level.badge.as_deref(), Some("https://ext.cdn.kick.com/chat/badges/level.png"));
+        assert!(map_level(&json!({"data": {}})).is_err());
+        assert_eq!(map_points(&json!({"data":{"points":"0"}})).unwrap(), 0);
+        assert!(map_points(&json!({"data":null})).is_err());
+    }
 
     #[test]
     fn me_shapes() {

@@ -1,0 +1,227 @@
+/*
+ * Motion: one quiet layer on top of the layout. Everything animates transform/opacity only,
+ * plays once on mount (never on data refresh), and switches off with reduced motion.
+ */
+
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --med: 220ms;
+  --slow: 420ms;
+  --press: scale(0.97);
+  --lift: scale(1.025);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --med: 0ms;
+    --slow: 0ms;
+    --press: none;
+    --lift: none;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes live-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------------------------------------------------------------- pages */
+
+/* A new page settles in; its first blocks follow a beat apart. */
+.page-fade {
+  animation: rise var(--med) var(--ease-out);
+}
+
+.page-fade .page > * {
+  animation: rise var(--slow) var(--ease-out) backwards;
+}
+
+.page-fade .page > :nth-child(2) { animation-delay: 40ms; }
+.page-fade .page > :nth-child(3) { animation-delay: 80ms; }
+.page-fade .page > :nth-child(4) { animation-delay: 120ms; }
+.page-fade .page > :nth-child(n + 5) { animation-delay: 160ms; }
+
+/* ---------------------------------------------------------------- press feedback */
+
+.btn,
+.social,
+.filter,
+.discovery-languages .filter,
+.rk-more,
+.kick-level,
+.kick-points,
+.kick-signin {
+  transition:
+    background-color var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    transform var(--fast) var(--ease-out);
+}
+
+:is(.btn, .social, .filter, .kick-level, .kick-points, .kick-signin):hover:not(:disabled) {
+  transform: var(--lift);
+}
+
+:is(.btn, .ibtn, .social, .filter, .rk-more, .kick-level, .kick-points, .kick-signin, .rich-link):active:not(:disabled) {
+  transform: var(--press);
+  transition-duration: 60ms;
+}
+
+.ibtn {
+  transition:
+    background-color var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    transform var(--fast) var(--ease-out);
+}
+
+.ibtn .icon {
+  transition: transform var(--med) var(--ease-out);
+}
+
+/* ---------------------------------------------------------------- live */
+
+.live-dot {
+  animation: live-ring 2s var(--ease) infinite;
+}
+
+/* ---------------------------------------------------------------- loading */
+
+.skel {
+  background: linear-gradient(90deg, var(--s3) 0%, var(--s4) 45%, var(--s3) 90%) 0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.kick-level progress {
+  transform-origin: left;
+  animation: fill var(--slow) var(--ease-out) 200ms backwards;
+}
+
+/* ---------------------------------------------------------------- sidebar */
+
+.sidebar .rk-channel {
+  animation: slide-in var(--med) var(--ease-out) backwards;
+}
+
+.sidebar .rk-channel:nth-of-type(2) { animation-delay: 25ms; }
+.sidebar .rk-channel:nth-of-type(3) { animation-delay: 50ms; }
+.sidebar .rk-channel:nth-of-type(4) { animation-delay: 75ms; }
+.sidebar .rk-channel:nth-of-type(n + 5) { animation-delay: 100ms; }
+
+/* ---------------------------------------------------------------- chat */
+
+/* New lines ease in; short enough to never trail a busy chat. */
+.chat-list .msg {
+  animation: rise 160ms var(--ease-out);
+}
+
+/* ---------------------------------------------------------------- about */
+
+.about-body {
+  animation: drop var(--med) var(--ease-out);
+}
+
+.about-panels > * {
+  animation: rise var(--slow) var(--ease-out) backwards;
+}
+
+.about-panels > :nth-child(2) { animation-delay: 50ms; }
+.about-panels > :nth-child(3) { animation-delay: 100ms; }
+.about-panels > :nth-child(n + 4) { animation-delay: 150ms; }
+
+.gifts-board {
+  animation: drop var(--med) var(--ease-out);
+}
+
+.search-channels > * {
+  animation: rise var(--slow) var(--ease-out) backwards;
+}
+
+.search-channels > :nth-child(2) { animation-delay: 40ms; }
+.search-channels > :nth-child(3) { animation-delay: 70ms; }
+.search-channels > :nth-child(4) { animation-delay: 100ms; }
+.search-channels > :nth-child(n + 5) { animation-delay: 130ms; }
+
+.search-hit:active {
+  transform: var(--press);
+}
+
+.about-tiers li {
+  transition: transform var(--fast) var(--ease-out), background-color var(--fast) var(--ease);
+}
+
+.about-tiers li:hover {
+  transform: translateY(-2px);
+  background: var(--s3);
+}
+
+.panel-art img {
+  transition: transform var(--slow) var(--ease-out);
+}
+
+button.panel:hover .panel-art img {
+  transform: scale(1.04);
+}
+
+button.panel {
+  transition:
+    border-color var(--fast) var(--ease),
+    transform var(--med) var(--ease-out),
+    box-shadow var(--med) var(--ease-out);
+}
+
+button.panel:hover {
+  box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* ---------------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    background: var(--s3);
+  }
+
+  button.panel:hover,
+  .about-tiers li:hover,
+  button.panel:hover .panel-art img {
+    transform: none;
+  }
+}

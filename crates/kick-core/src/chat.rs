@@ -3,7 +3,7 @@
 use reqwest::Method;
 use serde_json::Value;
 
-use crate::channel::check_segment;
+use crate::channel::{badge_image, check_segment};
 use crate::client::Kick;
 use crate::error::{ApiError, ErrorKind, Result};
 use crate::http::{KICK, WEB};
@@ -63,6 +63,37 @@ fn send_result(v: &Value) -> Result<()> {
     Ok(())
 }
 
+/// Roles and subscription counts live in `badges`; levels, events and other
+/// image badges live in `badges_v2`. Their sort orders share the same scale.
+fn map_badges(identity: &Value) -> Vec<Badge> {
+    let mut badges: Vec<_> = ["/badges", "/badges_v2"]
+        .into_iter()
+        .filter_map(|path| at(identity, path).as_array())
+        .flatten()
+        .filter(|b| b.get("active") != Some(&Value::Bool(false)) && b.get("selected") != Some(&Value::Bool(false)))
+        .filter_map(|b| {
+            let kind = str_at(b, "/name").or_else(|| str_at(b, "/type"))?;
+            let count = match kind.as_str() {
+                "level" => u64_at(b, "/metadata/level"),
+                "kicks_gifter" => u64_at(b, "/metadata/total_gifted_kicks"),
+                _ => None,
+            }
+            .or_else(|| u64_at(b, "/count"));
+            Some(Badge {
+                text: str_at(b, "/text").unwrap_or_else(|| kind.clone()),
+                kind,
+                count,
+                src: badge_image(at(b, "/image_url")).or_else(|| badge_image(at(b, "/badge_image"))),
+                tier: str_at(b, "/metadata/tier").or_else(|| str_at(b, "/tier")),
+                sort_order: u64_at(b, "/sort_order"),
+            })
+        })
+        .collect();
+    // Keep the server's order within a group, including custom event badges.
+    badges.sort_by_key(|b| b.sort_order.unwrap_or(u64::MAX));
+    badges
+}
+
 /// A chat message from the history endpoint, a `ChatMessageEvent` or a pin.
 pub(crate) fn map_message(v: &Value) -> Option<ChatMessage> {
     let id = str_at(v, "/id")?;
@@ -74,18 +105,7 @@ pub(crate) fn map_message(v: &Value) -> Option<ChatMessage> {
         username,
         color: str_at(sender, "/identity/color"),
     };
-    let badges = at(sender, "/identity/badges")
-        .as_array()
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(|b| {
-                    let kind = str_at(b, "/type")?;
-                    Some(Badge { text: str_at(b, "/text").unwrap_or_else(|| kind.clone()), count: u64_at(b, "/count"), kind })
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let badges = map_badges(at(sender, "/identity"));
     let metadata = json_of(at(v, "/metadata"));
     let reply_to = str_at(&metadata, "/original_message/id").map(|id| ReplyTo {
         id,
@@ -157,9 +177,47 @@ mod tests {
         assert!(history.messages.windows(2).all(|w| w[0].at <= w[1].at));
         assert!(history.messages.iter().all(|m| m.at.ends_with('Z') && !m.user.username.is_empty()));
         assert!(history.messages.iter().any(|m| m.tokens.iter().any(|t| matches!(t, Token::Emote { .. }))));
+        assert!(history.messages.iter().flat_map(|m| &m.badges).any(|b| {
+            b.kind == "level" && b.count == Some(12)
+                && b.src.as_deref() == Some("https://ext.cdn.kick.com/chat/badges/12_68faed31-5665-40e5-8f8d-0d3a42d8bf5f.png")
+        }));
         let pin = history.pin.message.expect("the recording has a pin");
         assert!(pin.badges.iter().any(|b| b.kind == "moderator"));
         assert_eq!(history.pin.finish_at, None);
+    }
+
+    #[test]
+    fn realtime_level_and_event_from_recording() {
+        let line = include_str!("../tests/fixtures/realtime.jsonl").lines().next().unwrap();
+        let push: Value = serde_json::from_str(line).unwrap();
+        let message = map_message(&json_of(at(&push, "/push/pub/data/data"))).unwrap();
+        let badges = &message.badges;
+        assert_eq!((badges[0].kind.as_str(), badges[0].count), ("level", Some(29)));
+        assert_eq!(badges[1].kind, "DEDsafioNutria");
+        assert_eq!(
+            badges[1].src.as_deref(),
+            Some("https://ext.cdn.kick.com/chat/badges/DEDsafioNutria_01a0cbff-5134-75df-9dd4-8b073e36da21.png")
+        );
+    }
+
+    #[test]
+    fn mixed_badges_keep_selected_items_in_kick_order() {
+        let badges = map_badges(&json!({
+            "badges": [
+                {"type":"subscriber", "count":"17", "sort_order":9},
+                {"type":"moderator", "active":false}
+            ],
+            "badges_v2": [
+                {"name":"level", "metadata":{"level":50}, "selected":false},
+                {"name":"kicks_gifter", "metadata":{"total_gifted_kicks":"500", "tier":2}, "sort_order":4},
+                {"name":"FutureEvent", "image_url":"data:image/svg+xml,untrusted", "sort_order":4}
+            ]
+        }));
+        assert_eq!(badges.iter().map(|b| b.kind.as_str()).collect::<Vec<_>>(), ["kicks_gifter", "FutureEvent", "subscriber"]);
+        assert_eq!((badges[0].count, badges[0].tier.as_deref()), (Some(500), Some("2")));
+        assert_eq!(badges[1].text, "FutureEvent");
+        assert!(badges[1].src.is_none());
+        assert_eq!(badges[2].count, Some(17));
     }
 
     #[test]
@@ -172,7 +230,7 @@ mod tests {
         let m = map_message(&v).unwrap();
         assert_eq!(m.at, "2026-12-18T01:36:31.000Z");
         assert_eq!(m.reply_to, Some(ReplyTo { id: "b".into(), user: "Bob".into(), text: "hey".into() }));
-        assert_eq!(m.badges, vec![Badge { kind: "subscriber".into(), text: "Subscriber".into(), count: Some(3) }]);
+        assert_eq!((m.badges[0].kind.as_str(), m.badges[0].count), ("subscriber", Some(3)));
         assert_eq!(m.user.color.as_deref(), Some("#FF0000"));
         assert_eq!(m.tokens.len(), 3);
         let json = serde_json::to_value(&m).unwrap();

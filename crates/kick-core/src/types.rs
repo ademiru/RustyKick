@@ -52,10 +52,18 @@ pub struct Channel {
     pub verified: bool,
     pub followers: u64,
     pub bio: String,
+    /// Profile social accounts as opened links, in a fixed platform order.
+    pub socials: Vec<Social>,
+    /// Kick affiliate: the channel can earn from subscriptions.
+    pub affiliate: bool,
+    /// What the channel streamed lately, newest first.
+    pub recent_categories: Vec<Category>,
     pub avatar: Option<String>,
     pub banner: Option<String>,
     pub chatroom_id: u64,
     pub chat_modes: ChatModes,
+    /// Highest month threshold first, so gaps and months beyond the last tier resolve correctly.
+    pub subscriber_badges: Vec<SubscriberBadge>,
     pub live: Option<Live>,
     pub following: Option<bool>,
 }
@@ -127,11 +135,67 @@ pub struct ClipSource {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct Social {
+    /// `instagram` | `x` | `youtube` | `tiktok` | `discord` | `facebook`
+    pub platform: String,
+    /// What the streamer wrote, without a leading `@` (shown as the label).
+    pub handle: String,
+    pub url: String,
+}
+
+/// Everything the channel's About section shows beyond the channel itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelAbout {
+    pub panels: Vec<ChannelPanel>,
+    /// Sub gift leaderboards the streamer left switched on: `week`, `month`, `all`.
+    pub gifters: Vec<GiftBoard>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GiftBoard {
+    pub period: String,
+    pub entries: Vec<Gifter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Gifter {
+    pub username: String,
+    pub quantity: u64,
+}
+
+/// One of the streamer's About panels.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelPanel {
+    pub id: u64,
+    pub title: String,
+    pub description: String,
+    /// `http(s)` only; anything else is dropped.
+    pub link: Option<String>,
+    pub image: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubscriberBadge {
+    pub months: u64,
+    pub src: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Badge {
     #[serde(rename = "type")]
     pub kind: String,
     pub text: String,
+    /// Subscription months, gift count, or level depending on the badge.
     pub count: Option<u64>,
+    pub src: Option<String>,
+    pub tier: Option<String>,
+    pub sort_order: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

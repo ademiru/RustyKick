@@ -1,10 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, toApiError, type ApiError } from "../api/commands";
 import type { LiveCard } from "../api/types";
+import { useQuery } from "../lib/query";
+import { useStore } from "../lib/store";
 import { useFollowed } from "../pages/shared";
 import { useVisible } from "../state/library";
 import { exhausted, histogram, inRange, matchesRest, needsAll, sortStreams, viewersOf, type Context, type StreamFilters } from "./filters";
-import { averageViewers, noteViewers } from "./state";
+import { averageViewers, browse, noteViewers } from "./state";
+
+function useLanguageParam(langs: string[]) {
+  return useMemo(() => langs.length > 1 ? [...langs].sort().join(",") : langs[0] ?? "", [langs]);
+}
+
+/** Home and sidebar suggestions share the same page, regardless of selection order. */
+export function useDiscoveryStreams(enabled = true) {
+  const langs = useStore(browse, (s) => s.streamFilters.langs);
+  const language = useLanguageParam(langs);
+  const streams = useQuery(
+    enabled ? `livestreams::${language}` : null,
+    () => api.livestreams({ language: language || undefined }),
+    60_000,
+  );
+  const visible = useVisible();
+  const items = useMemo(() => streams.data?.items.filter((card) =>
+    visible.channel(card) && (!langs.length || (card.language && langs.includes(card.language))),
+  ), [streams.data, visible, langs]);
+  return { langs, items, loading: streams.loading, error: streams.error, reload: streams.reload };
+}
 
 /** Reading stops after about a thousand streams; Kick failed to answer beyond that. */
 const MAX_PAGES = 10;
@@ -17,7 +39,7 @@ const EMPTY: Pool = { items: [], cursor: null, pages: 0 };
 
 /** Live streams of a category with the filters applied; reads further pages only while more matches are wanted. */
 export function useStreams(category: string, f: StreamFilters, query: string) {
-  const language = [...f.langs].sort().join(",");
+  const language = useLanguageParam(f.langs);
   const key = `${category}|${language}`;
   const [pool, setPool] = useState<Pool & { key: string }>({ ...EMPTY, key });
   const [error, setError] = useState<ApiError | null>(null);

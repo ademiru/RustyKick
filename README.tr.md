@@ -17,9 +17,11 @@ Windows x64 ve [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com
 
 Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan **Settings → Appearance → Language → Türkçe** yolunu izleyip **Apply and reload** düğmesine basın. Dil değişikliği arayüzü yeniden yükler ve oynatmayı durdurur.
 
-**Ayarlar → Görünüm → Tema** bölümünden **OLED** (varsayılan) veya kahverengi ve bakır tonlarındaki **Pas** temasını seçin. Seçiminiz bu cihazda saklanır. Tema, videonun renklerini değiştirmez.
+**Ayarlar → Görünüm → Tema** bölümünden **Kick** yeşili (varsayılan), **OLED** veya kahverengi ve bakır tonlarındaki **Pas** temasını seçin. Seçiminiz bu cihazda saklanır. Tema, videonun renklerini değiştirmez.
 
 `Ctrl+K` ile bir kanal veya kategori arayın. Canlı yayınları dile, izleyici sayısına, yayın süresine ve başlıktaki kelimelere göre filtreleyebilirsiniz. Başka bir sayfaya geçtiğinizde yayın mini oynatıcıda devam eder.
+
+**İzleme süresi ve ödüller:** Giriş yaptıysanız RustyKick'in kendi oynatıcısında canlı yayın izlemek, kick.com'daki gibi [Kick seviye XP'si](https://help.kick.com/en/articles/15332522-level-badges) kazandırır: oynatıcı, yayın oynarken bunu Kick'e bildirir; duraklattığınızda veya çıktığınızda bildirim durur. Kanal sayfasında **Seviye XP'si kazanılıyor** yazar, üst çubuktaki seviye rozeti parlar ve iki dakikada bir yenilenir. Kick yaklaşık iki dakikada 4 XP verir. [Kanal puanı](https://help.kick.com/en/articles/10709188-guide-to-channel-points) kanal başına gösterilir; izleme saati değildir.
 
 - Yayın takılıyorsa **Ayarlar → Yayın → Canlı gecikmesi** altında **Dengeli** veya **Kararlı** seçeneğini deneyin.
 - Sinema modunda sohbeti videonun yanında ya da üzerinde gösterebilirsiniz. **Ayarlar → Filtreler** bölümünden belirli kelimeleri ve kullanıcıları vurgulayabilir veya gizleyebilirsiniz.

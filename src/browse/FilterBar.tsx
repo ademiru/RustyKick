@@ -172,11 +172,17 @@ function chartHint(read: number) {
   return t(`The chart shows ${count} ${read === 1 ? "stream" : "streams"} loaded so far.`, `Grafik şu ana kadar okunan ${count} yayını gösteriyor.`);
 }
 
-function LanguagePanel({ f }: { f: StreamFilters }) {
+export function languageLabel(langs: string[]) {
+  return langs.length <= 2
+    ? langs.map((l) => LANGUAGES[l] ?? l).join(", ")
+    : t(`${langs.length} languages`, `${langs.length} dil`);
+}
+
+export function LanguagePanel({ langs }: { langs: string[] }) {
   return (
     <div className="checks checks-2">
       {Object.entries(LANGUAGES).map(([code, name]) => {
-        const on = f.langs.includes(code);
+        const on = langs.includes(code);
         return (
           <button
             key={code}
@@ -184,7 +190,7 @@ function LanguagePanel({ f }: { f: StreamFilters }) {
             role="checkbox"
             aria-checked={on}
             className="check"
-            onClick={() => setFilters({ langs: on ? f.langs.filter((l) => l !== code) : [...f.langs, code] })}
+            onClick={() => setFilters({ langs: on ? langs.filter((l) => l !== code) : [...langs, code] })}
           >
             <span className="check-box">{on && <Icon name="check" size={12} />}</span>
             {name}
@@ -316,6 +322,7 @@ export function FilterBar({ query, onQuery, result }: { query: string; onQuery: 
   const [open, setOpen] = useState<{ id: PanelId; el: HTMLElement } | null>(null);
   const close = useCallback(() => setOpen(null), []);
   const n = countActive(f);
+  const langsLabel = f.langs.length ? languageLabel(f.langs) : t("Language", "Dil");
   const content = Number(f.follow !== "any") + Number(f.mature !== "any") + Number(f.words.length > 0) + Number(f.without.length > 0);
 
   const button = (id: PanelId, text: string, on: boolean) => (
@@ -336,13 +343,7 @@ export function FilterBar({ query, onQuery, result }: { query: string; onQuery: 
     <div className="filterbar" data-sticky="">
       <SearchInput value={query} placeholder={t("Title or channel", "Başlık ya da kanal")} onChange={onQuery} />
       {button("viewers", ranged(f) ? `${f.average ? t("Average", "Ortalama") : t("Viewers", "İzleyici")}: ${rangeText(f)}` : t("Viewers", "İzleyici"), ranged(f))}
-      {button(
-        "langs",
-        f.langs.length === 0 ? t("Language", "Dil") : f.langs.length <= 2
-          ? f.langs.map((l) => LANGUAGES[l] ?? l).join(", ")
-          : t(`${f.langs.length} languages`, `${f.langs.length} dil`),
-        f.langs.length > 0,
-      )}
+      {button("langs", langsLabel, f.langs.length > 0)}
       {button("age", f.age === "any" ? t("Duration", "Süre") : nameOf(AGES, f.age), f.age !== "any")}
       {button("content", content ? t(`Content: ${content}`, `İçerik: ${content}`) : t("Content", "İçerik"), content > 0)}
       {(n > 0 || query) && (
@@ -379,7 +380,7 @@ export function FilterBar({ query, onQuery, result }: { query: string; onQuery: 
           className={`filter-pop ${WIDE.includes(open.id) ? "filter-pop-wide" : ""}`}
         >
           {open.id === "viewers" && <ViewersPanel f={f} result={result} />}
-          {open.id === "langs" && <LanguagePanel f={f} />}
+          {open.id === "langs" && <LanguagePanel langs={f.langs} />}
           {open.id === "age" && <Choices value={f.age} options={AGES} onChange={(age) => setFilters({ age })} />}
           {open.id === "content" && <ContentPanel f={f} />}
           {open.id === "sort" && (

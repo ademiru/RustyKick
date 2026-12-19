@@ -1,15 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { t } from "../lib/i18n";
-import { useStore } from "../lib/store";
-import { sourceTitle, stop, usePlayer } from "../state/player";
-import { prefs } from "../state/prefs";
-import { navigate } from "../state/router";
-import { Icon } from "../ui/Icon";
+import { useLayoutEffect, useRef, useState } from "react";
+import { usePlayer } from "../state/player";
+import { prefs, usePref } from "../state/prefs";
+import { PlayerBar } from "./PlayerBar";
 import { VideoSurface } from "./VideoSurface";
 
 const EDGE = 8;
-const TOPBAR = 32;
-const BAR = 66;
 const MIN_W = 240;
 const DRAG_PX = 4;
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(lo, v), Math.max(lo, hi));
@@ -17,51 +12,50 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(lo, v), M
 /** Distances from the window's right and bottom edges; growing then goes up and to the left. */
 type Box = { r: number; b: number; w: number };
 
-function fit({ r, b, w }: Box): Box {
-  const width = clamp(w, MIN_W, Math.min(innerWidth * 0.7, ((innerHeight - TOPBAR - BAR - 2 * EDGE) * 16) / 9));
+function fit({ r, b, w }: Box, top: number): Box {
+  const width = clamp(w, MIN_W, Math.min(innerWidth * 0.7, ((innerHeight - top - 2 * EDGE) * 16) / 9));
   return {
     w: width,
     r: clamp(r, EDGE, innerWidth - width - EDGE),
-    b: clamp(b, BAR + EDGE, innerHeight - TOPBAR - EDGE - (width * 9) / 16),
+    b: clamp(b, EDGE, innerHeight - top - EDGE - (width * 9) / 16),
   };
-}
-
-/** Until it is dragged, it sits in the page's corner and leaves chat free. */
-function home(w: number): Box {
-  const page = document.querySelector(".island")?.getBoundingClientRect();
-  return { r: innerWidth - (page?.right ?? innerWidth) + 16, b: BAR + 16, w };
 }
 
 /** Floating 16:9 player while browsing away from the stage. Drag it anywhere; its corner resizes it. */
 export function MiniPlayer() {
   const source = usePlayer((s) => s.source);
   const shown = usePlayer((s) => s.slot === "mini");
-  const saved = useStore(prefs, (s) => s.miniBox);
-  const width = useStore(prefs, (s) => s.miniWidth);
+  const saved = usePref("miniBox");
+  const width = usePref("miniWidth");
   const [live, setLive] = useState<Box | null>(null);
-  const [, relayout] = useState(0);
+  const [corner, setCorner] = useState({ right: 0, top: 0 });
   const moved = useRef(false);
 
-  // The page's corner moves with the window, the sidebar and chat.
-  useEffect(() => {
-    const page = document.querySelector(".island");
-    const again = () => relayout((n) => n + 1);
-    const ro = new ResizeObserver(again);
-    if (page) ro.observe(page);
-    window.addEventListener("resize", again);
+  // Follow the actual content corner as chat, navigation and window dimensions change.
+  useLayoutEffect(() => {
+    if (!shown) return;
+    const page = document.querySelector(".island")!;
+    const measure = () => {
+      const rect = page.getBoundingClientRect();
+      setCorner({ right: innerWidth - rect.right, top: rect.top });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(page);
+    window.addEventListener("resize", measure);
     return () => {
       ro.disconnect();
-      window.removeEventListener("resize", again);
+      window.removeEventListener("resize", measure);
     };
-  }, []);
+  }, [shown]);
   useLayoutEffect(() => setLive(null), [source?.channel.slug]);
 
   if (!source) return null;
-  const box = fit(live ?? (saved ? { r: saved[0], b: saved[1], w: width } : home(width)));
+  const box = fit(live ?? { r: saved?.[0] ?? corner.right + 16, b: saved?.[1] ?? 16, w: width }, corner.top);
 
   const start = (e: React.PointerEvent<HTMLDivElement>, resize: boolean) => {
     moved.current = false;
-    if (e.button !== 0 || (!resize && (e.target as Element).closest("button, .mini-size"))) return;
+    if (e.button !== 0 || (!resize && (e.target as Element).closest("button, .vc, .stats, .mini-size"))) return;
     if (resize) e.stopPropagation();
     const el = e.currentTarget;
     const { clientX: x, clientY: y, pointerId } = e;
@@ -75,7 +69,10 @@ export function MiniPlayer() {
         moved.current = true;
         el.setPointerCapture(pointerId);
       }
-      next = fit(resize ? { ...box, w: box.w - (Math.abs(dx) > Math.abs(dy) ? dx : (dy * 16) / 9) } : { ...box, r: box.r - dx, b: box.b - dy });
+      next = fit(
+        resize ? { ...box, w: box.w - (Math.abs(dx) > Math.abs(dy) ? dx : (dy * 16) / 9) } : { ...box, r: box.r - dx, b: box.b - dy },
+        corner.top,
+      );
       setLive(next);
     };
     const end = (ev: PointerEvent) => {
@@ -107,35 +104,7 @@ export function MiniPlayer() {
       }}
     >
       <VideoSurface slot="mini" compact>
-        <div className="mini-bar">
-          <button
-            type="button"
-            className="mini-back"
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate({ name: "channel", slug: source.channel.slug });
-            }}
-          >
-            <Icon name="external" size={12} />
-            <span>{t("back to channel", "kanala dön")}</span>
-          </button>
-          <button
-            type="button"
-            className="mini-close"
-            data-tip={t("Close", "Kapat")}
-            aria-label={t("Close", "Kapat")}
-            onClick={(e) => {
-              e.stopPropagation();
-              stop();
-            }}
-          >
-            <Icon name="x" size={12} />
-          </button>
-        </div>
-        <div className="mini-caption">
-          <span className="mini-name">{source.channel.name}</span>
-          <span className="mini-title">{sourceTitle(source)}</span>
-        </div>
+        {shown && <PlayerBar source={source} />}
       </VideoSurface>
       <div className="mini-size" onPointerDown={(e) => start(e, true)} />
     </div>

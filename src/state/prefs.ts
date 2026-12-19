@@ -1,5 +1,5 @@
 import { createStore, useStore } from "../lib/store";
-import { arrayOf, isBool, isNum, isStr, load, persist } from "../lib/storage";
+import { arrayOf, isBool, isNum, isStr, load, persist, save } from "../lib/storage";
 import type { LatencyMode } from "../player/liveSync";
 
 export type PinSort = "added" | "live" | "name";
@@ -21,7 +21,7 @@ const between =
 
 /** What the settings panel edits; "Varsayılana dön" restores one of these groups. */
 export const VIEW_DEFAULTS = {
-  theme: "oled" as "oled" | "rust",
+  theme: "kick" as "kick" | "oled" | "rust",
   latency: "low" as LatencyMode,
   fit: "contain" as Fit,
   stageSize: "fit" as StageSize,
@@ -53,6 +53,9 @@ export const CHAT_DEFAULTS = {
   chatDeleted: "label" as DeletedStyle,
   chatNotices: true,
   chatPinned: true,
+  chatGifters: true,
+  chatQuiet: false,
+  chatPinCollapsed: false,
   chatHideBots: false,
   chatHideCommands: false,
   /** Holds messages back until the video reaches the moment they were written. */
@@ -68,6 +71,13 @@ export const CHAT_DEFAULTS = {
 
 const strings = arrayOf(isStr);
 
+// The Kick look became the default after OLED and Rust; everyone starts on it once,
+// and a theme picked afterwards sticks.
+if (!load("kickDefault", false, isBool)) {
+  save("theme", VIEW_DEFAULTS.theme);
+  save("kickDefault", true);
+}
+
 export const prefs = createStore({
   sidebarOpen: load("sidebarOpen", true, isBool),
   chatOpen: load("chatOpen", true, isBool),
@@ -79,8 +89,11 @@ export const prefs = createStore({
   bandwidth: load("bandwidth", 20_000_000, between(1, 1e11)),
   pinSort: load("pinSort", "added", oneOf<PinSort>("added", "live", "name")),
   pinsOpen: load("pinsOpen", true, isBool),
+  /** Sidebar recommendations can be folded away; the setting stays. */
+  suggestedOpen: load("suggestedOpen", true, isBool),
+  aboutOpen: load("aboutOpen", true, isBool),
 
-  theme: load("theme", VIEW_DEFAULTS.theme, oneOf("oled", "rust")),
+  theme: load("theme", VIEW_DEFAULTS.theme, oneOf("kick", "oled", "rust")),
   latency: load("latency", VIEW_DEFAULTS.latency, oneOf<LatencyMode>("low", "balanced", "stable")),
   fit: load("fit", VIEW_DEFAULTS.fit, oneOf<Fit>("contain", "cover")),
   stageSize: load("stageSize", VIEW_DEFAULTS.stageSize, oneOf<StageSize>("fit", "wide")),
@@ -106,6 +119,10 @@ export const prefs = createStore({
   chatDeleted: load("chatDeleted", CHAT_DEFAULTS.chatDeleted, oneOf<DeletedStyle>("label", "dim", "hide")),
   chatNotices: load("chatNotices", CHAT_DEFAULTS.chatNotices, isBool),
   chatPinned: load("chatPinned", CHAT_DEFAULTS.chatPinned, isBool),
+  chatGifters: load("chatGifters", CHAT_DEFAULTS.chatGifters, isBool),
+  chatGiftersOpen: load("chatGiftersOpen", false, isBool),
+  chatQuiet: load("chatQuiet", CHAT_DEFAULTS.chatQuiet, isBool),
+  chatPinCollapsed: load("chatPinCollapsed", CHAT_DEFAULTS.chatPinCollapsed, isBool),
   chatHideBots: load("chatHideBots", CHAT_DEFAULTS.chatHideBots, isBool),
   chatHideCommands: load("chatHideCommands", CHAT_DEFAULTS.chatHideCommands, isBool),
   chatSync: load("chatSync", CHAT_DEFAULTS.chatSync, isBool),

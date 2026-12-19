@@ -102,6 +102,11 @@ impl Http {
         result
     }
 
+    /// A prepared request (extra headers) with the usual auth and error handling; never retried.
+    pub(crate) async fn run_request(&self, request: RequestBuilder, bearer: Option<&str>) -> Result<Value> {
+        self.run(request, bearer).await.0
+    }
+
     /// The answer, and how long Kick asked us to wait if it said so.
     async fn run(&self, request: RequestBuilder, bearer: Option<&str>) -> (Result<Value>, Option<Duration>) {
         let mut retry_after = None;

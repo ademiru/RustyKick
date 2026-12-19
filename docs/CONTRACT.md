@@ -39,6 +39,7 @@ type Channel = {
   id: number; userId: number; slug: string; name: string; verified: boolean;
   followers: number; bio: string; avatar: string | null; banner: string | null;
   chatroomId: number; chatModes: ChatModes; live: Live | null;
+  subscriberBadges: { months: number; src: string }[]; // highest matching month threshold first
   following: boolean | null; // null when signed out
 };
 type LiveCard = { slug: string; name: string; avatar: string | null; title: string; category: Category | null; language: string | null; viewers: number; viewersHidden: boolean /* the streamer hides the count: never show it */; mature: boolean; startedAt: string; thumbnail: string | null };
@@ -47,7 +48,7 @@ type Vod = { id: string /* uuid */; title: string; startedAt: string; durationMs
 type VodSource = { id: string; playbackUrl: string; durationMs: number };
 type Clip = { id: string; title: string; durationS: number; views: number; createdAt: string; creator: string; category: Category | null; thumbnail: string | null; channelSlug: string };
 type ClipSource = { id: string; videoUrl: string }; // HLS playlist (.m3u8), like live and VOD
-type Badge = { type: string; text: string; count: number | null }; // moderator, vip, og, broadcaster, founder, verified, staff, subscriber, sub_gifter, bot …
+type Badge = { type: string; text: string; count: number | null; src: string | null; tier: string | null; sortOrder: number | null };
 type Token = { text: string } | { emote: { id: number; name: string; src: string } };
 type ChatUser = { id: number; username: string; slug: string; color: string | null };
 type ChatMessage = {
@@ -86,11 +87,15 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | Command | Arguments | Returns |
 |---|---|---|
 | `auth_status` | `{}` | `Me \| null` |
+| `viewer_level` | `{}` | `{level: number, progressXp: number \| null, xpToNextLevel: number \| null, badge: string \| null}` from Kick |
+| `channel_points` | `{slug}` | `number` — the signed-in viewer's channel balance, not hours watched |
+| `watch_presence` | `{ channelId: number \| null, livestreamId: number \| null }` | `null`. While set, keeps Kick's viewer socket open for that live stream exactly as kick.com's player does (handshake 15 s, ping 30 s, `tracking.user.watch.livestream` every 120 s), so Kick credits watch time. The frontend sets it only while its player plays that stream for the signed-in viewer and clears it otherwise. Emits `presence: boolean` (socket up or not). |
 | `auth_login` | `{ language?: "en" \| "tr" }` | `Me`. Opens RustyKick's own login window on kick.com and resolves once the session is captured; rejects with `invalid` if the user closes the window |
 | `auth_logout` | `{}` | `null`. Clears the session and the login webview's cookies |
 | `followed_list` | `{}` | `FollowedChannel[]`, live first by viewers, then offline by name |
 | `follow_set` | `{ slug, follow }` | `null` on acceptance. No automatic retries. |
-| `follow_confirm` | `{ slug, follow, language?: "en" \| "tr" }` | Opens private in-app confirmation when restricted. Resolves on close, not success; refresh the channel and verify `following`. |
+| `follow_confirm` | `{ slug, follow, language?: "en" \| "tr" }` | When the API refuses: loads Kick's channel page out of sight, presses its own follow button (unfollow: "Following", then the confirmation), and closes as soon as Kick reports the new state. Shows the window after 10 s without confirmation. Resolves on close; refresh the channel and verify `following`. |
+| `channel_about` | `{ slug }` | `{panels: ChannelPanel[], gifters: GiftBoard[]}`: the About panels in the streamer's order and the sub gift leaderboards that are switched on (`week`, `month`, `all`) |
 | `chat_send` | `{ channelId, content, replyTo?: string /* parent message id */ }` | `null` |
 
 ### Realtime chat

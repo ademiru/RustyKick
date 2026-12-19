@@ -1,26 +1,131 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../api/commands";
-import type { SearchResult } from "../api/types";
+import type { SearchChannel, SearchResult } from "../api/types";
 import { fmtCompact } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
-import { useStore } from "../lib/store";
+import { createStore, useStore } from "../lib/store";
 import { addSearch, library, removeSearch } from "../state/library";
-import { navigate, replaceRoute } from "../state/router";
-import { CategoryTile, channelContext, TrackIndex, TrackList, TrackRow } from "../ui/cards";
-import { Avatar, EmptyState, ErrorState, LiveDot, Section, Verified } from "../ui/common";
+import { navigate, replaceRoute, useEntry } from "../state/router";
+import { CategoryTile, channelContext } from "../ui/cards";
+import { Avatar, EmptyState, ErrorState, Section, Skel, Verified } from "../ui/common";
 import { Icon } from "../ui/Icon";
-import { Page, RowSkeletons, TileSkeletons } from "./shared";
+import { Page, TileSkeletons } from "./shared";
+
+// The page owns the active editor so the query, results and keyboard selection stay in sync.
+// The header can unmount independently when entering theater mode.
+const searchSlot = createStore({ target: null as HTMLDivElement | null });
+const setSlot = (target: HTMLDivElement | null) => searchSlot.set({ target });
+
+function SearchField({ q, setQ, submit, active }: {
+  q: string;
+  setQ: (value: string) => void;
+  submit: () => void;
+  active?: boolean;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const label = t("Search channels or categories", "Kanal ya da kategori ara");
+  return (
+    <form
+      role="search"
+      className="rk-search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+        input.current?.focus();
+      }}
+    >
+      <button type="submit" aria-label={t("Search", "Ara")}>
+        <Icon name="search" size={20} />
+      </button>
+      <input
+        id="global-search"
+        ref={input}
+        autoFocus={active}
+        value={q}
+        aria-label={label}
+        placeholder={label}
+        autoComplete="off"
+        spellCheck={false}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+            e.stopPropagation();
+            if (q) setQ("");
+            else e.currentTarget.blur();
+          }
+        }}
+      />
+      {q ? (
+        <button
+          type="button"
+          aria-label={t("Clear search", "Aramayı temizle")}
+          onClick={() => {
+            setQ("");
+            input.current?.focus();
+          }}
+        >
+          <Icon name="x" size={15} />
+        </button>
+      ) : (
+        <label htmlFor="global-search"><kbd>Ctrl K</kbd></label>
+      )}
+    </form>
+  );
+}
+
+function StartSearch() {
+  const [q, setQ] = useState("");
+  return <SearchField q={q} setQ={setQ} submit={() => navigate({ name: "search", q: q.trim() || undefined })} />;
+}
+
+export function SearchHeader() {
+  const entry = useEntry();
+  return (
+    <div className="rk-search-slot" ref={setSlot}>
+      {entry.route.name !== "search" && <StartSearch key={entry.key} />}
+    </div>
+  );
+}
+
+/** One channel in the results; the best match gets a larger card of its own. */
+function ChannelHit({ c, top, onOpen }: { c: SearchChannel; top: boolean; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`search-hit${top ? " search-top" : ""}`}
+      data-live={c.isLive ? "" : undefined}
+      onClick={onOpen}
+      onContextMenu={channelContext(c)}
+    >
+      <Avatar src={c.avatar} name={c.name} size={top ? 84 : 44} live={c.isLive} />
+      <span className="search-hit-text">
+        {top && <span className="search-kicker">{t("Top result", "En iyi eşleşme")}</span>}
+        <span className="search-hit-name">
+          {c.name}
+          {c.verified && <Verified size={top ? 16 : 12} />}
+        </span>
+        <span className="search-hit-meta">
+          {c.isLive ? <span className="search-live">{t("LIVE", "CANLI")}</span> : <span>{t("Offline", "Çevrimdışı")}</span>}
+          <span className="tnum">{t(`${fmtCompact(c.followers)} followers`, `${fmtCompact(c.followers)} takipçi`)}</span>
+        </span>
+      </span>
+      {top && (
+        <span className="search-go">
+          <Icon name={c.isLive ? "play" : "forward"} size={14} />
+          {c.isLive ? t("Watch", "İzle") : t("Open", "Aç")}
+        </span>
+      )}
+    </button>
+  );
+}
 
 export function Search({ q: initial }: { q?: string }) {
   const [q, setQ] = useState(initial ?? "");
   const [debounced, setDebounced] = useState(q.trim());
-  const input = useRef<HTMLInputElement>(null);
+  const target = useStore(searchSlot, (s) => s.target);
   const searches = useStore(library, (s) => s.searches);
-
-  useEffect(() => {
-    input.current?.focus();
-  }, []);
 
   useEffect(() => {
     const id = window.setTimeout(() => setDebounced(q.trim()), 220);
@@ -42,28 +147,18 @@ export function Search({ q: initial }: { q?: string }) {
 
   return (
     <Page>
-      <label className="search-field">
-        <Icon name="search" size={16} />
-        <input
-          ref={input}
-          value={q}
-          placeholder={t("Search channels or categories", "Kanal ya da kategori ara")}
-          spellCheck={false}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && q) {
-              e.stopPropagation();
-              setQ("");
-            }
-            if (e.key === "Enter" && res.data?.channels[0]) open(res.data.channels[0].slug);
+      {target && createPortal(
+        <SearchField
+          active
+          q={q}
+          setQ={setQ}
+          submit={() => {
+            if (typing) setDebounced(q.trim());
+            else if (res.data?.channels[0]) open(res.data.channels[0].slug);
           }}
-        />
-        {q && (
-          <button type="button" className="search-clear" aria-label={t("Clear search", "Aramayı temizle")} onClick={() => (setQ(""), input.current?.focus())}>
-            <Icon name="x" size={12} />
-          </button>
-        )}
-      </label>
+        />,
+        target,
+      )}
 
       {debounced.length < 2 ? (
         searches.length > 0 ? (
@@ -72,6 +167,7 @@ export function Search({ q: initial }: { q?: string }) {
               {searches.map((s) => (
                 <span key={s} className="chip">
                   <button type="button" onClick={() => setQ(s)}>
+                    <Icon name="history" size={13} />
                     {s}
                   </button>
                   <button type="button" className="chip-x" aria-label={t(`Remove ${s} from recent searches`, `${s} aramasını sil`)} onClick={() => removeSearch(s)}>
@@ -100,42 +196,17 @@ export function Search({ q: initial }: { q?: string }) {
         <div className="search-results" data-stale={typing || (res.loading && !!res.data) ? "" : undefined}>
           {(!res.data || res.data.channels.length > 0) && (
             <Section title={t("Channels", "Kanallar")}>
-              <TrackList
-                cols="28px minmax(0,1fr) 120px 90px"
-                head={["#", t("Channel", "Kanal"), t("Status", "Durum"), <span className="ta-r">{t("Followers", "Takipçi")}</span>]}
-              >
-                {!res.data ? (
-                  <RowSkeletons n={5} cols={4} />
-                ) : (
-                  res.data.channels.slice(0, 10).map((c, i) => (
-                    <TrackRow key={c.slug} tall onClick={() => open(c.slug)} onContextMenu={channelContext(c)}>
-                      <TrackIndex n={i + 1} />
-                      <span className="track-main" role="cell">
-                        <Avatar src={c.avatar} name={c.name} size={28} />
-                        <span className="track-text">
-                          <span className="track-title">
-                            {c.name}
-                            {c.verified && <Verified size={12} />}
-                          </span>
-                          <span className="track-sub">kick.com/{c.slug}</span>
-                        </span>
-                      </span>
-                      <span className="track-muted" role="cell">
-                        {c.isLive ? (
-                          <>
-                            <LiveDot /> {t("Live", "Canlı")}
-                          </>
-                        ) : (
-                          t("Offline", "Çevrimdışı")
-                        )}
-                      </span>
-                      <span className="track-muted tnum ta-r" role="cell">
-                        {fmtCompact(c.followers)}
-                      </span>
-                    </TrackRow>
-                  ))
-                )}
-              </TrackList>
+              {!res.data ? (
+                <div className="search-channels">
+                  {[0, 1, 2, 3, 4, 5].map((i) => <Skel key={i} w="100%" h={i ? 64 : 140} r={12} className={i ? undefined : "search-top"} />)}
+                </div>
+              ) : (
+                <div className="search-channels">
+                  {res.data.channels.slice(0, 11).map((c, i) => (
+                    <ChannelHit key={c.slug} c={c} top={i === 0} onOpen={() => open(c.slug)} />
+                  ))}
+                </div>
+              )}
             </Section>
           )}
           {(!res.data || res.data.categories.length > 0) && (

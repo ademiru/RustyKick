@@ -4,6 +4,7 @@ import { t } from "../lib/i18n";
 import { playbackStats, setFullscreen, setTheater, setVolume, sourceTitle, usePlayer, type PlaybackStats } from "../state/player";
 import { prefs, usePref } from "../state/prefs";
 import { useCinema } from "../state/view";
+import { IconButton } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { CaptureButtons, GrabsButton, PlayButtons, Progress, Quality, SettingsButton, ViewButtons, Volume } from "./controls";
 import { fmtBitrate, fmtSeconds, fmtSpeed } from "./playbackFormat";
@@ -52,11 +53,15 @@ const own = {
   onDoubleClick: (e: React.MouseEvent) => e.stopPropagation(),
 };
 
-/** Glass controls over the video. */
-export function VideoControls() {
+/** The same transport and tools follow the picture, including into the corner. */
+export function VideoControls({ mini = false }: { mini?: boolean }) {
   const cinema = useCinema();
   const fullscreen = usePlayer((s) => s.fullscreen);
   const title = usePlayer((s) => (s.source ? `${s.source.channel.name} · ${sourceTitle(s.source)}` : ""));
+  const floating = usePlayer((s) => s.slot === "mini");
+  const [expanded, setExpanded] = useState(false);
+  // The scrolled-off stage stays mounted. Only the visible surface needs a playback clock.
+  if (floating !== mini) return null;
   return (
     <>
       {cinema && (
@@ -84,10 +89,34 @@ export function VideoControls() {
             <Volume />
           </div>
           <div className="vc-group">
-            <Quality />
-            <CaptureButtons />
-            <GrabsButton />
-            <SettingsButton />
+            <div
+              className="vc-tools"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setExpanded(false);
+              }}
+              onKeyDown={(e) => {
+                if (expanded && e.key === "Escape") {
+                  e.stopPropagation();
+                  setExpanded(false);
+                  e.currentTarget.querySelector<HTMLButtonElement>(".vc-more")?.focus();
+                }
+              }}
+            >
+              <IconButton
+                className="vc-more"
+                variant="glyph"
+                icon="more"
+                tip={t("More player controls", "Diğer oynatıcı kontrolleri")}
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              />
+              <div className="vc-tools-row">
+                <Quality />
+                <CaptureButtons />
+                <GrabsButton />
+                <SettingsButton />
+              </div>
+            </div>
             <ViewButtons />
           </div>
         </div>
@@ -102,8 +131,9 @@ export function wheelVolume(e: React.WheelEvent) {
   setVolume((muted ? 0 : volume) + (e.deltaY < 0 ? 0.05 : -0.05));
 }
 
-export function StatsOverlay() {
-  const open = usePref("statsOpen");
+export function StatsOverlay({ mini = false }: { mini?: boolean }) {
+  const floating = usePlayer((s) => s.slot === "mini");
+  const open = usePref("statsOpen") && floating === mini;
   const [s, setS] = useState<PlaybackStats | null>(null);
   useEffect(() => {
     if (!open) return;

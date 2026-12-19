@@ -72,6 +72,7 @@ async fn forget(app: &AppHandle) -> Result<(), ApiError> {
     let state = app.state::<AppState>();
     let had_session = state.kick.signed_in();
     state.kick.set_session(None);
+    state.presence.set(state.kick.clone(), None);
     if let Some(window) = app.get_webview_window(FOLLOW_WINDOW) {
         let _ = window.destroy();
     }
@@ -121,8 +122,9 @@ pub async fn logout(app: &AppHandle) -> Result<(), ApiError> {
     forget(app).await
 }
 
-/// The channel page handles interactive confirmation. No session data crosses the frontend IPC.
-pub async fn confirm_follow(app: &AppHandle, slug: &str, follow: bool, turkish: bool) -> Result<(), ApiError> {
+/// Follows or unfollows on Kick's own page, which Kick's follow limits accept when the API refuses.
+/// No session data crosses frontend IPC; the command resolves when the window closes.
+pub async fn follow_window(app: &AppHandle, slug: &str, follow: bool, turkish: bool) -> Result<(), ApiError> {
     use tauri::webview::{Cookie, NewWindowResponse};
 
     if slug.is_empty() || slug.len() > 100 || !slug.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
@@ -133,15 +135,15 @@ pub async fn confirm_follow(app: &AppHandle, slug: &str, follow: bool, turkish: 
     let main = app.get_webview_window("main").ok_or_else(|| ApiError::internal("missing main window"))?;
     let url = Url::parse(&format!("{KICK_HOME}{slug}")).map_err(|_| ApiError::invalid("invalid channel"))?;
     let blank = Url::parse("about:blank").expect("valid blank page");
-    let error = |_| ApiError::internal("could not open the confirmation window");
-    let action = match (turkish, follow) {
+    let error = |_| ApiError::internal("could not open Kick");
+    let prompt = match (turkish, follow) {
         (true, true) => "Takip et ve bu pencereyi kapat",
         (true, false) => "Takipten çık ve bu pencereyi kapat",
         (false, true) => "Follow and close this window",
         (false, false) => "Unfollow and close this window",
     };
     let window = WebviewWindowBuilder::new(app, FOLLOW_WINDOW, WebviewUrl::External(blank))
-        .title(format!("RustyKick · {slug} · {action}"))
+        .title(format!("RustyKick · {slug} · {prompt}"))
         .inner_size(860.0, 650.0)
         .parent(&main).map_err(error)?
         .center()
@@ -161,17 +163,69 @@ pub async fn confirm_follow(app: &AppHandle, slug: &str, follow: bool, turkish: 
         }
     });
     let encoded = percent_encoding::utf8_percent_encode(&token, percent_encoding::NON_ALPHANUMERIC).to_string();
-    let cookie = Cookie::build((SESSION_COOKIE, encoded)).domain("kick.com").path("/").secure(true).http_only(true).build();
+    // kick.com's own scripts read this cookie to authorize their API calls (the follow button among
+    // them), exactly as kick.com sets it; hidden from them, the page only looks signed in.
+    let cookie = Cookie::build((SESSION_COOKIE, encoded)).domain("kick.com").path("/").secure(true).http_only(false).build();
     if state.kick.session().as_ref() != Some(&token) {
         let _ = window.destroy();
         return Err(ApiError::unauthorized("session changed"));
     }
-    if let Err(err) = window.set_cookie(cookie).and_then(|_| window.navigate(url)).and_then(|_| window.show()) {
+    // The page works out of sight; the window only shows up if that stalls.
+    if let Err(err) = window.set_cookie(cookie).and_then(|_| window.navigate(url)) {
         let _ = window.destroy();
         return Err(error(err));
     }
-    let _ = window.set_focus();
-    rx.await.map_err(|_| ApiError::internal("confirmation interrupted"))
+    tauri::async_runtime::spawn(press_follow(app.clone(), window.clone(), slug.to_owned(), follow));
+    rx.await.map_err(|_| ApiError::internal("Kick window interrupted"))
+}
+
+/// Kick's follow button, by the labels its English and Turkish pages use, pressed once per page.
+/// Unfollowing presses "Following" and then the "Unfollow" Kick asks to confirm with.
+fn follow_script(want: bool) -> String {
+    let (press, confirm) = if want {
+        (r#"["Follow","Takip Et"]"#, "[]")
+    } else {
+        (r#"["Following","Takip ediliyor"]"#, r#"["Unfollow","Takibi Bırak"]"#)
+    };
+    format!(
+        r#"(() => {{
+  const named = (labels) => (b) => labels.includes(b.getAttribute("aria-label")) || labels.includes(b.innerText.trim());
+  const usable = (b) => !b.disabled && !b.hasAttribute("inert") && b.getAttribute("aria-hidden") !== "true";
+  const confirm = [...document.querySelectorAll('[role="dialog"] button, [role="alertdialog"] button')].find((b) => named({confirm})(b) && usable(b));
+  if (confirm) return confirm.click();
+  if (window.__rustykickPressed) return;
+  const button = [...document.querySelectorAll("button")].find((b) => named({press})(b) && usable(b));
+  if (button) {{ window.__rustykickPressed = true; button.click(); }}
+}})()"#
+    )
+}
+
+/// Presses follow on the page and closes it as soon as Kick confirms the change.
+/// Shown after ten seconds without a confirmation, so the viewer can finish it by hand.
+async fn press_follow(app: AppHandle, window: tauri::WebviewWindow, slug: String, want: bool) {
+    const STEP: Duration = Duration::from_millis(750);
+    let script = follow_script(want);
+    for step in 0u32..80 {
+        tokio::time::sleep(STEP).await;
+        if app.get_webview_window(FOLLOW_WINDOW).is_none() {
+            return;
+        }
+        let _ = window.eval(&script);
+        if step % 2 == 1 {
+            match app.state::<AppState>().kick.follow_state(&slug).await {
+                Ok(Some(now)) if now == want => {
+                    let _ = window.destroy();
+                    return;
+                }
+                Ok(_) => {}
+                Err(err) => log::warn!("follow check for {slug}: {err}"),
+            }
+        }
+        if step == 13 {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }
 }
 
 pub async fn login(app: &AppHandle, turkish: bool) -> Result<Me, ApiError> {

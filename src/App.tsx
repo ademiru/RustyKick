@@ -9,19 +9,19 @@ import { Home } from "./pages/Home";
 import { Recent } from "./pages/Recent";
 import { Search } from "./pages/Search";
 import { initAuth } from "./state/auth";
+import { initPresence } from "./state/presence";
 import { initChatEvents } from "./state/chat";
 import { initLiveWatch } from "./state/live";
 import { initGrabs } from "./state/grabs";
 import { prefs, usePref } from "./state/prefs";
 import { setScroller, useEntry, type Route } from "./state/router";
 import { MiniPlayer } from "./shell/Overlays";
-import { PlayerBar } from "./shell/PlayerBar";
 import { PanelHost } from "./shell/SettingsPanel";
 import { useShortcuts } from "./shell/shortcuts";
 import { VideoSurface } from "./shell/VideoSurface";
 import { Sidebar } from "./shell/Sidebar";
 import { TopBar } from "./shell/TopBar";
-import { useBarShown, useChatShown, useCinema, useZoom } from "./state/view";
+import { useChatShown, useCinema, useZoom } from "./state/view";
 import { MenuHost } from "./ui/Menu";
 import { ToastHost } from "./ui/Toasts";
 import { TooltipHost } from "./ui/Tooltip";
@@ -78,7 +78,6 @@ export default function App() {
   const sidebarOpen = useStore(prefs, (s) => s.sidebarOpen);
   const cinema = useCinema();
   const showChat = useChatShown();
-  const bar = useBarShown();
   const overlay = usePref("theaterChat") === "overlay" && cinema;
   const side = usePref("chatSide");
   const fit = usePref("fit");
@@ -90,7 +89,7 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const offs = [initAuth(), initChatEvents(), initLiveWatch(), initGrabs()];
+    const offs = [initAuth(), initChatEvents(), initLiveWatch(), initGrabs(), initPresence()];
     return () => offs.forEach((off) => off());
   }, []);
 
@@ -102,7 +101,6 @@ export default function App() {
     <div
       className="app"
       data-cinema={cinema ? "" : undefined}
-      data-bar={bar ? "" : undefined}
       data-chat-side={side}
       data-fit={fit}
       data-stage={stage}
@@ -114,7 +112,6 @@ export default function App() {
         {showChat && <ChatPanel overlay={overlay} />}
       </div>
       {!cinema && <MiniPlayer />}
-      {bar && <PlayerBar />}
       <PanelHost />
       <MenuHost />
       <TooltipHost />

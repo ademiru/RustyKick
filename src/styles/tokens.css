@@ -1,21 +1,24 @@
 :root {
-  /* surfaces: OLED black app, tonal steps for regions and controls */
+  /* Kick: graphite panels and high-contrast green actions */
   --bg: #000;
-  --s0: #0b0b0c; /* sidebar, chat */
-  --s1: #0e0e10; /* content island */
-  --s2: #141416; /* hover rows, inputs */
-  --s3: #1c1c1f; /* selected nav, skeleton, bordered button hover */
-  --s4: #222226; /* menus, tooltips, toasts */
-  --s5: #2c2c31; /* hover inside floating surfaces */
-  --line: #222225; /* hairline: track list border, separators, player bar top */
-  --line-strong: #2e2e33; /* control borders */
+  --s0: #15181c;
+  --s1: #0b0d10;
+  --s2: #1b1f24;
+  --s3: #24292f;
+  --s4: #30353c;
+  --s5: #3b4149;
+  --line: #252a30;
+  --line-strong: #39414a;
 
-  --t1: #f4f4f5;
-  --t2: #b3b3b9;
-  --t3: #7d7d85;
-  --t4: #55555c;
+  --t1: #f8fafb;
+  --t2: #c8ced5;
+  --t3: #a0a8b3;
+  --t4: #858f9c;
 
-  --live: #d6484d;
+  --accent: #53fc18;
+  --accent-ink: #10160c;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --live: #ff4054;
   --mention: rgb(214 177 92 / 0.09);
   --mention-edge: rgb(214 177 92 / 0.55);
 
@@ -34,11 +37,9 @@
   --r10: 10px;
   --r12: 12px;
 
-  --topbar: 32px;
-  --playerbar: 66px;
-  --sidebar: 200px;
-  --chat: clamp(288px, 21vw, 360px);
-  --gap: 8px;
+  --topbar: 56px;
+  --sidebar: 232px;
+  --chat: clamp(300px, 23vw, 380px);
 
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -47,6 +48,18 @@
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   color-scheme: dark;
+}
+
+:root[data-theme="oled"] {
+  --s0: #080809;
+  --s1: #000;
+  --s2: #121214;
+  --s3: #1b1b1e;
+  --s4: #252529;
+  --s5: #313137;
+  --line: #202023;
+  --line-strong: #333338;
+  --accent: #f5f5f6;
 }
 
 :root[data-theme="rust"] {
@@ -64,6 +77,8 @@
   --t3: #b29481;
   --t4: #8c7060;
   --copper: #f1a16d;
+  --accent: var(--copper);
+  --accent-ink: #27140c;
   --live: #f07647;
   --glass: rgb(34 22 16 / 0.78);
   --glass-strong: rgb(38 24 17 / 0.89);

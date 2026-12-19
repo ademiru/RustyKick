@@ -29,6 +29,7 @@ async function confirmInApp(slug: string, name: string, wanted: boolean) {
     }
   };
   try {
+    toast(wanted ? t(`Following ${name} on Kick…`, `${name} Kick üzerinden takip ediliyor…`) : t(`Unfollowing ${name} on Kick…`, `${name} Kick üzerinden takipten çıkarılıyor…`));
     await api.followConfirm(slug, wanted);
     await check();
   } catch (e) {

@@ -6,6 +6,12 @@ import { language } from "./lib/i18n";
 import App from "./App";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/navigation.css";
+import "./styles/discovery.css";
+import "./styles/watch.css";
+import "./styles/badges.css";
+import "./styles/progress.css";
+import "./styles/motion.css";
 
 document.documentElement.lang = language;
 void initUpdates();
