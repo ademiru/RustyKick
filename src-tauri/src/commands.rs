@@ -1,5 +1,6 @@
 //! The commands of `docs/CONTRACT.md`. All async: none blocks the main thread.
 
+use kick_core::rewards::{ChannelReward, Challenge, DropCampaign, InventoryItem, Reveal, Streak};
 use kick_core::types::*;
 use kick_core::{ApiError, RealtimeEvent};
 use tauri::{AppHandle, Emitter, State};
@@ -119,6 +120,53 @@ pub async fn follow_confirm(app: AppHandle, slug: String, follow: bool, language
 #[tauri::command]
 pub async fn channel_standing(app: AppHandle, state: State<'_, AppState>, channel_id: u64, slug: String, username: String) -> Res<kick_core::ChannelStanding> {
     auth::check_unauthorized(&app, state.kick.channel_standing(channel_id, &slug, &username).await).await
+}
+
+// ---------------------------------------------------------------- rewards
+
+#[tauri::command]
+pub async fn rewards_challenges(app: AppHandle, state: State<'_, AppState>) -> Res<Vec<Challenge>> {
+    auth::check_unauthorized(&app, state.kick.challenges().await).await
+}
+
+#[tauri::command]
+pub async fn rewards_claim_challenge(app: AppHandle, state: State<'_, AppState>, id: String) -> Res<Reveal> {
+    auth::check_unauthorized(&app, state.kick.claim_challenge(&id).await).await
+}
+
+#[tauri::command]
+pub async fn rewards_streak(app: AppHandle, state: State<'_, AppState>) -> Res<Streak> {
+    auth::check_unauthorized(&app, state.kick.streak().await).await
+}
+
+#[tauri::command]
+pub async fn rewards_drops(app: AppHandle, state: State<'_, AppState>) -> Res<Vec<DropCampaign>> {
+    auth::check_unauthorized(&app, state.kick.drops().await).await
+}
+
+#[tauri::command]
+pub async fn rewards_claim_drop(app: AppHandle, state: State<'_, AppState>, campaign_id: String, reward_id: String) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.claim_drop(&campaign_id, &reward_id).await).await
+}
+
+#[tauri::command]
+pub async fn rewards_inventory(app: AppHandle, state: State<'_, AppState>) -> Res<Vec<InventoryItem>> {
+    auth::check_unauthorized(&app, state.kick.inventory().await).await
+}
+
+#[tauri::command]
+pub async fn rewards_mark_seen(app: AppHandle, state: State<'_, AppState>, ids: Vec<String>) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.mark_rewards_seen(&ids).await).await
+}
+
+#[tauri::command]
+pub async fn channel_rewards(state: State<'_, AppState>, slug: String) -> Res<Vec<ChannelReward>> {
+    state.kick.channel_rewards(&slug).await
+}
+
+#[tauri::command]
+pub async fn redeem_reward(app: AppHandle, state: State<'_, AppState>, slug: String, reward_id: String, message: String) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.redeem_reward(&slug, &reward_id, &message).await).await
 }
 
 /// What the player is playing live right now (`None` when nothing): Kick credits that watch time.

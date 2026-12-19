@@ -8,6 +8,7 @@ export type Route =
   | { name: "categories" }
   | { name: "category"; slug: string }
   | { name: "clips" }
+  | { name: "rewards" }
   | { name: "channel"; slug: string };
 
 type Entry = { route: Route; key: number; scroll: number };

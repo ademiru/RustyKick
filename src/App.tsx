@@ -7,6 +7,7 @@ import { Clips } from "./pages/Clips";
 import { Following } from "./pages/Following";
 import { Home } from "./pages/Home";
 import { Recent } from "./pages/Recent";
+import { Rewards } from "./pages/Rewards";
 import { Search } from "./pages/Search";
 import { initAuth } from "./state/auth";
 import { initPresence } from "./state/presence";
@@ -42,6 +43,8 @@ function PageFor({ route }: { route: Route }) {
       return <CategoryPage slug={route.slug} />;
     case "clips":
       return <Clips />;
+    case "rewards":
+      return <Rewards />;
     case "channel":
       return <ChannelPage slug={route.slug} />;
   }

@@ -11,6 +11,7 @@ import "./styles/discovery.css";
 import "./styles/watch.css";
 import "./styles/badges.css";
 import "./styles/progress.css";
+import "./styles/rewards.css";
 import "./styles/motion.css";
 
 document.documentElement.lang = language;

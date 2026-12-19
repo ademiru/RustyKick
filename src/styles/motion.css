@@ -204,12 +204,7 @@ button.panel:hover .panel-art img {
 button.panel {
   transition:
     border-color var(--fast) var(--ease),
-    transform var(--med) var(--ease-out),
-    box-shadow var(--med) var(--ease-out);
-}
-
-button.panel:hover {
-  box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--accent) 45%, transparent);
+    transform var(--med) var(--ease-out);
 }
 
 /* ---------------------------------------------------------------- reduced motion */

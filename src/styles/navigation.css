@@ -162,10 +162,7 @@
 .search-top.search-hit {
   gap: 20px;
   padding: 20px 24px;
-  border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
-  background:
-    radial-gradient(90% 160% at 0% 50%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
-    var(--s1);
+  background: var(--s1);
 }
 
 .search-top .search-hit-name {
@@ -422,6 +419,18 @@
   font-weight: 750;
   text-transform: uppercase;
   letter-spacing: .045em;
+}
+
+.rk-count[data-ready] {
+  color: var(--accent);
+}
+
+.rk-ready-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: xp-beat 2s var(--ease) infinite;
 }
 
 .sidebar .rk-rail-toggle {

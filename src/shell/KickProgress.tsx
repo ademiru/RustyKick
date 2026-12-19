@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { api } from "../api/commands";
-import type { Channel, ChannelStanding } from "../api/types";
+import type { Channel, ChannelReward, ChannelStanding } from "../api/types";
 import { fmtDate, fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
-import { signIn, useMe } from "../state/auth";
+import { handleSessionError, signIn, useMe } from "../state/auth";
 import { usePlayer } from "../state/player";
 import { usePresence } from "../state/presence";
+import { toast } from "../state/toasts";
+import { Button, IconButton, Skel } from "../ui/common";
 import { Icon } from "../ui/Icon";
 
 /** "1 year 3 months", "4 months", "12 days": how long since `iso`. */
@@ -58,6 +61,102 @@ function Standing({ channel, username }: { channel: Channel; username: string })
   );
 }
 
+/**
+ * The streamer's channel-point rewards, opened in place under the points: a price list where
+ * picking one brings up a single confirmation bar. Spending works exactly like kick.com's.
+ */
+function RewardsShelf({ channel, points, onSpent, onClose }: {
+  channel: Channel;
+  points: number | undefined;
+  onSpent: () => void;
+  onClose: () => void;
+}) {
+  const list = useQuery<ChannelReward[]>(`channel-rewards:${channel.slug}`, () => api.channelRewards(channel.slug), 2 * 60_000);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const reward = list.data?.find((r) => r.id === picked) ?? null;
+  const missing = reward && points != null ? Math.max(0, reward.cost - points) : 0;
+
+  const redeem = async (r: ChannelReward) => {
+    setBusy(true);
+    try {
+      await api.redeemReward(channel.slug, r.id, message);
+      toast(t(`Redeemed “${r.title}”`, `“${r.title}” alındı`));
+      setPicked(null);
+      setMessage("");
+      onSpent();
+    } catch (e) {
+      handleSessionError(e, t("Couldn’t redeem the reward", "Ödül alınamadı"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="cp-shelf" aria-label={t("Channel point rewards", "Kanal puanı ödülleri")}>
+      <header className="cp-head">
+        <div>
+          <h3>{t("Spend channel points", "Kanal puanı harca")}</h3>
+          <span>
+            {list.data ? t(`${list.data.length} rewards from ${channel.name}`, `${channel.name} · ${list.data.length} ödül`) : channel.name}
+          </span>
+        </div>
+        <strong className="tnum">{points == null ? "—" : t(`${fmtInt(points)} points`, `${fmtInt(points)} puan`)}</strong>
+        <IconButton variant="glyph" icon="x" tip={t("Close", "Kapat")} onClick={onClose} />
+      </header>
+
+      {list.error && !list.data ? (
+        <p className="cp-empty">{t("Rewards unavailable.", "Ödüller alınamadı.")}</p>
+      ) : !list.data ? (
+        <div className="cp-grid">{[0, 1, 2, 3].map((i) => <Skel key={i} w="100%" h={58} r={8} />)}</div>
+      ) : !list.data.length ? (
+        <p className="cp-empty">{t("This channel has no rewards yet.", "Bu kanalın henüz ödülü yok.")}</p>
+      ) : (
+        <div className="cp-grid" role="listbox" aria-label={t("Rewards", "Ödüller")}>
+          {list.data.map((r) => {
+            const short = points != null && points < r.cost;
+            return (
+              <button key={r.id} type="button" role="option" className="cp-reward" aria-selected={picked === r.id}
+                disabled={r.paused} data-short={short ? "" : undefined}
+                onClick={() => {
+                  setPicked(picked === r.id ? null : r.id);
+                  setMessage("");
+                }}>
+                <span className="cp-title">{r.title}</span>
+                <span className="cp-cost tnum">
+                  {fmtInt(r.cost)}
+                  {short && <small>{t(`${fmtInt(r.cost - (points ?? 0))} short`, `${fmtInt(r.cost - (points ?? 0))} eksik`)}</small>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {reward && (
+        <footer className="cp-confirm">
+          <div className="cp-confirm-what">
+            <strong>{reward.title}</strong>
+            {reward.description && <span>{reward.description}</span>}
+          </div>
+          {reward.inputRequired && (
+            <input type="text" maxLength={500} placeholder={reward.prompt || t("Your message", "Mesajın")} value={message}
+              onChange={(e) => setMessage(e.target.value)} autoFocus />
+          )}
+          <Button onClick={() => setPicked(null)}>{t("Cancel", "Vazgeç")}</Button>
+          <Button variant="primary" disabled={busy || missing > 0 || (reward.inputRequired && !message.trim())}
+            onClick={() => void redeem(reward)}>
+            {missing > 0
+              ? t(`${fmtInt(missing)} more points needed`, `${fmtInt(missing)} puan daha gerekli`)
+              : t(`Redeem · ${fmtInt(reward.cost)}`, `Al · ${fmtInt(reward.cost)} puan`)}
+          </Button>
+        </footer>
+      )}
+    </section>
+  );
+}
+
 /** Channel points, the viewer's standing, and whether watching here is earning Kick level XP. */
 export function KickProgress({ channel, live }: { channel: Channel; live: boolean }) {
   const me = useMe();
@@ -65,28 +164,36 @@ export function KickProgress({ channel, live }: { channel: Channel; live: boolea
   const here = usePlayer((s) => s.source?.kind === "live" && s.source.channel.slug === channel.slug);
   const { data, error, reload, loading } = useQuery(me ? `points:${channel.slug}:${me.id}` : null,
     () => api.channelPoints(channel.slug), 60_000);
+  const [shelf, setShelf] = useState(false);
   if (!me && !live) return null;
 
   return (
-    <div className="kick-progress">
-      {me && <button type="button" className="kick-points" disabled={loading} onClick={reload}
-        data-tip={error ? t("Points unavailable. Retry", "Puan alınamadı. Tekrar dene") : t("Refresh channel points", "Kanal puanını yenile")}>
-        <Icon name="star" /><strong>{data == null ? (loading ? "…" : "—") : fmtInt(data)}</strong>
-        {t("Channel points", "Kanal puanı")}<Icon name="refresh" size={13} />
-      </button>}
-      {!live ? null : !me ? (
-        <button type="button" className="kick-signin" onClick={() => void signIn()}>
-          <Icon name="login" />
-          {t("Sign in to earn level XP", "Seviye XP'si için giriş yap")}
-        </button>
-      ) : (
-        <span className="kick-xp" data-on={earning && here ? "" : undefined}
-          data-tip={t("Kick credits watch time while this player plays the stream.", "Bu oynatıcı yayını oynattıkça Kick izleme süresini sayar.")}>
-          <span className="kick-xp-dot" />
-          {earning && here ? t("Earning level XP", "Seviye XP'si kazanılıyor") : t("Play to earn level XP", "XP için yayını oynat")}
-        </span>
-      )}
-      {me && <Standing channel={channel} username={me.username} />}
-    </div>
+    <>
+      <div className="kick-progress">
+        {me && <button type="button" className="kick-points" aria-expanded={shelf}
+          onClick={() => {
+            if (!shelf) reload();
+            setShelf(!shelf);
+          }}
+          data-tip={error ? t("Points unavailable. Retry", "Puan alınamadı. Tekrar dene") : undefined}>
+          <Icon name="star" /><strong>{data == null ? (loading ? "…" : "—") : fmtInt(data)}</strong>
+          {t("Channel points", "Kanal puanı")}<Icon name="chevronDown" size={13} />
+        </button>}
+        {!live ? null : !me ? (
+          <button type="button" className="kick-signin" onClick={() => void signIn()}>
+            <Icon name="login" />
+            {t("Sign in to earn level XP", "Seviye XP'si için giriş yap")}
+          </button>
+        ) : (
+          <span className="kick-xp" data-on={earning && here ? "" : undefined}
+            data-tip={t("Kick credits watch time while this player plays the stream.", "Bu oynatıcı yayını oynattıkça Kick izleme süresini sayar.")}>
+            <span className="kick-xp-dot" />
+            {earning && here ? t("Earning level XP", "Seviye XP'si kazanılıyor") : t("Play to earn level XP", "XP için yayını oynat")}
+          </span>
+        )}
+        {me && <Standing channel={channel} username={me.username} />}
+      </div>
+      {me && shelf && <RewardsShelf channel={channel} points={data} onSpent={reload} onClose={() => setShelf(false)} />}
+    </>
   );
 }

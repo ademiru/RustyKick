@@ -6,6 +6,12 @@ import type {
   Channel,
   ChannelAbout,
   ChannelStanding,
+  Challenge,
+  ChannelReward,
+  DropCampaign,
+  InventoryItem,
+  Reveal,
+  Streak,
   ChannelUser,
   ClipSort,
   ClipSource,
@@ -61,6 +67,15 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 }
 
 export const api = {
+  challenges: () => call<Challenge[]>("rewards_challenges"),
+  claimChallenge: (id: string) => call<Reveal>("rewards_claim_challenge", { id }),
+  streak: () => call<Streak>("rewards_streak"),
+  drops: () => call<DropCampaign[]>("rewards_drops"),
+  claimDrop: (campaignId: string, rewardId: string) => call<void>("rewards_claim_drop", { campaignId, rewardId }),
+  inventory: () => call<InventoryItem[]>("rewards_inventory"),
+  markRewardsSeen: (ids: string[]) => call<void>("rewards_mark_seen", { ids }),
+  channelRewards: (slug: string) => call<ChannelReward[]>("channel_rewards", { slug }),
+  redeemReward: (slug: string, rewardId: string, message: string) => call<void>("redeem_reward", { slug, rewardId, message }),
   channelStanding: (channelId: number, slug: string, username: string) =>
     call<ChannelStanding>("channel_standing", { channelId, slug, username }),
   watchPresence: (channelId: number | null, livestreamId: number | null) => call<void>("watch_presence", { channelId, livestreamId }),

@@ -113,6 +113,47 @@ export type ChannelStanding = {
   giftedSubs: number;
   kicks: number;
 };
+export type Prize = { id: string; rarity: string; card: string | null; thumbnail: string | null };
+export type Challenge = {
+  id: string;
+  name: string;
+  description: string;
+  status: "in_progress" | "claimable" | "claimed";
+  progress: number;
+  threshold: number;
+  recurrence: string;
+  endsAt: string | null;
+  featured: boolean;
+  claimedAt: string | null;
+  animation: string | null;
+  won: Prize | null;
+};
+export type Reveal = { roulette: Prize[]; winner: Prize | null };
+export type Streak = { days: number; claimedToday: boolean; windowStart: number; windowEnd: number; cells: { number: number; status: string }[] };
+export type DropReward = { id: string; name: string; image: string | null; minutes: number; progress: number; claimed: boolean };
+export type DropCampaign = {
+  id: string;
+  name: string;
+  category: string | null;
+  categorySlug: string | null;
+  image: string | null;
+  endsAt: string | null;
+  connectUrl: string | null;
+  connected: boolean;
+  url: string | null;
+  minutes: number;
+  rewards: DropReward[];
+};
+export type InventoryItem = { id: string; name: string; kind: string; rarity: string | null; thumbnail: string | null; source: string | null; new: boolean };
+export type ChannelReward = {
+  id: string;
+  title: string;
+  description: string;
+  cost: number;
+  inputRequired: boolean;
+  prompt: string;
+  paused: boolean;
+};
 export type GiftPeriod = "week" | "month" | "all";
 export type GiftBoard = { period: GiftPeriod; entries: { username: string; quantity: number }[] };
 export type ChannelAbout = { panels: ChannelPanel[]; gifters: GiftBoard[] };

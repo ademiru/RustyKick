@@ -4,6 +4,7 @@ import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useMe } from "../state/auth";
 import { usePresence } from "../state/presence";
+import { recordXp } from "../state/xpHistory";
 import { Img } from "../ui/common";
 import { Icon } from "../ui/Icon";
 
@@ -17,6 +18,9 @@ export function AccountLevel() {
     const id = window.setInterval(reload, 120_000);
     return () => window.clearInterval(id);
   }, [earning, reload]);
+  useEffect(() => {
+    if (data) recordXp(data.level, data.progressXp, data.xpToNextLevel);
+  }, [data]);
   if (!me || (!data && !error)) return null;
   const xp = data?.progressXp;
   const left = data?.xpToNextLevel;

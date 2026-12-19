@@ -13,6 +13,7 @@ mod http;
 mod media;
 mod parse;
 mod presence;
+pub mod rewards;
 mod realtime;
 mod session;
 pub mod types;
