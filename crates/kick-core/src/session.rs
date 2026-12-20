@@ -46,6 +46,18 @@ pub struct ChannelStanding {
     subscribed_months: u64,
     gifted_subs: u64,
     kicks: u64,
+    broadcaster: bool,
+    moderator: bool,
+    /// The viewer's own ban or timeout in this channel's chat.
+    ban: Option<OwnBan>,
+}
+
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnBan {
+    permanent: bool,
+    since: Option<String>,
+    until: Option<String>,
 }
 
 fn map_standing(me: &Value, identity: Option<&Value>) -> ChannelStanding {
@@ -64,6 +76,13 @@ fn map_standing(me: &Value, identity: Option<&Value>) -> ChannelStanding {
         subscribed_months: months,
         gifted_subs: u64_at(data, "/leaderboards/gifts/lifetime").unwrap_or(0),
         kicks: u64_at(data, "/leaderboards/kicks/lifetime").unwrap_or(0),
+        broadcaster: bool_at(data, "/channel_roles/is_broadcaster") || identity.is_some_and(|i| bool_at(i, "/is_channel_owner")),
+        moderator: bool_at(data, "/channel_roles/is_moderator") || identity.is_some_and(|i| bool_at(i, "/is_moderator")),
+        ban: Some(at(data, "/banned")).filter(|b| b.is_object()).map(|b| OwnBan {
+            permanent: bool_at(b, "/permanent"),
+            since: time_at(b, "/banned_at").or_else(|| time_at(b, "/created_at")),
+            until: time_at(b, "/expires_at"),
+        }),
     }
 }
 
@@ -230,6 +249,14 @@ mod tests {
         assert_eq!(s.subscription.as_deref(), Some("gift"));
         assert_eq!((s.subscribed_months, s.gifted_subs, s.kicks), (15, 29, 100));
         assert!(s.following_since.is_some() && s.subscription_ends.is_some());
+
+        assert!(s.ban.is_none() && !s.moderator && !s.broadcaster);
+
+        let banned = map_standing(&serde_json::json!({"data":{"channel_roles":{"is_broadcaster":false,"is_moderator":true},
+            "banned":{"banned_at":"2026-12-01T10:00:00Z","expires_at":null,"permanent":true}}}), None);
+        assert!(banned.moderator);
+        let ban = banned.ban.unwrap();
+        assert!(ban.permanent && ban.since.is_some() && ban.until.is_none());
 
         let none = map_standing(&serde_json::json!({"data":{"following_since":null,"subscription":null}}), None);
         assert_eq!((none.subscription, none.following_since, none.subscribed_months), (None, None, 0));

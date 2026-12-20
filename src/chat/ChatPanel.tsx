@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, toApiError } from "../api/commands";
 import type { Channel, ChatMessage, ChatModes, Emote, EmoteSet } from "../api/types";
-import { fmtSpan } from "../lib/format";
+import { fmtDate, fmtSpan } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { auth, handleSessionError, signIn, useMe } from "../state/auth";
 import { openSettings } from "../shell/panels";
-import { chat, markDeleted, retryChat, setChatTarget, setPaused, useChat, type ChatState } from "../state/chat";
+import { applyOwnBan, chat, markDeleted, retryChat, setChatTarget, setPaused, useChat, type ChatState } from "../state/chat";
 import { chatTools } from "../state/chatTools";
 import { log } from "../state/chatLog";
-import { useCanModerate } from "./role";
-import { insertChoice, suggestions, type Choice } from "./completion";
+import { COMMANDS, parseCommand, runCommand } from "./modActions";
+import { chatLock, type ChatLock } from "./access";
+import { refreshStanding, useChatStanding } from "./role";
+import { commandChoices, insertChoice, suggestions, type Choice } from "./completion";
 import { isFiltered, isMention } from "../state/mentions";
 import { quietRows } from "./quiet";
 import { prefs, usePref } from "../state/prefs";
@@ -19,7 +21,8 @@ import { toggleChat, useCinema } from "../state/view";
 import { player } from "../state/player";
 import { useRoute } from "../state/router";
 import { toast } from "../state/toasts";
-import { Avatar, ErrorState, IconButton, Skel, Verified } from "../ui/common";
+import { toggleFollow } from "../state/follow";
+import { Avatar, Button, ErrorState, IconButton, Skel, Verified } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { BadgeRow } from "./Badges";
 import { ChatTools } from "./ChatTools";
@@ -133,14 +136,16 @@ function List({ actions, personal }: { actions: MessageActions; personal: number
   const commands = usePref("chatHideCommands");
   const notices = usePref("chatNotices");
   const quiet = usePref("chatQuiet");
+  const activity = usePref("chatActivity");
   const filtered = useMemo(() => {
     const f = { users, words, bots, commands };
-    if (!users.length && !words.length && !bots && !commands && notices && !personal) return all;
+    if (!users.length && !words.length && !bots && !commands && notices && activity && !personal) return all;
     return all.filter((r) => {
       if (r.kind === "mod") return notices && !(r.at === personal && r.action !== "unban" && r.user.toLowerCase() === actions.me?.toLowerCase());
+      if (r.kind === "activity") return activity && !(r.a.user && users.includes(r.a.user.toLowerCase()));
       return r.kind === "sys" ? notices || !!r.link : !isFiltered(r.m, f);
     });
-  }, [all, users, words, bots, commands, notices, personal, actions.me]);
+  }, [all, users, words, bots, commands, notices, activity, personal, actions.me]);
   const rows = useMemo(() => {
     if (!quiet) return filtered;
     const me = actions.me?.toLowerCase();
@@ -277,6 +282,8 @@ function useActiveMute(username?: string) {
 
 function Composer({
   muted,
+  lock,
+  name,
   channelId,
   slug,
   modes,
@@ -286,6 +293,8 @@ function Composer({
   draftRef,
 }: {
   muted: Mute;
+  lock: ChatLock;
+  name: string;
   channelId: number;
   slug: string;
   modes: ChatModes | null;
@@ -307,7 +316,7 @@ function Composer({
   const input = useRef<HTMLInputElement>(null);
   const pickerBtn = useRef<HTMLButtonElement>(null);
   const emotes = useQuery<EmoteSet[]>(`emotes:${slug}`, () => api.channelEmotes(slug), 10 * 60_000);
-  const silenced = !!muted;
+  const silenced = !!muted || !!lock;
   const [caret, setCaret] = useState(-1);
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState<{ text: string; reply: ChatMessage | null } | null>(null);
@@ -319,7 +328,7 @@ function Composer({
     return byName;
   }, [emotes.data]);
   const completion = useMemo(() => !silenced && !picker && caret >= 0
-    ? suggestions(text, caret, text.includes("@") ? speakers() : [], catalog.values()) : null, [text, caret, catalog, silenced, picker]);
+    ? (moderator && commandChoices(text, caret, COMMANDS)) || suggestions(text, caret, text.includes("@") ? speakers() : [], catalog.values()) : null, [text, caret, catalog, silenced, picker, moderator]);
   const selected = completion && index < completion.choices.length ? index : 0;
   const choose = (choice: Choice) => {
     if (!completion) return;
@@ -361,6 +370,13 @@ function Composer({
       if (!busy) void signIn();
       return;
     }
+    const command = moderator ? parseCommand(text) : null;
+    if (command) {
+      setCaret(-1);
+      if (command.do !== "help") setText("");
+      void runCommand(command);
+      return;
+    }
     const content = encode(text.trim(), catalog);
     if (silenced || !content || (slow && sending) || cooldown > 0) return;
     if (Array.from(content).length > MAX_LEN) {
@@ -392,8 +408,10 @@ function Composer({
         else if (detail.includes("subscriber")) toast(t("Only subscribers can chat in this channel.", "Bu kanalda yalnızca aboneler yazabilir."));
         else if (detail.includes("emote")) toast(t("Check this channel's emote restrictions.", "Kanalın emote kısıtlamalarını kontrol et."));
         else if (detail.includes("slow")) toast(t("Slow mode is on. Wait a moment.", "Yavaş mod açık. Biraz bekle."));
-        else if (detail.includes("banned")) toast(t("You can't send messages in this channel.", "Bu kanalda mesaj gönderme iznin yok."));
-        else toast(t("Kick rejected your message. It's still in your draft.", "Kick mesajı reddetti. Mesajın taslakta kaldı."));
+        else if (detail.includes("banned")) {
+          refreshStanding(slug);
+          toast(t("You can't send messages in this channel.", "Bu kanalda mesaj gönderme iznin yok."));
+        } else toast(t("Kick rejected your message. It's still in your draft.", "Kick mesajı reddetti. Mesajın taslakta kaldı."));
       } else handleSessionError(err, t("Couldn't send message", "Mesaj gönderilemedi"));
     } finally {
       setSending((n) => n - 1);
@@ -443,12 +461,35 @@ function Composer({
             <strong>{muted.permanent ? t("Banned from chat", "Sohbetten yasaklandın")
               : muted.minutes ? t(`Timed out for ${muted.minutes} min`, `${muted.minutes} dk susturuldun`)
               : t("Timed out", "Susturuldun")}</strong>
-            <small>{muted.moderator ? `@${muted.moderator}` : t("Moderator not disclosed", "Moderatör belirtilmedi")}
+            {muted.earlier ? (
+              <small>{t("Since", "Başlangıç")}: {fmtDate(new Date(muted.at).toISOString())}
+                {muted.permanent && <> · {t("no end date", "süresiz")}</>}</small>
+            ) : <small>{muted.moderator ? `@${muted.moderator}` : t("Moderator not disclosed", "Moderatör belirtilmedi")}
               {muted.until && <> · {t("Ends", "Bitiş")} {new Date(muted.until).toLocaleTimeString(t("en-US", "tr-TR"), { hour: "2-digit", minute: "2-digit" })}</>}
-            </small>
+            </small>}
             {muted.reason && <small>{t("Reason", "Gerekçe")}: {muted.reason}</small>}
           </div>
           {muted.until != null && <Remaining key={muted.at} until={muted.until} />}
+        </div>
+      )}
+      {!muted && lock && (
+        <div className="composer-muted composer-locked" role="status">
+          <Icon name={lock.kind === "subscribers" ? "star" : lock.kind === "followers" ? "followers" : "clock"} size={15} />
+          <div>
+            <strong>{lock.kind === "subscribers" ? t("Only subscribers can chat", "Yalnızca aboneler yazabilir")
+              : lock.kind === "followers" ? t("Only followers can chat", "Yalnızca takipçiler yazabilir")
+              : t("You followed too recently", "Takibin henüz çok yeni")}</strong>
+            {lock.kind === "followers" && !!modes?.followersOnly && (
+              <small>{t(`You can write ${fmtSpan(modes.followersOnly * 60_000)} after following`, `Takip ettikten ${fmtSpan(modes.followersOnly * 60_000)} sonra yazabilirsin`)}</small>
+            )}
+            {lock.kind === "followAge" && (
+              <small>{t(`This chat asks for ${fmtSpan(lock.minutes * 60_000)} of following`, `Bu sohbet en az ${fmtSpan(lock.minutes * 60_000)} takip istiyor`)}</small>
+            )}
+          </div>
+          {lock.kind === "followAge" && <Remaining until={lock.until} />}
+          {lock.kind === "followers" && (
+            <Button icon="heart" onClick={() => void toggleFollow(slug, name, false)}>{t("Follow", "Takip et")}</Button>
+          )}
         </div>
       )}
       {failed && <div className="composer-reply">
@@ -478,6 +519,7 @@ function Composer({
             aria-selected={i === selected} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(choice)}>
             {choice.image && <img src={choice.image} alt="" />}
             {choice.value}
+            {choice.hint && <small>{choice.hint}</small>}
             {i === selected && <kbd>Tab</kbd>}
           </button>
         ))}
@@ -596,7 +638,20 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
   const me = useMe();
   const [reply, setReply] = useState<ChatMessage | null>(null);
   const muted = useActiveMute(me?.username);
-  const moderator = useCanModerate(target?.slug);
+  const standing = useChatStanding();
+  const moderator = !!standing && (standing.broadcaster || standing.moderator);
+  const [, tick] = useState(0);
+  const lock = chatLock(modes, standing, Date.now());
+  const opensAt = lock?.kind === "followAge" ? lock.until : 0;
+  useEffect(() => {
+    if (!opensAt) return;
+    const id = window.setTimeout(() => tick((n) => n + 1), Math.min(opensAt - Date.now() + 50, 2 ** 31 - 1));
+    return () => window.clearTimeout(id);
+  }, [opensAt]);
+  const channelId = target?.channelId;
+  useEffect(() => {
+    if (standing && channelId) applyOwnBan(channelId, standing.ban);
+  }, [standing, channelId]);
   const draft = useRef<((s: string) => void) | null>(null);
 
   useEffect(() => setReply(null), [target?.channelId]);
@@ -622,6 +677,9 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
       colors: p.chatColors,
       deleted: p.chatDeleted,
       onReply: me ? setReply : null,
+      frames: p.chatFrames,
+      modButtons: p.modButtons,
+      modTimes: p.modTimes,
       onMention: (u) => draft.current?.(`@${u} `),
       onDelete: moderator && target ? (m) => {
         api.chatDelete(target.channelId, m.id).then(
@@ -630,7 +688,7 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
         );
       } : null,
     }),
-    [me, moderator, target, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, subscriberBadges, p.chatColors, p.chatDeleted],
+    [me, moderator, target, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, subscriberBadges, p.chatColors, p.chatDeleted, p.chatFrames, p.modButtons, p.modTimes],
   );
 
   if (!target) return null;
@@ -708,6 +766,8 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
       {tool ? <ChatTools slug={target.slug} /> : <List actions={actions} personal={p.chatComposer ? muted?.at : undefined} />}
       {p.chatComposer && <Composer
         muted={muted}
+        lock={lock}
+        name={target.name}
         key={target.channelId}
         channelId={target.channelId}
         slug={target.slug}

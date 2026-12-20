@@ -1,0 +1,75 @@
+.msg[data-frame] {
+  margin: 4px 8px;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--frame), transparent 45%);
+  border-radius: var(--r8);
+  background: color-mix(in srgb, var(--frame), transparent 91%);
+}
+
+.msg[data-frame]:hover { background: color-mix(in srgb, var(--frame), transparent 85%); }
+
+[data-frame="broadcaster"], .pick-chips [data-value="broadcaster"] { --frame: #ff5c66; }
+[data-frame="moderator"], .pick-chips [data-value="moderator"] { --frame: #4da3ff; }
+[data-frame="vip"], .pick-chips [data-value="vip"] { --frame: #e07bd2; }
+[data-frame="og"], .pick-chips [data-value="og"] { --frame: #35c9c0; }
+[data-frame="founder"], .pick-chips [data-value="founder"] { --frame: #f0b429; }
+[data-frame="subscriber"], .pick-chips [data-value="subscriber"] { --frame: #53fc18; }
+[data-frame="sub_gifter"], .pick-chips [data-value="sub_gifter"] { --frame: #b48cff; }
+[data-frame="verified"], .pick-chips [data-value="verified"] { --frame: #c7d0da; }
+
+.pick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pick-chips button {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r8);
+  color: var(--t2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pick-chips button:hover { background: var(--s3); }
+
+.pick-chips button[aria-pressed="true"] {
+  border-color: var(--frame, var(--accent));
+  background: color-mix(in srgb, var(--frame, var(--accent)), transparent 85%);
+  color: var(--t1);
+}
+
+.kept-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  color: var(--t2);
+  font-size: 13px;
+}
+
+.chat-completions small { margin-left: auto; color: var(--t3); }
+
+.msg-activity {
+  display: flex;
+  gap: 10px;
+  margin: 4px 8px;
+  padding: 7px 10px;
+  border-radius: var(--r8);
+  background: var(--s3);
+  color: var(--t2);
+}
+
+.msg-activity > .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.msg-activity > div { min-width: 0; }
+.msg-activity b,
+.msg-activity .activity-user { color: var(--t1); font-weight: 700; }
+.msg-activity button.activity-user:hover { text-decoration: underline; }
+.msg-activity p { margin-top: 2px; color: var(--t1); }

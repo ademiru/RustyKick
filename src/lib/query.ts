@@ -1,12 +1,66 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, toApiError } from "../api/commands";
+import { isNum, isObj, load, save } from "./storage";
 
-type Entry = { data?: unknown; error?: ApiError; at: number; inflight?: Promise<unknown> };
+type Entry = {
+  data?: unknown;
+  error?: ApiError;
+  at: number;
+  /** When `data` was last confirmed by Kick (ms). */
+  okAt?: number;
+  inflight?: Promise<unknown>;
+  /** Failures in a row, and whether the running request is our own retry. */
+  tries?: number;
+  quiet?: boolean;
+};
 
 const cache = new Map<string, Entry>();
 const listeners = new Map<string, Set<() => void>>();
 /** Last fetcher per key, so invalidation can refetch what is on screen. */
 const fetchers = new Map<string, () => Promise<unknown>>();
+
+// ---------------------------------------------------------------- kept on disk
+
+type Keeper = { valid: (d: unknown) => boolean; restore: (d: unknown, ageMs: number) => unknown };
+const keepers: [prefix: string, Keeper][] = [];
+
+/** Keeps the last good answer across restarts, so a page opens with it even while Kick refuses. */
+export function keepOnDisk<T>(prefix: string, valid: (d: unknown) => d is T, restore: (d: T, ageMs: number) => T = (d) => d) {
+  keepers.push([prefix, { valid, restore: (d, age) => restore(d as T, age) }]);
+}
+const keeperOf = (key: string) => keepers.find(([prefix]) => key.startsWith(prefix))?.[1];
+const isKept = (v: unknown): v is { data: unknown; at: number } => isObj(v) && "data" in v && isNum(v.at);
+
+function entryOf(key: string): Entry | undefined {
+  const entry = cache.get(key);
+  if (entry) return entry;
+  const keeper = keeperOf(key);
+  const kept = keeper && load<{ data: unknown; at: number } | null>(`cache.${key}`, null, (v): v is { data: unknown; at: number } => isKept(v));
+  if (!kept || !keeper.valid(kept.data)) return undefined;
+  const restored: Entry = { data: keeper.restore(kept.data, Date.now() - kept.at), at: 0, okAt: kept.at };
+  cache.set(key, restored);
+  return restored;
+}
+
+// ---------------------------------------------------------------- retry
+
+const RETRY_FIRST = 8_000;
+const RETRY_LONGEST = 120_000;
+const retries = new Map<string, number>();
+
+/** Keeps trying what is on screen after a passing failure, further apart each time. */
+function retryLater(key: string, tries: number) {
+  window.clearTimeout(retries.get(key));
+  const wait = Math.min(RETRY_FIRST * 2 ** (tries - 1), RETRY_LONGEST) * (0.8 + Math.random() * 0.4);
+  retries.set(key, window.setTimeout(() => {
+    retries.delete(key);
+    const fn = fetchers.get(key);
+    const entry = cache.get(key);
+    if (!fn || !listeners.get(key)?.size || entry?.inflight || !entry?.error) return;
+    cache.set(key, { ...entry, quiet: true });
+    fetchQuery(key, fn).catch(() => {});
+  }, wait));
+}
 
 function notify(key: string) {
   listeners.get(key)?.forEach((fn) => fn());
@@ -14,18 +68,22 @@ function notify(key: string) {
 
 /** Fetches through the shared cache. Concurrent callers share one request. */
 export function fetchQuery<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  const entry = cache.get(key);
+  const entry = entryOf(key);
   if (entry?.inflight) return entry.inflight as Promise<T>;
   const p = fn().then(
     (data) => {
-      cache.set(key, { data, at: Date.now() });
+      const at = Date.now();
+      cache.set(key, { data, at, okAt: at });
+      if (keeperOf(key)) save(`cache.${key}`, { data, at });
       notify(key);
       return data;
     },
     (e: unknown) => {
       const error = toApiError(e);
       const prev = cache.get(key);
-      cache.set(key, { data: prev?.data, error, at: Date.now() });
+      const tries = (prev?.tries ?? 0) + 1;
+      cache.set(key, { data: prev?.data, okAt: prev?.okAt, error, at: Date.now(), tries });
+      if (error.kind === "rateLimited" || error.kind === "network") retryLater(key, tries);
       notify(key);
       throw error;
     },
@@ -57,6 +115,8 @@ export type Query<T> = {
   error: ApiError | null;
   loading: boolean;
   reload: () => void;
+  /** When the shown data was last confirmed (ms); 0 before any. */
+  okAt: number;
 };
 
 /**
@@ -67,7 +127,7 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>, staleMs = 
   const fnRef = useRef(fn);
   fnRef.current = fn;
   const [, force] = useState(0);
-  const entry = key ? cache.get(key) : undefined;
+  const entry = key ? entryOf(key) : undefined;
 
   const run = useCallback(() => {
     if (!key) return;
@@ -91,8 +151,9 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>, staleMs = 
 
   return {
     data: entry?.data as T | undefined,
-    error: entry && !entry.inflight && entry.error ? entry.error : null,
-    loading: !!key && (!entry || (!!entry.inflight && entry.data === undefined)),
+    error: entry?.error && (!entry.inflight || entry.quiet) ? entry.error : null,
+    loading: !!key && (!entry || (!!entry.inflight && !entry.quiet && entry.data === undefined)),
     reload: run,
+    okAt: entry?.okAt ?? 0,
   };
 }

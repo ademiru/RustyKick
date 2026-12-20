@@ -19,6 +19,11 @@ export function save(key: string, value: unknown): void {
   }
 }
 
+/** Forgets every key that starts with `prefix`. */
+export function forget(prefix: string): void {
+  for (const key of Object.keys(localStorage)) if (key.startsWith(PREFIX + prefix)) localStorage.removeItem(key);
+}
+
 export const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 export const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 export const isStr = (v: unknown): v is string => typeof v === "string";

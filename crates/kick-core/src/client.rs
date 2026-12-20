@@ -32,10 +32,6 @@ impl Kick {
         self.session.read().unwrap_or_else(PoisonError::into_inner).is_some()
     }
 
-    pub(crate) fn session_matches(&self, token: &str) -> bool {
-        self.session.read().unwrap_or_else(PoisonError::into_inner).as_deref() == Some(token)
-    }
-
     pub(crate) fn require_session(&self) -> Result<String> {
         self.session().ok_or_else(|| ApiError::unauthorized("not signed in"))
     }

@@ -112,6 +112,10 @@ export type ChannelStanding = {
   subscribedMonths: number;
   giftedSubs: number;
   kicks: number;
+  broadcaster: boolean;
+  moderator: boolean;
+  /** Your own ban or timeout in this channel's chat. */
+  ban: { permanent: boolean; since: string | null; until: string | null } | null;
 };
 export type Prize = { id: string; rarity: string; card: string | null; thumbnail: string | null };
 export type Challenge = {
@@ -145,6 +149,15 @@ export type DropCampaign = {
   rewards: DropReward[];
 };
 export type InventoryItem = { id: string; name: string; kind: string; rarity: string | null; thumbnail: string | null; source: string | null; new: boolean };
+/** What a viewer did for the channel; `user` is null for an anonymous gifter. */
+export type Activity = {
+  kind: "reward" | "sub" | "gift" | "kicks" | "raid";
+  user: string | null;
+  title: string | null;
+  text: string | null;
+  amount: number | null;
+  names: string[];
+};
 export type ChannelReward = {
   id: string;
   title: string;
@@ -259,6 +272,7 @@ export type EventMap = {
   };
   "chat:userUnbanned": { channelId: number; username: string; moderator: string | null };
   "chat:cleared": { channelId: number };
+  "chat:activity": { channelId: number; activity: Activity };
   "chat:pinned": { channelId: number; message: ChatMessage | null; finishAt: string | null };
   "chat:modes": { channelId: number; chatModes: ChatModes };
   "chat:status": { channelId: number; state: ChatStatus };

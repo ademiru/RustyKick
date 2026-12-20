@@ -1,6 +1,6 @@
 import type { Emote } from "../api/types";
 
-export type Choice = { value: string; image?: string };
+export type Choice = { value: string; image?: string; hint?: string };
 type Entry = { deleted: boolean; m: { user: { username: string } } };
 
 /** Only complete the token ending at the caret. Never rewrite a URL or email. */
@@ -20,6 +20,8 @@ export function suggestions(text: string, caret: number, entries: Entry[], emote
       seen.add(key);
       choices.push({ value: `@${name}` });
     }
+    // A name typed in full needs no completing, so Enter sends right away.
+    if (choices.length === 1 && choices[0].value.length === query.length + 1) return null;
   } else {
     if (!query) return null;
     for (const e of emotes) {
@@ -28,6 +30,14 @@ export function suggestions(text: string, caret: number, entries: Entry[], emote
     }
   }
   return choices.length ? { start: caret - match[2].length - 1, choices } : null;
+}
+
+/** Moderator commands, while the first word is still being typed. */
+export function commandChoices(text: string, caret: number, commands: readonly (readonly [string, string])[]) {
+  if (caret !== text.length || !/^\/\w*$/.test(text)) return null;
+  const choices: Choice[] = commands.filter(([name]) => name.startsWith(text.toLowerCase()) && name !== text.toLowerCase())
+    .map(([value, hint]) => ({ value, hint }));
+  return choices.length ? { start: 0, choices } : null;
 }
 
 export function insertChoice(text: string, start: number, end: number, value: string) {

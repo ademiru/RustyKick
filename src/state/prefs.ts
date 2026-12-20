@@ -67,6 +67,13 @@ export const CHAT_DEFAULTS = {
   chatFriends: [] as string[],
   chatSound: false,
   chatComposer: true,
+  /** Rewards, subs, gifts, KICKs and raids among the messages. */
+  chatActivity: true,
+  /** Badge types whose messages stand in their own frame. */
+  chatFrames: [] as string[],
+  /** Moderators: one-click buttons on messages, and the timeouts (minutes) they offer. */
+  modButtons: "hover" as "hover" | "always" | "off",
+  modTimes: [1, 10, 60],
 };
 
 const strings = arrayOf(isStr);
@@ -134,6 +141,10 @@ export const prefs = createStore({
   chatFriends: load("chatFriends", CHAT_DEFAULTS.chatFriends, strings),
   chatSound: load("chatSound", CHAT_DEFAULTS.chatSound, isBool),
   chatComposer: load("chatComposer", CHAT_DEFAULTS.chatComposer, isBool),
+  chatActivity: load("chatActivity", CHAT_DEFAULTS.chatActivity, isBool),
+  chatFrames: load("chatFrames", CHAT_DEFAULTS.chatFrames, strings),
+  modButtons: load("modButtons", CHAT_DEFAULTS.modButtons, oneOf("hover", "always", "off")),
+  modTimes: load("modTimes", CHAT_DEFAULTS.modTimes, arrayOf(between(1, 10_080))),
 });
 
 export type Prefs = ReturnType<typeof prefs.get>;

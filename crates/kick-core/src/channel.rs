@@ -107,12 +107,15 @@ impl Kick {
         Ok(str_at(&v, "/data/rules").unwrap_or_default())
     }
 
-    /// Whether the signed-in viewer follows the channel; `None` when Kick doesn't say.
-    pub async fn follow_state(&self, slug: &str) -> Result<Option<bool>> {
+    pub async fn channel_id(&self, slug: &str) -> Result<u64> {
         let slug = check_segment("slug", slug)?;
-        let token = self.require_session()?;
         let channel = self.http.get(&format!("{KICK}/api/v2/channels/{slug}"), &[], None).await?;
-        let id = u64_at(&channel, "/id").ok_or_else(|| ApiError::internal("channel without id"))?;
+        u64_at(&channel, "/id").ok_or_else(|| ApiError::internal("channel without id"))
+    }
+
+    /// Whether the signed-in viewer follows the channel; `None` when Kick doesn't say.
+    pub async fn follow_state(&self, id: u64) -> Result<Option<bool>> {
+        let token = self.require_session()?;
         let me = self.http.get(&format!("{WEB}/api/v1/channels/{id}/me/follower"), &[], Some(&token)).await?;
         Ok(following_of(&me))
     }

@@ -57,16 +57,19 @@ export function Avatar({
   name,
   size,
   live,
+  onAir,
   className,
 }: {
   src: string | null;
   name: string;
   size: number;
   live?: boolean;
+  /** Larger pictures: a ring that opens for a pulsing live dot. */
+  onAir?: boolean;
   className?: string;
 }) {
   return (
-    <span className={`avatar ${className ?? ""}`} style={{ width: size, height: size }}>
+    <span className={`avatar ${className ?? ""}`} data-on-air={onAir ? "" : undefined} style={{ width: size, height: size }}>
       <Img
         src={src}
         className="avatar-img"
@@ -77,6 +80,7 @@ export function Avatar({
         }
       />
       {live && <span className="live-dot avatar-live" />}
+      {onAir && <span className="on-air" role="img" aria-label={t("Live", "Canlı")} />}
     </span>
   );
 }

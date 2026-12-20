@@ -1,10 +1,11 @@
 import { useState, useRef } from "react";
 import { api, toApiError } from "../api/commands";
-import type { Channel, ChannelReward, ChannelStanding } from "../api/types";
+import type { Channel, ChannelReward } from "../api/types";
 import { fmtDate, fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
 import { ulid } from "../lib/ulid";
 import { useQuery } from "../lib/query";
+import { useStanding } from "../chat/role";
 import { handleSessionError, signIn, useMe } from "../state/auth";
 import { usePlayer } from "../state/player";
 import { usePresence } from "../state/presence";
@@ -29,13 +30,21 @@ function duration(iso: string) {
 }
 
 /** The viewer's history with this channel: since when they follow, their subscription, their gifts. */
-function Standing({ channel, username }: { channel: Channel; username: string }) {
-  const { data } = useQuery<ChannelStanding>(`standing:${channel.slug}:${username}`,
-    () => api.channelStanding(channel.id, channel.slug, username), 5 * 60_000);
+function Standing({ channel }: { channel: Channel }) {
+  const { data } = useStanding(channel);
   if (!data) return null;
   const sub = data.subscription;
+  const until = data.ban && !data.ban.permanent && data.ban.until ? Date.parse(data.ban.until) : null;
+  const banned = !!data.ban && (data.ban.permanent || (until !== null && until > Date.now()));
   return (
     <>
+      {banned && (
+        <span className="kick-fact" data-ban=""
+          data-tip={data.ban!.since ? t(`Since ${fmtDate(data.ban!.since)}`, `${fmtDate(data.ban!.since)} tarihinden beri`) : undefined}>
+          <Icon name={data.ban!.permanent ? "x" : "clock"} size={14} />
+          {data.ban!.permanent ? t("Banned from chat", "Sohbette yasaklısın") : t("Timed out in chat", "Sohbette susturuldun")}
+        </span>
+      )}
       {data.followingSince && (
         <span className="kick-fact" data-tip={t(`Following since ${fmtDate(data.followingSince)}`, `${fmtDate(data.followingSince)} tarihinden beri takipte`)}>
           <Icon name="heartFill" size={14} />
@@ -200,7 +209,7 @@ export function KickProgress({ channel, live }: { channel: Channel; live: boolea
             {earning && here ? t("Earning level XP", "Seviye XP'si kazanılıyor") : t("Play to earn level XP", "XP için yayını oynat")}
           </span>
         )}
-        {me && <Standing channel={channel} username={me.username} />}
+        {me && <Standing channel={channel} />}
       </div>
       {me && shelf && <RewardsShelf channel={channel} points={data} onSpent={reload} onClose={() => setShelf(false)} />}
     </>

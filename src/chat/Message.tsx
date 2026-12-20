@@ -1,6 +1,7 @@
 import { memo, useEffect, useState, type ReactNode } from "react";
-import type { ChatMessage, SubscriberBadge, Token } from "../api/types";
+import type { Activity, ChatMessage, SubscriberBadge, Token } from "../api/types";
 import { nameColor } from "../lib/color";
+import { fmtInt } from "../lib/format";
 import { locale, t } from "../lib/i18n";
 import { openUser } from "../shell/panels";
 import { copyText, openExternal } from "../state/actions";
@@ -9,9 +10,11 @@ import type { DeletedStyle } from "../state/prefs";
 import { navigate } from "../state/router";
 import { toast } from "../state/toasts";
 import type { ModRow, Row } from "../state/chat";
-import { Icon } from "../ui/Icon";
+import { Icon, type IconName } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 import { BadgeRow } from "./Badges";
+import { frameOf } from "./frames";
+import { isProtected, minutesText, punish } from "./modActions";
 import { toggleUser } from "./UserCard";
 
 const SPLIT = /(@[\p{L}\p{N}_]{2,25}|https?:\/\/[^\s]+)/gu;
@@ -81,6 +84,9 @@ export type MessageActions = {
   onMention: (username: string) => void;
   /** Only for moderators. */
   onDelete: ((m: ChatMessage) => void) | null;
+  frames: string[];
+  modButtons: "hover" | "always" | "off";
+  modTimes: number[];
 };
 
 const mmss = (ms: number) => {
@@ -158,8 +164,49 @@ export function ModLine({ row, slug, detailed = false }: { row: ModRow; slug: st
   );
 }
 
+const ACTIVITY_ICON: Record<Activity["kind"], IconName> = { reward: "trophy", sub: "star", gift: "gift", kicks: "kick", raid: "users" };
+
+function activityText(a: Activity): ReactNode {
+  const n = fmtInt(a.amount ?? 0);
+  switch (a.kind) {
+    case "reward": return <>{t("redeemed ", "ödül aldı: ")}<b>{a.title}</b></>;
+    case "sub": return t("subscribed to the channel", "kanala abone oldu");
+    case "gift": return a.names.length === 1 && a.amount === 1
+      ? <>{t("gifted a sub to ", "abonelik hediye etti: ")}<b>{a.names[0]}</b></>
+      : t(`gifted ${n} subs`, `${n} abonelik hediye etti`);
+    case "kicks": return <>{t(`sent ${n} KICKs`, `${n} KICKs gönderdi`)}{a.title && <> · <b>{a.title}</b></>}</>;
+    case "raid": return a.amount ? t(`is raiding with ${n} viewers`, `${n} izleyiciyle baskın yaptı`) : t("is raiding the channel", "kanala baskın yaptı");
+  }
+}
+
+function ActivityLine({ a, slug }: { a: Activity; slug: string }) {
+  return (
+    <div className="msg msg-activity" data-kind={a.kind}>
+      <Icon name={ACTIVITY_ICON[a.kind]} size={16} />
+      <div>
+        {a.user
+          ? <button type="button" className="activity-user" onClick={(e) => openUser(e.currentTarget, a.user!, slug)}>{a.user}</button>
+          : <span className="activity-user">{t("Someone", "Adını gizleyen biri")}</span>}{" "}
+        {activityText(a)}
+        {a.text && <p><Text text={a.text.replace(/\[emote:\d+:([^\]]*)\]/g, "$1")} /></p>}
+      </div>
+    </div>
+  );
+}
+
+const shortTime = (m: number) => (m % 1440 === 0 ? t(`${m / 1440}d`, `${m / 1440}gn`) : m % 60 === 0 ? t(`${m / 60}h`, `${m / 60}sa`) : t(`${m}m`, `${m}dk`));
+
+function Act({ icon, tip, run, cls = "" }: { icon: IconName; tip: string; run: () => void; cls?: string }) {
+  return (
+    <button type="button" className={`msg-act ${cls}`} data-tip={tip} aria-label={tip} onClick={run}>
+      <Icon name={icon} size={14} />
+    </button>
+  );
+}
+
 export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row; actions: MessageActions }) {
   if (row.kind === "mod") return <ModLine row={row} slug={actions.slug} />;
+  if (row.kind === "activity") return <ActivityLine a={row.a} slug={actions.slug} />;
   if (row.kind === "sys")
     return (
       <div className="msg msg-sys">
@@ -177,6 +224,8 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
   const mention = isMention(m, actions.me);
   const friend = actions.friends.includes(m.user.username.toLowerCase());
 
+  const quick = !!actions.onDelete && actions.modButtons !== "off";
+
   const menu = (e: React.MouseEvent<HTMLElement>) => {
     e.preventDefault();
     const name = m.user.username;
@@ -190,7 +239,11 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
       { sep: true },
       ...(actions.onDelete ? [
         ...(row.deleted ? [] : [{ label: deleteLabel, icon: "trash" as const, onSelect: () => actions.onDelete!(m) }]),
-        { label: t("Time out or ban…", "Sustur veya yasakla…"), icon: "clock" as const, onSelect: () => openUser(anchor, name, actions.slug) },
+        ...(isProtected(m, actions.me) ? [] : [
+          ...actions.modTimes.map((min) => ({ label: t(`Time out for ${minutesText(min)}`, `${minutesText(min)} sustur`), icon: "clock" as const, onSelect: () => void punish(actions.slug, name, "timeout", min) })),
+          { label: t("Ban", "Yasakla"), icon: "x" as const, onSelect: () => void punish(actions.slug, name, "ban") },
+          { label: t("With a reason…", "Gerekçe yazarak…"), icon: "more" as const, onSelect: () => openUser(anchor, name, actions.slug) },
+        ]),
         { sep: true as const },
       ] : []),
       {
@@ -204,8 +257,33 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
     ]);
   };
 
+  // Always shown, they float at the end of the first line, so they have to come before the text.
+  const always = quick && actions.modButtons === "always";
+  const acts = !row.deleted && (actions.onReply || quick) && (
+    <div className="msg-acts" data-always={always ? "" : undefined}>
+      {quick && (
+        <>
+          <Act icon="trash" tip={deleteLabel} cls="msg-delete" run={() => actions.onDelete!(m)} />
+          {!isProtected(m, actions.me) && (
+            <>
+              {actions.modTimes.map((min) => (
+                <button key={min} type="button" className="msg-act msg-time-out tnum" data-tip={t(`Time out for ${minutesText(min)}`, `${minutesText(min)} sustur`)}
+                  aria-label={t(`Time out for ${minutesText(min)}`, `${minutesText(min)} sustur`)}
+                  onClick={() => void punish(actions.slug, m.user.username, "timeout", min)}>
+                  {shortTime(min)}
+                </button>
+              ))}
+              <Act icon="ban" tip={t("Ban", "Yasakla")} cls="msg-ban" run={() => void punish(actions.slug, m.user.username, "ban")} />
+            </>
+          )}
+        </>
+      )}
+      {actions.onReply && <Act icon="reply" tip={replyLabel} run={() => actions.onReply!(m)} />}
+    </div>
+  );
+
   return (
-    <div className="msg" data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-odd={row.odd ? "" : undefined} data-deleted={row.deleted ? "" : undefined} onContextMenu={menu}>
+    <div className="msg" data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-frame={frameOf(m, actions.frames)} data-odd={row.odd ? "" : undefined} data-deleted={row.deleted ? "" : undefined} onContextMenu={menu}>
       {m.replyTo && (
         <div className="msg-reply">
           <Icon name="reply" size={12} />
@@ -213,6 +291,7 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
           <span className="msg-reply-text">{m.replyTo.text.replace(/\[emote:\d+:([^\]]*)\]/g, "$1")}</span>
         </div>
       )}
+      {always && acts}
       <div className="msg-body">
         {actions.times && <span className="msg-time tnum">{hm.format(new Date(m.at))}</span>}
         {actions.badges && m.badges.length > 0 && (
@@ -228,28 +307,7 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
         </button>
         <span className="msg-text">{row.deleted && actions.deleted === "label" ? <em className="msg-gone">{t("message deleted", "mesaj silindi")}</em> : <Tokens tokens={m.tokens} />}</span>
       </div>
-      {actions.onDelete && !row.deleted && (
-        <button
-          type="button"
-          className="msg-act msg-delete"
-          data-tip={deleteLabel}
-          aria-label={deleteLabel}
-          onClick={() => actions.onDelete!(m)}
-        >
-          <Icon name="trash" size={14} />
-        </button>
-      )}
-      {actions.onReply && !row.deleted && (
-        <button
-          type="button"
-          className="msg-act"
-          data-tip={replyLabel}
-          aria-label={replyLabel}
-          onClick={() => actions.onReply!(m)}
-        >
-          <Icon name="reply" size={14} />
-        </button>
-      )}
+      {!always && acts}
     </div>
   );
 });

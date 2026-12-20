@@ -85,6 +85,27 @@ export function Range({
   );
 }
 
+/** Any number of choices from a short list. */
+export function Chips<T extends string | number>({ values, options, label, onChange, max = Infinity }: {
+  values: readonly T[];
+  options: readonly (readonly [T, string])[];
+  label: string;
+  onChange: (v: T[]) => void;
+  /** Picking one more drops the earliest pick. */
+  max?: number;
+}) {
+  return (
+    <div className="pick-chips" role="group" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button key={v} type="button" aria-pressed={values.includes(v)} data-value={v}
+          onClick={() => onChange(values.includes(v) ? values.filter((x) => x !== v) : [...values, v].slice(-max))}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Editable list of short words. Enter or a comma adds one. */
 export function WordList({
   values,

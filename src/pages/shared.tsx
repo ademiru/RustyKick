@@ -1,13 +1,39 @@
 import type { ReactNode } from "react";
 import { api } from "../api/commands";
 import type { FollowedChannel } from "../api/types";
-import { useQuery, type Query } from "../lib/query";
+import { fmtAgo } from "../lib/format";
+import { t } from "../lib/i18n";
+import { keepOnDisk, useQuery, type Query } from "../lib/query";
+import { isObj, isStr } from "../lib/storage";
 import { useMe } from "../state/auth";
 import { noteFollowed } from "../state/live";
 import { Skel } from "../ui/common";
+import { Icon } from "../ui/Icon";
 
 export function Page({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return <div className={`page ${wide ? "page-wide" : ""}`}>{children}</div>;
+}
+
+// Who you follow barely changes between two starts; who is live does, so old live states are dropped.
+keepOnDisk<FollowedChannel[]>(
+  "followed:",
+  (v): v is FollowedChannel[] => Array.isArray(v) && v.every((f) => isObj(f) && isStr(f.slug) && isStr(f.name)),
+  (list, age) => (age < 10 * 60_000 ? list : list.map((f) => ({ ...f, live: null }))),
+);
+
+/** Says that a list is the last known one while Kick does not answer. */
+export function KeptNotice({ query }: { query: Query<unknown> }) {
+  if (!query.error || query.data === undefined || !query.okAt) return null;
+  return (
+    <div className="kept-notice" role="status">
+      <Icon name="clock" size={14} />
+      <span>
+        {query.error.kind === "rateLimited" ? t("Kick is limiting requests.", "Kick şu an istekleri sınırlıyor.") : t("Kick isn't answering.", "Kick şu an yanıt vermiyor.")}{" "}
+        {t(`Showing the last known list (${fmtAgo(new Date(query.okAt).toISOString())}). It updates by itself.`,
+          `Son bilinen liste gösteriliyor (${fmtAgo(new Date(query.okAt).toISOString())}). Kendiliğinden güncellenecek.`)}
+      </span>
+    </div>
+  );
 }
 
 /** Followed channels for the signed-in user; disabled (no data, not loading) when signed out. */

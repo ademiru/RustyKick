@@ -36,6 +36,10 @@ Press `Ctrl+K` to search for a channel or category. Filter streams by language, 
 - Type `@name` or `:emote` in chat. Use the arrow keys to choose, `Tab` or `Enter` to complete and `Esc` to dismiss. Once the list closes, `Enter` sends.
 - Chat tools → **Moderation** lists actions seen since joining. A personal timeout shows its countdown above the message field. Moderator names and reasons depend on what Kick shares.
 - Channel owners and moderators can time out, ban or lift a restriction from the user card, delete a message from its row or right-click menu, and change slow, followers, subscribers and emotes-only modes in Chat tools → **Moderation**.
+- Moderators get quick buttons on every message: delete, up to three timeouts of your choice, and ban. They act at once and offer **Undo**. The same actions work as commands: `/timeout`, `/ban`, `/unban`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.
+- Settings → **Chat** → **Badge frames** puts messages from subscribers, VIPs, moderators or other badges in their own frame. Off by default.
+- Redeemed rewards (with the viewer's text), new and gifted subs, KICKs and raids appear in chat.
+- If you are banned, timed out or can't write because of a chat mode, the message field says so as soon as you enter the channel.
 - Finished reward chests open by themselves. The prize appears in the top right corner, then flies to the emote button. Turn this off on the **Rewards** page.
 
 ## Updates

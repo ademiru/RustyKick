@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import logo from "../../src-tauri/icons/rustykick.png";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { SearchHeader } from "../pages/Search";
@@ -25,7 +24,6 @@ function Wordmark() {
       aria-label={t("RustyKick home", "RustyKick ana sayfa")}
       onClick={() => navigate({ name: "home" })}
     >
-      <img src={logo} alt="" draggable={false} width={34} height={34} />
       <svg width="128" height="22" viewBox="0 0 153 24" fill="currentColor" aria-hidden="true">
         <g transform="translate(3 2) skewX(-6)">
           <path fillRule="evenodd" d="M0 20V0h13l3 3v7l-3 3 4 7h-7l-4-7v7Zm6-16v5h4V4Z" />

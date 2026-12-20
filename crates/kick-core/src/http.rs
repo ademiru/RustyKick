@@ -26,6 +26,10 @@ const PARALLEL: usize = 4;
 const PAUSES: [Duration; 2] = [Duration::from_secs(2), Duration::from_secs(5)];
 const LONGEST_PAUSE: Duration = Duration::from_secs(8);
 
+fn is_firewall(e: &ApiError) -> bool {
+    e.kind == ErrorKind::RateLimited && e.message.contains("security policy")
+}
+
 #[derive(Clone)]
 pub(crate) struct Http {
     client: reqwest::Client,
@@ -80,6 +84,14 @@ impl Http {
             let (result, retry_after) = self.run(self.client.get(url).query(query), bearer).await;
             drop(slot);
             match (&result, pauses.next()) {
+                // Kick's firewall turns away single addresses for minutes while the others work. One
+                // more try for that address, without holding up every other read.
+                (Err(e), pause) if is_firewall(e) => {
+                    if pause != Some(PAUSES[0]) {
+                        return result;
+                    }
+                    sleep_until(Instant::now() + PAUSES[0]).await;
+                }
                 (Err(e), Some(pause)) if e.kind == ErrorKind::RateLimited => {
                     let pause = retry_after.unwrap_or(pause);
                     if pause > LONGEST_PAUSE {
@@ -179,5 +191,29 @@ mod tests {
         assert!(*http.follow_until.lock().await >= before + Duration::from_secs(120));
         let second = http.follow(Method::DELETE, &format!("{url}/b"), "test").await.unwrap_err();
         assert_eq!(second.kind, ErrorKind::RateLimited);
+    }
+
+    #[tokio::test]
+    async fn a_firewall_refusal_is_retried_once_and_holds_up_nothing_else() {
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", server.local_addr().unwrap());
+        let count = std::thread::spawn(move || {
+            server.set_nonblocking(false).unwrap();
+            let body = r#"{"error":"Request blocked by security policy."}"#;
+            for _ in 0..2 {
+                let (mut stream, _) = server.accept().unwrap();
+                let mut buf = [0; 2048];
+                let _ = stream.read(&mut buf).unwrap();
+                write!(stream, "HTTP/1.1 429 Too Many Requests\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+            }
+            server.set_nonblocking(true).unwrap();
+            std::thread::sleep(Duration::from_millis(300));
+            server.accept().is_err()
+        });
+        let http = Http::new().unwrap();
+        let err = http.get(&url, &[], None).await.unwrap_err();
+        assert!(is_firewall(&err));
+        assert!(*http.quiet_until.lock().unwrap() <= Instant::now());
+        assert!(count.join().unwrap(), "asked a third time");
     }
 }

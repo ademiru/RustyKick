@@ -40,6 +40,10 @@ Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan 
 - Sohbette `@isim` veya `:emote` yazın. Ok tuşlarıyla seçin, `Tab` ya da `Enter` ile tamamlayın. `Esc` önerileri kapatır. Liste kapalıyken `Enter` mesajı gönderir.
 - Sohbet araçları → **Moderasyon** bölümünde kanala katıldığınızdan beri görülen işlemler listelenir. Susturulduğunuzda kalan süre mesaj kutusunun üstünde görünür. Moderatör adı ve gerekçe Kick paylaşırsa gösterilir.
 - Kanal sahibi ve moderatörler kullanıcı kartından susturabilir, yasaklayabilir veya cezayı kaldırabilir; mesajı satırındaki düğmeyle ya da sağ tık menüsünden silebilir; Sohbet araçları → **Moderasyon** bölümünden yavaş, takipçi, abone ve emote modlarını değiştirebilir.
+- Moderatörler için her mesajda hızlı düğmeler var: silme, seçtiğiniz en çok üç susturma süresi ve yasaklama. Tek tıkla uygulanır, **Geri al** ile dönülür. Aynı işlemler komutla da yapılır: `/timeout`, `/ban`, `/unban`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.
+- Ayarlar → **Sohbet** → **Rozet çerçeveleri** ile abone, VIP, moderatör ve diğer rozetlerin mesajları ayrı çerçevede gösterilir. Başlangıçta kapalıdır.
+- Alınan ödüller (izleyicinin yazdığı metinle), yeni ve hediye abonelikler, KICKs ve baskınlar sohbette görünür.
+- Yasaklıysanız, susturulduysanız ya da sohbet modu yüzünden yazamıyorsanız mesaj kutusu bunu kanala girer girmez söyler.
 - Dolan ödül sandıkları kendiliğinden açılır. Ödül sağ üstte görünür, sonra emote düğmesine uçar. **Ödüller** sayfasından kapatabilirsiniz.
 
 ## Güncellemeler

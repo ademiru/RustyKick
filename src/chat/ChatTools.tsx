@@ -241,7 +241,7 @@ function Moderation({ slug }: { slug: string }) {
   useStore(logVersion, (s) => s.v);
   const rules = useQuery<string>(`rules:${slug}`, () => api.chatRules(slug), 10 * 60_000);
   const deleted = log.entries.filter((e) => e.deleted).length;
-  const moderator = useCanModerate(slug);
+  const moderator = useCanModerate();
   return (
     <div className="tool-list tool-stats">
       {moderator && <ModeControls />}

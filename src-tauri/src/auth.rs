@@ -205,21 +205,36 @@ fn follow_script(want: bool) -> String {
 async fn press_follow(app: AppHandle, window: tauri::WebviewWindow, slug: String, want: bool) {
     const STEP: Duration = Duration::from_millis(750);
     let script = follow_script(want);
+    let mut channel = None;
+    let mut next_check = tokio::time::Instant::now() + STEP * 2;
+    let mut pause = STEP * 2;
     for step in 0u32..80 {
         tokio::time::sleep(STEP).await;
         if app.get_webview_window(FOLLOW_WINDOW).is_none() {
             return;
         }
         let _ = window.eval(&script);
-        if step % 2 == 1 {
-            match app.state::<AppState>().kick.follow_state(&slug).await {
+        if tokio::time::Instant::now() >= next_check {
+            let kick = app.state::<AppState>().kick.clone();
+            let state = async {
+                if channel.is_none() {
+                    channel = Some(kick.channel_id(&slug).await?);
+                }
+                kick.follow_state(channel.unwrap_or_default()).await
+            };
+            match state.await {
                 Ok(Some(now)) if now == want => {
                     let _ = window.destroy();
                     return;
                 }
                 Ok(_) => {}
-                Err(err) => log::warn!("follow check for {slug}: {err}"),
+                Err(err) => {
+                    log::warn!("follow check for {slug}: {err}");
+                    // Asking on while Kick refuses only keeps the refusal alive.
+                    pause = (pause * 2).min(Duration::from_secs(15));
+                }
             }
+            next_check = tokio::time::Instant::now() + pause;
         }
         if step == 13 {
             let _ = window.show();

@@ -53,6 +53,55 @@ pub enum ChatState {
     Offline,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Activity {
+    /// `reward` | `sub` | `gift` | `kicks` | `raid`
+    pub kind: &'static str,
+    /// `None` when the gifter stays anonymous.
+    pub user: Option<String>,
+    /// The reward's or the gift's name.
+    pub title: Option<String>,
+    /// What the viewer wrote with it.
+    pub text: Option<String>,
+    /// Gifted subs, KICKs or viewers brought along.
+    pub amount: Option<u64>,
+    /// Who received a gifted sub, as far as the first event names them.
+    pub names: Vec<String>,
+}
+
+/// Each event is read only from the feed kick.com reads it from, so none shows twice.
+fn map_activity(event: &str, feed: &str, data: &Value) -> Option<Activity> {
+    let text = |p: &str| str_at(data, p).map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
+    let room = feed.starts_with("chatroom_");
+    Some(match event {
+        "RewardRedeemedEvent" if room => Activity {
+            kind: "reward", user: Some(text("/username")?), title: Some(text("/reward_title")?), text: text("/user_input"), ..Default::default()
+        },
+        // Renewals arrive as their own chat message; kick.com skips them here too.
+        "SubscriptionEvent" if feed.ends_with(".v2") && u64_at(data, "/months").unwrap_or(1) <= 1 => Activity {
+            kind: "sub", user: Some(text("/username")?), text: text("/custom_message"), ..Default::default()
+        },
+        // A large gift arrives in pieces; the first carries the total.
+        "GiftedSubscriptionsEvent" if room && u64_at(data, "/chunk_details/chunk_index").unwrap_or(0) == 0 => {
+            let names: Vec<String> = at(data, "/gifted_usernames").as_array().into_iter().flatten()
+                .filter_map(|n| n.as_str().map(str::to_owned)).collect();
+            Activity {
+                kind: "gift", user: text("/gifter_username").filter(|n| n != "Anonymous"),
+                amount: Some(u64_at(data, "/gifted_total").filter(|n| *n > 0).or((!names.is_empty()).then_some(names.len() as u64))?), names, ..Default::default()
+            }
+        }
+        "KicksGifted" if feed.starts_with("channel_") => Activity {
+            kind: "kicks", user: text("/sender/username"), title: text("/gift/name"), text: text("/message"),
+            amount: Some(u64_at(data, "/gift/amount")?), ..Default::default()
+        },
+        "StreamHostedEvent" if !feed.ends_with(".v2") && feed.starts_with("chatrooms.") => Activity {
+            kind: "raid", user: Some(text("/user/username")?), amount: u64_at(data, "/message/numberOfViewers"), ..Default::default()
+        },
+        _ => return None,
+    })
+}
+
 /// Everything the feed reports, already in contract shapes.
 #[derive(Debug, Clone, PartialEq)]
 pub enum RealtimeEvent {
@@ -70,6 +119,8 @@ pub enum RealtimeEvent {
     },
     UserUnbanned { channel_id: u64, username: String, moderator: Option<String> },
     Cleared { channel_id: u64 },
+    /// Something a viewer did for the channel: a reward, a subscription, gifts, KICKs or a raid.
+    Activity { channel_id: u64, activity: Activity },
     Pinned { channel_id: u64, pin: Pin },
     Modes { channel_id: u64, chat_modes: ChatModes },
     Status { channel_id: u64, state: ChatState },
@@ -86,6 +137,7 @@ impl RealtimeEvent {
             Self::UserBanned { .. } => "chat:userBanned",
             Self::UserUnbanned { .. } => "chat:userUnbanned",
             Self::Cleared { .. } => "chat:cleared",
+            Self::Activity { .. } => "chat:activity",
             Self::Pinned { .. } => "chat:pinned",
             Self::Modes { .. } => "chat:modes",
             Self::Status { .. } => "chat:status",
@@ -108,6 +160,7 @@ impl RealtimeEvent {
                 json!({ "channelId": channel_id, "username": username, "moderator": moderator })
             }
             Self::Cleared { channel_id } => json!({ "channelId": channel_id }),
+            Self::Activity { channel_id, activity } => json!({ "channelId": channel_id, "activity": activity }),
             Self::Pinned { channel_id, pin } => {
                 json!({ "channelId": channel_id, "message": pin.message, "finishAt": pin.finish_at })
             }
@@ -825,7 +878,7 @@ pub(crate) fn map_publication(channel_id: u64, feed: &str, envelope: &Value) -> 
                 slug,
             })
         }
-        _ => None,
+        other => map_activity(other, feed, &data).map(|activity| RealtimeEvent::Activity { channel_id, activity }),
     };
     event.into_iter().collect()
 }
@@ -866,6 +919,29 @@ mod tests {
         }
         assert!(backoff(BACKOFF_MIN, BACKOFF_MAX, 1) < Duration::from_millis(1300));
         assert!(backoff(BACKOFF_MIN, BACKOFF_MAX, 10) > Duration::from_secs(23));
+    }
+
+    #[test]
+    fn activity_comes_once_from_its_own_feed() {
+        let reward = json!({"reward_title": "İstek şarkı", "username": "Ada", "user_input": " Tarkan ", "reward_background_color": "#fff"});
+        let seen = |feed: &str, event: &str, data: &Value| map_publication(7, feed, &publication(event, data.clone()));
+        let got = seen("chatroom_1", "RewardRedeemedEvent", &reward);
+        assert_eq!(got[0].name(), "chat:activity");
+        assert_eq!(got[0].payload()["activity"], json!({"kind":"reward","user":"Ada","title":"İstek şarkı","text":"Tarkan","amount":null,"names":[]}));
+        assert!(seen("chatrooms.1.v2", "RewardRedeemedEvent", &reward).is_empty());
+
+        let gift = |chunk: u64| json!({"gifter_username":"Ada","gifted_usernames":["B","C"],"gifted_total":50,"chunk_details":{"chunk_index":chunk,"total_chunks":2}});
+        assert_eq!(seen("chatroom_1", "GiftedSubscriptionsEvent", &gift(0))[0].payload()["activity"]["amount"], 50);
+        assert!(seen("chatroom_1", "GiftedSubscriptionsEvent", &gift(1)).is_empty());
+
+        let sub = |months: u64| json!({"username":"Ada","months":months});
+        assert_eq!(seen("chatrooms.1.v2", "App\\Events\\SubscriptionEvent", &sub(1)).len(), 1);
+        assert!(seen("chatrooms.1.v2", "App\\Events\\SubscriptionEvent", &sub(5)).is_empty());
+
+        let raid = json!({"user":{"username":"Ada"},"message":{"numberOfViewers":120}});
+        assert_eq!(seen("chatrooms.1", "App\\Events\\StreamHostedEvent", &raid)[0].payload()["activity"]["amount"], 120);
+        let kicks = json!({"sender":{"username":"Ada"},"gift":{"name":"Hell Yeah","amount":500},"message":"gg"});
+        assert_eq!(seen("channel_7", "KicksGifted", &kicks)[0].payload()["activity"]["title"], "Hell Yeah");
     }
 
     #[test]

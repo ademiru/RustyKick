@@ -99,24 +99,22 @@ function ChannelHit({ c, top, onOpen }: { c: SearchChannel; top: boolean; onOpen
       onClick={onOpen}
       onContextMenu={channelContext(c)}
     >
-      <Avatar src={c.avatar} name={c.name} size={top ? 84 : 44} live={c.isLive} />
+      <Avatar src={c.avatar} name={c.name} size={top ? 88 : 48} onAir={c.isLive} />
       <span className="search-hit-text">
         {top && <span className="search-kicker">{t("Top result", "En iyi eşleşme")}</span>}
         <span className="search-hit-name">
-          {c.name}
+          <span>{c.name}</span>
           {c.verified && <Verified size={top ? 16 : 12} />}
         </span>
         <span className="search-hit-meta">
           {c.isLive ? <span className="search-live">{t("LIVE", "CANLI")}</span> : <span>{t("Offline", "Çevrimdışı")}</span>}
-          <span className="tnum">{t(`${fmtCompact(c.followers)} followers`, `${fmtCompact(c.followers)} takipçi`)}</span>
+          <span className="tnum"><Icon name="users" size={13} />{t(`${fmtCompact(c.followers)} ${c.followers === 1 ? "follower" : "followers"}`, `${fmtCompact(c.followers)} takipçi`)}</span>
         </span>
       </span>
-      {top && (
-        <span className="search-go">
-          <Icon name={c.isLive ? "play" : "forward"} size={14} />
-          {c.isLive ? t("Watch", "İzle") : t("Open", "Aç")}
-        </span>
-      )}
+      <span className="search-go">
+        <Icon name={c.isLive ? "play" : "forward"} size={14} />
+        {top && (c.isLive ? t("Watch", "İzle") : t("Open", "Aç"))}
+      </span>
     </button>
   );
 }
@@ -198,7 +196,7 @@ export function Search({ q: initial }: { q?: string }) {
             <Section title={t("Channels", "Kanallar")}>
               {!res.data ? (
                 <div className="search-channels">
-                  {[0, 1, 2, 3, 4, 5].map((i) => <Skel key={i} w="100%" h={i ? 64 : 140} r={12} className={i ? undefined : "search-top"} />)}
+                  {[0, 1, 2, 3, 4, 5].map((i) => <Skel key={i} w="100%" h={i ? 74 : 134} r={12} className={i ? undefined : "search-top"} />)}
                 </div>
               ) : (
                 <div className="search-channels">

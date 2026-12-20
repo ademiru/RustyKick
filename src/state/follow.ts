@@ -20,6 +20,7 @@ async function confirmInApp(slug: string, name: string, wanted: boolean) {
     if (auth.get().me?.id !== user.id) return;
     if (channel.following === wanted) {
       invalidate(`followed:${user.id}`);
+      invalidate(`standing:${slug}:`);
       showFollowStatus(name, wanted);
     } else {
       toast(t("Couldn’t confirm the change to your follows.", "Takip değişikliği doğrulanamadı."), {
@@ -56,6 +57,7 @@ export async function toggleFollow(slug: string, name: string, following: boolea
     }));
     showFollowStatus(name, next);
     invalidate("followed");
+    invalidate(`standing:${slug}:`);
   } catch (e) {
     if (auth.get().me?.id !== userId) return;
     const { kind } = toApiError(e);

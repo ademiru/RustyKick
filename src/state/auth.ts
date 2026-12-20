@@ -2,6 +2,7 @@ import { api, toApiError } from "../api/commands";
 import { on } from "../api/events";
 import type { Me } from "../api/types";
 import { t } from "../lib/i18n";
+import { forget } from "../lib/storage";
 import { createStore, useStore } from "../lib/store";
 import { invalidate } from "../lib/query";
 import { toast, toastError } from "./toasts";
@@ -52,6 +53,7 @@ export async function signOut() {
   try {
     await api.authLogout();
     setMe(null);
+    forget("cache.");
     toast(t("Signed out", "Çıkış yapıldı"));
   } catch (e) {
     toastError(e, t("Couldn’t sign out", "Çıkış yapılamadı"));

@@ -54,7 +54,7 @@ export function Popover({
   useEffect(() => {
     const down = (e: PointerEvent) => {
       const t = e.target;
-      if (!(t instanceof Element) || ref.current?.contains(t) || t.closest(".menu")) return;
+      if (!(t instanceof Element) || ref.current?.contains(t) || t.closest(".menu, .toasts")) return;
       // The opening button toggles the panel itself.
       if (anchor instanceof Element ? anchor.contains(t) : t.closest("[data-popover-anchor]")) return;
       onClose();

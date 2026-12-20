@@ -9,9 +9,12 @@ import { hideCategory, hideChannel, library } from "../state/library";
 import { picture, PICTURE_DEFAULTS } from "../state/player";
 import { CHAT_DEFAULTS, prefs, VIEW_DEFAULTS, type Prefs } from "../state/prefs";
 import { IconButton } from "../ui/common";
-import { Field, Range, Segmented, Switch, WordList } from "../ui/form";
+import { Chips, Field, Range, Segmented, Switch, WordList } from "../ui/form";
 import { Icon } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
+import { roleLabel } from "../chat/Badges";
+import { FRAMES } from "../chat/frames";
+import { minutesText } from "../chat/modActions";
 import { UserCard } from "../chat/UserCard";
 import { FontPicker } from "./FontPicker";
 import { closePanel, panels, type SettingsTab } from "./panels";
@@ -238,10 +241,29 @@ function ChatTab() {
         />
       </Field>
       <Toggle k="chatNotices" label={t("Ban and moderation notices", "Yasaklama ve mod bildirimleri")} />
+      <Toggle k="chatActivity" label={t("Rewards, subs and raids", "Ödül, abonelik ve baskınlar")} hint={t("Also shows gifted subs and KICKs.", "Hediye abonelikleri ve KICKs'leri de gösterir.")} />
       <Toggle k="chatQuiet" label={t("Quiet chat", "Sade sohbet")} hint={t("Hide repeats by the same sender for 15 seconds and messages made up of 5 or more emotes. Keep mentions, replies and friends.", "Aynı kişinin 15 saniye içindeki tekrarlarını ve yalnızca 5 veya daha fazla emoteden oluşan mesajları gizler. Bahsetmeler, yanıtlar ve arkadaşlar kalır.")} />
       <Toggle k="chatPinned" label={t("Pinned message", "Sabitlenmiş mesaj")} />
       <Toggle k="chatGifters" label={t("Top sub gifters", "En çok abonelik hediye edenler")} />
       <Toggle k="chatComposer" label={t("Message box", "Mesaj yazma alanı")} />
+      <h3>{t("Badge frames", "Rozet çerçeveleri")}</h3>
+      <Field label={t("Frame messages from", "Mesajı çerçevede gösterilenler")} hint={t("Off until you pick a badge.", "Rozet seçmedikçe kapalıdır.")} stack>
+        <Chips label={t("Badge frames", "Rozet çerçeveleri")} values={p.chatFrames} options={FRAMES.map((f) => [f as string, roleLabel(f)] as const)}
+          onChange={(chatFrames) => prefs.set({ chatFrames })} />
+      </Field>
+      <h3>{t("Moderation", "Moderasyon")}</h3>
+      <Field label={t("Quick buttons on messages", "Mesajlarda hızlı düğmeler")} hint={t("Delete, time out or ban with one click. Only in channels you moderate.", "Tek tıkla sil, sustur ya da yasakla. Yalnızca moderatör olduğun kanallarda görünür.")} stack>
+        <Segmented label={t("Quick buttons on messages", "Mesajlarda hızlı düğmeler")} value={p.modButtons}
+          options={[["hover", t("On hover", "Üzerine gelince")], ["always", t("Always", "Her zaman")], ["off", t("Off", "Kapalı")]]}
+          onChange={(modButtons) => prefs.set({ modButtons })} />
+      </Field>
+      {p.modButtons !== "off" && (
+        <Field label={t("Timeouts offered (up to 3)", "Susturma süreleri (en çok 3)")} stack>
+          <Chips label={t("Timeouts offered", "Susturma süreleri")} values={p.modTimes} max={3}
+            options={[1, 5, 10, 30, 60, 1440, 10080].map((m) => [m, minutesText(m)] as const)}
+            onChange={(times) => prefs.set({ modTimes: times.sort((a, b) => a - b) })} />
+        </Field>
+      )}
     </>
   );
 }

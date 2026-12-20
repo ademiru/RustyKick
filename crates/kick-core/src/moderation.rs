@@ -1,7 +1,6 @@
 //! Channel moderation through the same resources as Kick's own chat: bans, messages and chat modes.
 
 use reqwest::{Method, RequestBuilder};
-use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::channel::{check_segment, map_chat_settings};
@@ -46,7 +45,7 @@ impl<'a> Action<'a> {
 
     fn confirm(self, ban: &Value) -> Result<()> {
         let confirmed = match self {
-            Self::Unban => ban.is_null(),
+            Self::Unban => true,
             Self::Ban(_) => ban["permanent"] == true,
             Self::Timeout(minutes, _) => {
                 let start = ban["created_at"].as_str().and_then(parse_time);
@@ -62,34 +61,6 @@ impl<'a> Action<'a> {
         }
         Ok(())
     }
-}
-
-/// Unlike the display card, a missing role or ban field must not default to false.
-#[derive(Deserialize)]
-struct Participant {
-    id: u64,
-    username: String,
-    is_channel_owner: bool,
-    is_moderator: bool,
-    is_staff: bool,
-    banned: Value,
-}
-
-fn authorize(viewer_id: u64, actor: &Participant, target: &Participant, action: Action<'_>) -> Result<()> {
-    if actor.id != viewer_id || !(actor.is_channel_owner || actor.is_moderator) || !actor.banned.is_null() {
-        return Err(ApiError::new(ErrorKind::Blocked, "channel moderation permission required"));
-    }
-    if target.id == viewer_id || target.is_channel_owner || target.is_moderator || target.is_staff {
-        return Err(ApiError::new(ErrorKind::Blocked, "protected moderation target"));
-    }
-    let applicable = match action {
-        Action::Unban => target.banned["permanent"].is_boolean(),
-        _ => target.banned.is_null(),
-    };
-    if !applicable {
-        return Err(ApiError::invalid("moderation status changed"));
-    }
-    Ok(())
 }
 
 fn check_reply(answer: &Value) -> Result<()> {
@@ -185,42 +156,19 @@ impl Kick {
         Ok(now)
     }
 
-    async fn participant(&self, slug: &str, username: &str, token: &str) -> Result<Participant> {
-        let url = format!("{KICK}/api/v2/channels/{slug}/users/{username}");
-        let user: Participant = serde_json::from_value(self.http.get(&url, &[], Some(token)).await?)?;
-        if user.id == 0 || user.username != username {
-            return Err(ApiError::internal("Kick returned a different channel user"));
-        }
-        Ok(user)
-    }
-
+    /// One write, like kick.com's own buttons: Kick checks the role and the target. It is never
+    /// replayed, and an answer that contradicts the request is an error.
     pub async fn moderate(&self, slug: &str, username: &str, action: &str, minutes: Option<i64>, reason: Option<&str>) -> Result<()> {
         let slug = check_segment("slug", slug)?;
         let username = check_segment("username", username)?;
         let action = Action::parse(action, minutes, reason)?;
         let token = self.require_session()?;
-        let me = self.me_with(&token).await?;
-        let actor_name = check_segment("viewer", &me.username)?;
-        let (actor, target) = tokio::try_join!(
-            self.participant(slug, actor_name, &token),
-            self.participant(slug, username, &token),
-        )?;
-        authorize(me.id, &actor, &target, action)?;
-        let request = action.request(slug, username)?;
-        if !self.session_matches(&token) {
-            return Err(ApiError::unauthorized("session changed during moderation"));
-        }
-        let answer = self.http.run_request(request, Some(&token)).await?;
+        let answer = self.http.run_request(action.request(slug, username)?, Some(&token)).await?;
         check_reply(&answer)?;
         if !matches!(action, Action::Unban) && answer.pointer("/data/permanent").is_some() {
             return action.confirm(&answer["data"]);
         }
-        // DELETE has no documented result body. Verify the transition, never replay the write.
-        let updated = self.participant(slug, username, &token).await?;
-        if updated.id != target.id {
-            return Err(ApiError::internal("channel user changed during moderation"));
-        }
-        action.confirm(&updated.banned)
+        Ok(())
     }
 }
 
@@ -271,29 +219,6 @@ mod tests {
     }
 
     #[test]
-    fn enforces_actor_identity_roles_target_protection_and_current_state() {
-        let mut actor = Participant { id: 1, username: "Mod".into(), is_channel_owner: false,
-            is_moderator: false, is_staff: false, banned: Value::Null };
-        let mut target = Participant { id: 2, username: "Ada".into(), is_channel_owner: false,
-            is_moderator: false, is_staff: false, banned: Value::Null };
-        let ban = Action::Ban("");
-        assert!(authorize(1, &actor, &target, ban).is_err());
-        actor.is_moderator = true;
-        assert!(authorize(1, &actor, &target, ban).is_ok());
-        assert!(authorize(3, &actor, &target, ban).is_err());
-        assert!(authorize(1, &actor, &actor, ban).is_err());
-        actor.is_channel_owner = true;
-        actor.is_moderator = false;
-        target.is_moderator = true;
-        assert!(authorize(1, &actor, &target, ban).is_err());
-        target.is_moderator = false;
-        assert!(authorize(1, &actor, &target, Action::Unban).is_err());
-        target.banned = json!({"permanent":false});
-        assert!(authorize(1, &actor, &target, Action::Unban).is_ok());
-        assert!(authorize(1, &actor, &target, ban).is_err());
-    }
-
-    #[test]
     fn chat_modes_send_one_setting_and_need_a_full_answer() {
         for (mode, on, value, body) in [
             ("slow", true, Some(10), json!({"slow_mode":{"enabled":true,"duration_seconds":10}})),
@@ -334,9 +259,5 @@ mod tests {
         assert!(Action::Timeout(1, "").confirm(&timeout).is_err());
         assert!(Action::Ban("").confirm(&timeout).is_err());
         assert!(Action::Ban("").confirm(&Value::Null).is_err());
-        assert!(Action::Unban.confirm(&timeout).is_err());
-        assert!(Action::Unban.confirm(&Value::Null).is_ok());
-        let missing_ban = json!({"id":2,"username":"Ada","is_channel_owner":false,"is_moderator":false,"is_staff":false});
-        assert!(serde_json::from_value::<Participant>(missing_ban).is_err());
     }
 }

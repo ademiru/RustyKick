@@ -18,6 +18,8 @@ const roles: Record<string, string> = {
   subscriber: t("Subscriber", "Abone"),
 };
 
+export const roleLabel = (type: string) => roles[type] ?? (type === "sub_gifter" ? t("Sub gifter", "Abonelik hediye eden") : type);
+
 const giftTiers = [
   5000, 4000, 3000, 2000, 1000, 950, 900, 850, 800, 750, 700, 650, 600, 550,
   500, 450, 400, 350, 300, 250, 200, 150, 100, 50, 25, 10, 5, 1,

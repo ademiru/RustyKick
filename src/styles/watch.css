@@ -168,31 +168,6 @@
   gap: 14px;
 }
 
-.watch-portrait {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  flex: none;
-}
-
-.watch-portrait[data-live] .avatar-img {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.watch-live-label {
-  position: absolute;
-  bottom: -6px;
-  padding: 1px 5px;
-  border-radius: var(--r4);
-  background: var(--live);
-  color: #fff;
-  font-size: 10px;
-  line-height: 15px;
-  letter-spacing: 0.04em;
-  font-weight: 800;
-}
-
 .watch-info {
   min-width: 0;
   flex: 1;
@@ -918,3 +893,6 @@ button.panel:hover .panel-host {
     display: none;
   }
 }
+
+/* The ring lines up with the title, not the picture. */
+.watch-channel > .avatar[data-on-air] { margin-left: 5px; }

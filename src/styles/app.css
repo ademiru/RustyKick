@@ -381,6 +381,28 @@ kbd {
   color: var(--t3);
 }
 
+/* On air: the ring opens at the top right and the live dot sits in the gap. */
+.avatar[data-on-air]::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  mask: radial-gradient(circle at 85.4% 14.6%, transparent 10px, #000 10.5px);
+}
+
+.on-air {
+  position: absolute;
+  left: calc(85.4% + 3.5px);
+  top: calc(14.6% - 3.5px);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--live);
+  animation: live-ring 2s var(--ease) infinite;
+}
+
 .avatar-live {
   position: absolute;
   right: 0;
@@ -3153,6 +3175,8 @@ kbd {
   color: var(--live);
 }
 
+.composer-locked > .icon { color: var(--t2); }
+
 .composer-muted > div {
   flex: 1;
   min-width: 0;
@@ -3655,6 +3679,12 @@ kbd {
   align-items: center;
   gap: 8px;
   pointer-events: none;
+}
+
+/* The user card reaches the lower edge; its buttons must stay reachable. */
+body:has(.usercard) .toasts {
+  top: calc(var(--topbar) + 12px);
+  bottom: auto;
 }
 
 .toast {

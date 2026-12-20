@@ -1,7 +1,8 @@
 import { api, toApiError, type ApiError } from "../api/commands";
 import { on } from "../api/events";
-import type { ChatMessage, ChatModes, ChatStatus } from "../api/types";
+import type { Activity, ChannelStanding, ChatMessage, ChatModes, ChatStatus } from "../api/types";
 import { t } from "../lib/i18n";
+import { invalidate } from "../lib/query";
 import { createStore, useStore } from "../lib/store";
 import { auth } from "./auth";
 import { logAction, logDeleted, logMessage, resetLog } from "./chatLog";
@@ -12,7 +13,10 @@ import { prefs } from "./prefs";
 export type Row =
   | { kind: "msg"; id: string; m: ChatMessage; deleted?: boolean; odd: boolean }
   | { kind: "sys"; id: string; text: string; link?: { label: string; slug: string } }
+  | ActivityRow
   | ModRow;
+
+export type ActivityRow = { kind: "activity"; id: string; a: Activity; at: number };
 
 /** A ban, timeout or lift as it happened in chat; `until` is when a timeout runs out (ms). */
 export type ModRow = {
@@ -32,7 +36,11 @@ export type ModRow = {
 };
 
 /** You, timed out or banned in this channel: shown over the message box until it runs out. */
-type MyMute = Pick<ModRow, "user" | "until" | "moderator" | "reason" | "at" | "minutes"> & { permanent: boolean };
+type MyMute = Pick<ModRow, "user" | "until" | "moderator" | "reason" | "at" | "minutes"> & {
+  permanent: boolean;
+  /** Learned from Kick on entering, not from the action itself: no moderator or reason is known. */
+  earlier?: boolean;
+};
 
 export type ChatTarget = { channelId: number; chatroomId: number; slug: string; name: string; modes: ChatModes };
 
@@ -196,6 +204,9 @@ function modRow(event: Omit<ModRow, "kind" | "id" | "lastMessage">) {
   enqueue({ t: "add", row });
 }
 
+/** The page shows your restriction too, and a kept answer must not bring an old one back. */
+const recheckStanding = () => invalidate(`standing:${chat.get().target?.slug}:`);
+
 const isMe = (username: string) => auth.get().me?.username.toLowerCase() === username.toLowerCase();
 
 // ---------------------------------------------------------------- target
@@ -255,11 +266,36 @@ export function setChatTarget(t: ChatTarget | null) {
     });
 }
 
+/** What Kick says about you on entering. A restriction seen happening just now is newer than that answer. */
+export function applyOwnBan(channelId: number, ban: ChannelStanding["ban"]) {
+  const me = auth.get().me;
+  if (!me || !mine(channelId)) return;
+  const now = Date.now();
+  const { muted } = chat.get();
+  if (muted && !muted.earlier && now - muted.at < 15_000) return;
+  const until = ban?.until ? Date.parse(ban.until) : null;
+  if (!ban || (!ban.permanent && (until === null || !(until > now)))) {
+    if (muted) chat.set({ muted: null });
+    return;
+  }
+  // The live event names the moderator and the reason; keep it while it is the same restriction.
+  if (muted && !muted.earlier && muted.permanent === ban.permanent && Math.abs((muted.until ?? 0) - (ban.permanent ? 0 : until!)) < 5_000) return;
+  const at = ban.since ? Date.parse(ban.since) : now;
+  chat.set({
+    muted: {
+      user: me.username, permanent: ban.permanent, until: ban.permanent ? null : until, at, earlier: true,
+      minutes: ban.permanent || !ban.since ? null : Math.max(1, Math.round((until! - at) / 60_000)), moderator: null, reason: null,
+    },
+  });
+}
+
 export function retryChat() {
   const t = chat.get().target;
   if (!t) return;
+  const { muted } = chat.get();
   setChatTarget(null);
   setChatTarget(t);
+  chat.set({ muted });
 }
 
 export function setPaused(paused: boolean) {
@@ -323,7 +359,10 @@ export function initChatEvents(): () => void {
       const parsed = p.expiresAt ? Date.parse(p.expiresAt) : NaN;
       const until = p.permanent ? null : Number.isFinite(parsed) ? parsed : p.minutes ? at + p.minutes * 60_000 : null;
       const info = { at, user: p.username, moderator: p.moderator, reason: p.reason, minutes: p.minutes, until };
-      if (isMe(p.username)) chat.set({ muted: { ...info, permanent: p.permanent } });
+      if (isMe(p.username)) {
+        chat.set({ muted: { ...info, permanent: p.permanent } });
+        recheckStanding();
+      }
       atVideoTime(() => {
         modRow({ ...info, action: p.permanent ? "ban" : "timeout" });
         enqueue({ t: "ban", username: p.username });
@@ -332,7 +371,10 @@ export function initChatEvents(): () => void {
     on("chat:userUnbanned", (p) => {
       if (!mine(p.channelId)) return;
       const at = Date.now();
-      if (isMe(p.username)) chat.set({ muted: null });
+      if (isMe(p.username)) {
+        chat.set({ muted: null });
+        recheckStanding();
+      }
       atVideoTime(() => modRow({ at, action: "unban", user: p.username, moderator: p.moderator, reason: null, minutes: null, until: null }));
     }),
     on("chat:cleared", (p) => {
@@ -341,6 +383,12 @@ export function initChatEvents(): () => void {
         enqueue({ t: "clear" });
         sys(t("A moderator cleared the chat", "Sohbet bir moderatör tarafından temizlendi"));
       });
+    }),
+    on("chat:activity", (p) => {
+      if (!mine(p.channelId)) return;
+      const add = () => enqueue({ t: "add", row: { kind: "activity", id: `act-${++sysSeq}`, a: p.activity, at: Date.now() } });
+      if (p.activity.user && isMe(p.activity.user)) add();
+      else atVideoTime(add);
     }),
     on("chat:pinned", (p) => {
       if (mine(p.channelId)) chat.set({ pinned: p.message ? { message: p.message, finishAt: p.finishAt } : null });

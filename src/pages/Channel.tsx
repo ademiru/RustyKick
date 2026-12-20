@@ -293,10 +293,7 @@ function StreamHeader({ ch, source, latest, refresh }: WatchProps & { refresh: (
           </div>
         )}
         <div className="watch-channel">
-          <div className="watch-portrait" data-live={live ? "" : undefined}>
-            <Avatar src={ch.avatar} name={ch.name} size={52} />
-            {live && <span className="watch-live-label">{t("LIVE", "CANLI")}</span>}
-          </div>
+          <Avatar src={ch.avatar} name={ch.name} size={54} onAir={!!live} />
           <div className="watch-info">
             <div className="watch-name">
               <strong>{ch.name}</strong>

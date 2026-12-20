@@ -95,7 +95,7 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `followed_list` | `{}` | `FollowedChannel[]`, live first by viewers, then offline by name |
 | `follow_set` | `{ slug, follow }` | `null` on acceptance. No automatic retries. |
 | `follow_confirm` | `{ slug, follow, language?: "en" \| "tr" }` | When the API refuses: loads Kick's channel page out of sight, presses its own follow button (unfollow: "Following", then the confirmation), and closes as soon as Kick reports the new state. Shows the window after 10 s without confirmation. Resolves on close; refresh the channel and verify `following`. |
-| `channel_standing` | `{ channelId, slug, username }` | `{followingSince, subscription: "paid" \| "gift" \| null, subscribedSince, subscriptionEnds, subscribedMonths, giftedSubs, kicks}`: the signed-in viewer's history with the channel |
+| `channel_standing` | `{ channelId, slug, username }` | `{followingSince, subscription: "paid" \| "gift" \| null, subscribedSince, subscriptionEnds, subscribedMonths, giftedSubs, kicks, broadcaster, moderator, ban: {permanent, since, until} \| null}`: the signed-in viewer's history, role and chat ban in the channel |
 | `rewards_challenges` | `{}` | `Challenge[]`: Kick's watch-time chests (daily, weekly, events) with minutes watched, status (`in_progress` \| `claimable` \| `claimed`), the prize when opened and Kick's chest animation |
 | `rewards_claim_challenge` | `{ id }` | `{roulette: Prize[], winner: Prize \| null}`: opens a finished chest; an opened one returns its prize again |
 | `rewards_streak` | `{}` | `{days, claimedToday, windowStart, windowEnd, cells}` |
@@ -107,7 +107,7 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `redeem_reward` | `{ slug, rewardId, message, transactionId /* ULID */ }` | `null`: spends channel points exactly as kick.com does. A retry of the same reward keeps its `transactionId` |
 | `channel_about` | `{ slug }` | `{panels: ChannelPanel[], gifters: GiftBoard[]}`: the About panels in the streamer's order and the sub gift leaderboards that are switched on (`week`, `month`, `all`) |
 | `chat_send` | `{ channelId, content, replyTo?: string /* parent message id */ }` | `null` |
-| `moderate` | `{ slug, username, action: "timeout" \| "ban" \| "unban", minutes: number \| null, reason: string \| null }` | `null` only after Kick confirms the change. Main window only; the signed-in channel owner or moderator cannot target themselves, the owner, moderators or staff. Timeout requires 1–10,080 whole minutes; otherwise `minutes` is `null`. Optional single-line reason (up to 255 characters) for timeout or ban. Unban lifts either restriction and takes no reason. Never retry an unconfirmed action automatically. |
+| `moderate` | `{ slug, username, action: "timeout" \| "ban" \| "unban", minutes: number \| null, reason: string \| null }` | `null` once Kick accepts the change: a single write, with Kick checking the role and the target. Main window only. Timeout requires 1–10,080 whole minutes; otherwise `minutes` is `null`. Optional single-line reason (up to 255 characters) for timeout or ban. Unban lifts either restriction and takes no reason. Never retry an unconfirmed action automatically. |
 | `chat_delete` | `{ channelId, messageId }` | `null`: deletes one message; Kick checks the permission. Never retried |
 | `chat_mode` | `{ channelId, mode: "slow" \| "followers" \| "subscribers" \| "emotes", on: boolean, value: number \| null }` | `ChatModes` as Kick reports them after the change. `value` is 1–120 seconds for slow, 0–10,080 minutes followed for followers, otherwise `null` |
 
@@ -129,6 +129,7 @@ All realtime payloads carry `channelId`.
 | `chat:userBanned` | `{ channelId, username, permanent, expiresAt: string \| null, minutes: number \| null, moderator: string \| null, reason: string \| null }`. Chat and the session log show the action, available details and countdown. A lift or replacement stops the previous countdown. |
 | `chat:userUnbanned` | `{ channelId, username, moderator: string \| null }` |
 | `chat:cleared` | `{ channelId }` |
+| `chat:activity` | `{ channelId, activity: { kind: "reward" \| "sub" \| "gift" \| "kicks" \| "raid", user, title, text, amount, names } }`: redeemed rewards, new and gifted subs, KICKs and raids |
 | `chat:pinned` | `{ channelId, message: ChatMessage \| null, finishAt: string \| null }` |
 | `chat:modes` | `{ channelId, chatModes: ChatModes }` |
 | `chat:status` | `{ channelId, state: "connecting" \| "connected" \| "reconnecting" \| "offline" }` |
