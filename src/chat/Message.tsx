@@ -134,9 +134,9 @@ export function ModLine({ row, slug, detailed = false }: { row: ModRow; slug: st
     : row.minutes ? t(`was timed out for ${durationText(row.minutes)}`, `${durationText(row.minutes)} susturuldu`)
     : t("was timed out", "susturuldu");
   return (
-    <div className="msg mod-row" data-action={row.action}>
+    <div className="msg mod-row" data-action={row.action} data-ended={row.ended ? "" : undefined}>
       <div className="mod-main">
-        <Icon name={row.action === "unban" ? "check" : row.action === "ban" ? "x" : "clock"} size={13} />
+        <Icon name={row.action === "unban" ? "check" : row.action === "ban" ? "ban" : "clock"} size={17} />
         <span className="mod-text">{name(row.user, "mod-user")} {what}</span>
         {row.ended ? <span className="mod-left" data-over="">
           {row.ended === "lifted" ? t("Lifted", "Kaldırıldı") : t("Replaced", "Değişti")}
@@ -144,11 +144,11 @@ export function ModLine({ row, slug, detailed = false }: { row: ModRow; slug: st
       </div>
       <div className="mod-meta">
         {row.moderator
-          ? <>{t("by ", "")}{name(row.moderator, "mod-by")}{t("", " tarafından")}</>
+          ? <>{t("by ", "Mod: ")}{name(row.moderator, "mod-by")}</>
           : <span>{t("Moderator not disclosed", "Moderatör belirtilmedi")}</span>}
-        <span className="tnum">· {hms.format(row.at)}</span>
+        <span className="tnum"> · {hms.format(row.at)}</span>
         {!row.ended && row.action === "timeout" && row.until != null && (
-          <span className="tnum">· {t("End", "Bitiş")} {new Date(row.until).toDateString() !== new Date(row.at).toDateString()
+          <span className="tnum"> · {t("End", "Bitiş")} {new Date(row.until).toDateString() !== new Date(row.at).toDateString()
             ? new Date(row.until).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
             : hms.format(row.until)}</span>
         )}

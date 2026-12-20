@@ -92,6 +92,9 @@ export function fetchQuery<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return p;
 }
 
+/** What is cached under `key` right now, without asking for it. */
+export const peekQuery = <T>(key: string) => cache.get(key)?.data as T | undefined;
+
 /** Updates cached data in place (optimistic updates); no-op when nothing is cached under `key`. */
 export function updateQueryData<T>(key: string, update: (prev: T) => T) {
   const entry = cache.get(key);

@@ -9,6 +9,8 @@ import { useStanding } from "../chat/role";
 import { handleSessionError, signIn, useMe } from "../state/auth";
 import { usePlayer } from "../state/player";
 import { usePresence } from "../state/presence";
+import { useXpSession } from "../state/xpSession";
+import { XpFlash, XpMeter, xpTip } from "./XpMeter";
 import { toast } from "../state/toasts";
 import { Button, IconButton, Skel } from "../ui/common";
 import { Icon } from "../ui/Icon";
@@ -179,6 +181,7 @@ function RewardsShelf({ channel, points, onSpent, onClose }: {
 export function KickProgress({ channel, live }: { channel: Channel; live: boolean }) {
   const me = useMe();
   const earning = usePresence();
+  const { total } = useXpSession();
   const here = usePlayer((s) => s.source?.kind === "live" && s.source.channel.slug === channel.slug);
   const { data, error, reload, loading } = useQuery(me ? `points:${channel.slug}:${me.id}` : null,
     () => api.channelPoints(channel.slug), 60_000);
@@ -204,9 +207,10 @@ export function KickProgress({ channel, live }: { channel: Channel; live: boolea
           </button>
         ) : (
           <span className="kick-xp" data-on={earning && here ? "" : undefined}
-            data-tip={t("Kick credits watch time while this player plays the stream.", "Bu oynatıcı yayını oynattıkça Kick izleme süresini sayar.")}>
-            <span className="kick-xp-dot" />
-            {earning && here ? t("Earning level XP", "Seviye XP'si kazanılıyor") : t("Play to earn level XP", "XP için yayını oynat")}
+            data-tip={earning && here ? xpTip(total) : t("Kick credits watch time while this player plays the stream.", "Bu oynatıcı yayını oynattıkça Kick izleme süresini sayar.")}>
+            <XpMeter on={earning && here} />
+            {earning && here ? t("is being earned here", "bu yayından kazanılıyor") : t("is earned while it plays", "yayın oynadıkça kazanılır")}
+            <XpFlash on={earning && here} />
           </span>
         )}
         {me && <Standing channel={channel} />}

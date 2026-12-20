@@ -42,6 +42,8 @@ export class LiveSync {
   private holdMs = 20_000;
   private levelSince = performance.now();
   private raisedAt = -Infinity;
+  /** Tallest picture worth loading by itself; 0 for no limit. */
+  private tallest = 0;
 
   constructor(
     private hls: Hls,
@@ -165,11 +167,30 @@ export class LiveSync {
    */
   startLevel(): number {
     const { levels } = this.hls;
-    let best = 0;
+    // The lowest one, which every limit allows.
+    let best = levels.reduce((low, l, i) => (l.bitrate < levels[low].bitrate ? i : low), 0);
     levels.forEach((l, i) => {
-      if (l.bitrate * 1.2 < this.bandwidth && l.bitrate >= levels[best].bitrate) best = i;
+      if (this.fits(i) && l.bitrate * 1.2 < this.bandwidth && l.bitrate >= levels[best].bitrate) best = i;
     });
     return best;
+  }
+
+  /** Automatic quality then stays at the smallest picture that still fills `height`. */
+  limit(height: number) {
+    this.tallest = height;
+    const { levels, loadLevel } = this.hls;
+    if (!this.auto || !levels.length || loadLevel < 0) return;
+    const best = this.startLevel();
+    // A picture that grew gets its sharper stream at once, as it would when opened at that size.
+    if (!this.fits(loadLevel) || levels[best].bitrate > levels[loadLevel].bitrate) this.move(best, performance.now());
+    else this.holdMs = Math.min(this.holdMs, 4000);
+  }
+
+  private fits(index: number): boolean {
+    if (!this.tallest) return true;
+    const { levels } = this.hls;
+    const enough = levels.map((l) => l.height).filter((h) => h >= this.tallest * 0.9);
+    return !enough.length || levels[index].height <= Math.min(...enough);
   }
 
   setLevel(index: number) {
@@ -207,7 +228,7 @@ export class LiveSync {
       if (now - this.raisedAt < 40_000) this.holdMs = Math.min(300_000, this.holdMs * 2);
       this.bandwidth = Math.min(this.bandwidth, here.bitrate);
       this.move(order[at - 1], now);
-    } else if (at < order.length - 1 && held > this.holdMs && now - this.calmSince > this.holdMs) {
+    } else if (at < order.length - 1 && this.fits(order[at + 1]) && held > this.holdMs && now - this.calmSince > this.holdMs) {
       this.raisedAt = now;
       this.move(order[at + 1], now);
     }

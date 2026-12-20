@@ -29,6 +29,9 @@ Press `Ctrl+K` to search for a channel or category. Filter streams by language, 
 ### Keyboard shortcuts
 
 - `Ctrl+K` or `/` opens search. `Alt+←` and `Alt+→` navigate back and forward. `F5` refreshes the page.
+- Middle-click or `Ctrl`+click a channel to open it in a background tab. `Ctrl+T` opens a tab, `Ctrl+W` closes it, `Ctrl+Tab` goes to the next one and `Ctrl+1`–`9` picks one. Only the tab you are on plays.
+- **Multi-view** plays up to six streams at once. Click a picture (or press `1`–`6`) to hear it and open its chat; unmute others from their own bar. `F` is full screen. The split button in the chat header shows a second chat below the first.
+- In multi-view, the **XP** button chooses the stream that earns Kick XP, whichever one you are listening to. Kick counts one stream at a time. If the chosen one goes offline, another stands in until it is back.
 - `Space` or `K` plays or pauses. `M` toggles mute.
 - `←` and `→` seek ten seconds, one second with `Shift`. Scrolling over a video's progress bar moves five seconds (one with `Shift`). Live streams can only seek within the available playback window.
 - `T` toggles theater mode and `F` toggles full screen. In either mode, `↑` and `↓` adjust volume. `Esc` exits the current mode.
@@ -36,7 +39,7 @@ Press `Ctrl+K` to search for a channel or category. Filter streams by language, 
 - Type `@name` or `:emote` in chat. Use the arrow keys to choose, `Tab` or `Enter` to complete and `Esc` to dismiss. Once the list closes, `Enter` sends.
 - Chat tools → **Moderation** lists actions seen since joining. A personal timeout shows its countdown above the message field. Moderator names and reasons depend on what Kick shares.
 - Channel owners and moderators can time out, ban or lift a restriction from the user card, delete a message from its row or right-click menu, and change slow, followers, subscribers and emotes-only modes in Chat tools → **Moderation**.
-- Moderators get quick buttons on every message: delete, up to three timeouts of your choice, and ban. They act at once and offer **Undo**. The same actions work as commands: `/timeout`, `/ban`, `/unban`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.
+- Moderators get quick buttons on every message: delete, up to three timeouts of your choice, and ban. They act at once and offer **Undo**. The same actions work as commands: `/timeout`, `/ban`, `/unban`, `/clear`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.
 - Settings → **Chat** → **Badge frames** puts messages from subscribers, VIPs, moderators or other badges in their own frame. Off by default.
 - Redeemed rewards (with the viewer's text), new and gifted subs, KICKs and raids appear in chat.
 - If you are banned, timed out or can't write because of a chat mode, the message field says so as soon as you enter the channel.

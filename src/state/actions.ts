@@ -2,6 +2,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { t } from "../lib/i18n";
 import type { MenuItem } from "../ui/Menu";
 import { hideCategory, hideChannel, library, togglePin, type ChannelRef } from "./library";
+import { addToMulti, multi, removeFromMulti } from "../multi/state";
+import { openInTab } from "./tabs";
 import { toast } from "./toasts";
 
 export const kickUrl = (path: string) => `https://kick.com/${path}`;
@@ -27,7 +29,13 @@ export function openExternal(url: string) {
 /** Shared ⋯ / context menu for anything that is a channel. */
 export function channelMenu(ref: ChannelRef): MenuItem[] {
   const pinned = library.get().pinned.some((p) => p.slug === ref.slug);
+  const together = multi.get().list.some((c) => c.slug === ref.slug);
   return [
+    { label: t("Open in a new tab", "Yeni sekmede aç"), icon: "plus", onSelect: () => openInTab({ name: "channel", slug: ref.slug }, false) },
+    together
+      ? { label: t("Remove from multi-view", "Çoklu izlemeden çıkar"), icon: "multi", onSelect: () => removeFromMulti(ref.slug) }
+      : { label: t("Add to multi-view", "Çoklu izlemeye ekle"), icon: "multi", onSelect: () => addToMulti(ref) },
+    { sep: true },
     {
       label: pinned ? t("Unpin", "Sabitlemeyi kaldır") : t("Pin", "Sabitle"),
       icon: "pin",

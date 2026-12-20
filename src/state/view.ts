@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { useStore } from "../lib/store";
-import { chat } from "./chat";
+import { isChatOpen, useChatOpen } from "./chat";
+import { multi, useMulti } from "../multi/state";
 import { player, usePlayer } from "./player";
 import { prefs, usePref } from "./prefs";
 
@@ -11,21 +11,26 @@ export const inCinema = () => {
   const s = player.get();
   return !!s.source && (s.theater || s.fullscreen);
 };
+/** Only the pictures and the chat fill the window: cinema, or the multi view at full screen. */
+export const useWide = () => {
+  const full = useMulti((s) => s.full);
+  return useCinema() || full;
+};
 export const useCinema = () => usePlayer((s) => !!s.source && (s.theater || s.fullscreen));
 
 export function useChatShown() {
-  const cinema = useCinema();
+  const cinema = useWide();
   const normal = usePref("chatOpen");
   const theater = usePref("theaterChatOpen");
-  const available = useStore(chat, (s) => s.target !== null);
+  const available = useChatOpen();
   return available && (cinema ? theater : normal);
 }
 
 /** Each view remembers on its own whether chat is open. */
 export function toggleChat() {
-  if (!chat.get().target) return;
+  if (!isChatOpen()) return;
   const p = prefs.get();
-  prefs.set(inCinema() ? { theaterChatOpen: !p.theaterChatOpen } : { chatOpen: !p.chatOpen });
+  prefs.set(inCinema() || multi.get().full ? { theaterChatOpen: !p.theaterChatOpen } : { chatOpen: !p.chatOpen });
 }
 
 /** Interface zoom: what the user chose, or larger on big screens that Windows doesn't scale. */

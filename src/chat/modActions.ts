@@ -2,7 +2,7 @@ import { api } from "../api/commands";
 import type { ChatMessage } from "../api/types";
 import { t } from "../lib/i18n";
 import { handleSessionError } from "../state/auth";
-import { applyModes, chat } from "../state/chat";
+import { applyModes, type ChatTarget } from "../state/chat";
 import { toast } from "../state/toasts";
 
 export const minutesText = (m: number) =>
@@ -37,6 +37,7 @@ export type Command =
   | { do: "ban"; user: string; reason: string | null }
   | { do: "unban"; user: string }
   | { do: "mode"; mode: "slow" | "followers" | "subscribers" | "emotes"; on: boolean; value: number | null }
+  | { do: "clear" }
   | { do: "help"; usage: string };
 
 /** Commands a moderator can type, as kick.com names them. */
@@ -44,6 +45,7 @@ export const COMMANDS = [
   ["/timeout", "/timeout @user 10"],
   ["/ban", "/ban @user"],
   ["/unban", "/unban @user"],
+  ["/clear", "/clear"],
   ["/slow", "/slow 10 · /slow off"],
   ["/followonly", "/followonly 10 · /followonly off"],
   ["/subonly", "/subonly on · /subonly off"],
@@ -71,6 +73,8 @@ export function parseCommand(text: string): Command | null {
       return named ? { do: "ban", user, reason: args.slice(1).join(" ").slice(0, 255) || null } : help;
     case "/unban":
       return named ? { do: "unban", user } : help;
+    case "/clear":
+      return args.length ? help : { do: "clear" };
     case "/slow":
     case "/followonly": {
       const mode = name.toLowerCase() === "/slow" ? "slow" : "followers";
@@ -87,11 +91,15 @@ export function parseCommand(text: string): Command | null {
   }
 }
 
-export async function runCommand(c: Command) {
-  const target = chat.get().target;
-  if (!target) return;
+export async function runCommand(c: Command, target: Pick<ChatTarget, "channelId" | "slug">) {
   if (c.do === "help") toast(`${t("Usage", "Kullanım")}: ${c.usage}`);
-  else if (c.do === "mode") {
+  else if (c.do === "clear") {
+    try {
+      await api.chatClear(target.slug);
+    } catch (e) {
+      handleSessionError(e, t("Couldn't clear the chat", "Sohbet temizlenemedi"));
+    }
+  } else if (c.do === "mode") {
     try {
       applyModes(target.channelId, await api.chatMode(target.channelId, c.mode, c.on, c.value));
     } catch (e) {

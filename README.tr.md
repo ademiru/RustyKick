@@ -33,6 +33,9 @@ Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan 
 ### Klavye kısayolları
 
 - `Ctrl+K` veya `/` aramayı açar. `Alt+←` ve `Alt+→` sayfalar arasında gezinir. `F5` sayfayı yeniler.
+- Bir kanala orta tıklayın ya da `Ctrl` ile tıklayın; arka planda yeni sekmede açılır. `Ctrl+T` sekme açar, `Ctrl+W` kapatır, `Ctrl+Tab` sonrakine geçer, `Ctrl+1`–`9` seçer. Yalnızca bulunduğunuz sekme oynar.
+- **Çoklu izleme** altı yayına kadar aynı anda oynatır. Görüntüye tıklayınca (ya da `1`–`6`) ses ve sohbet ona geçer; diğerlerinin sesini kendi çubuğundan açabilirsiniz. `F` tam ekran yapar. Sohbet başlığındaki bölme düğmesi ilkinin altında ikinci bir sohbet açar.
+- Çoklu izlemede **XP** düğmesi, hangisini dinlerseniz dinleyin Kick XP'sinin kazanılacağı yayını seçer. Kick aynı anda tek yayını sayar. Seçtiğiniz yayın kapanırsa dönene kadar yerine bir başkası geçer.
 - `Boşluk` veya `K` oynatır ya da duraklatır. `M` sesi kapatır veya açar.
 - `←` ve `→` 10 saniye, `Shift` ile 1 saniye geri veya ileri sarar. Videonun ilerleme çubuğu üzerinde tekerlek 5 saniye (`Shift` ile 1 saniye) sarar. Canlı yayında yalnızca oynatıcıda hâlâ erişilebilen bölüme dönebilirsiniz.
 - `T` sinema modunu, `F` tam ekranı açıp kapatır. Bu modlarda `↑` ve `↓` sesi ayarlar. `Esc` geçerli moddan çıkar.
@@ -40,7 +43,7 @@ Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan 
 - Sohbette `@isim` veya `:emote` yazın. Ok tuşlarıyla seçin, `Tab` ya da `Enter` ile tamamlayın. `Esc` önerileri kapatır. Liste kapalıyken `Enter` mesajı gönderir.
 - Sohbet araçları → **Moderasyon** bölümünde kanala katıldığınızdan beri görülen işlemler listelenir. Susturulduğunuzda kalan süre mesaj kutusunun üstünde görünür. Moderatör adı ve gerekçe Kick paylaşırsa gösterilir.
 - Kanal sahibi ve moderatörler kullanıcı kartından susturabilir, yasaklayabilir veya cezayı kaldırabilir; mesajı satırındaki düğmeyle ya da sağ tık menüsünden silebilir; Sohbet araçları → **Moderasyon** bölümünden yavaş, takipçi, abone ve emote modlarını değiştirebilir.
-- Moderatörler için her mesajda hızlı düğmeler var: silme, seçtiğiniz en çok üç susturma süresi ve yasaklama. Tek tıkla uygulanır, **Geri al** ile dönülür. Aynı işlemler komutla da yapılır: `/timeout`, `/ban`, `/unban`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.
+- Moderatörler için her mesajda hızlı düğmeler var: silme, seçtiğiniz en çok üç susturma süresi ve yasaklama. Tek tıkla uygulanır, **Geri al** ile dönülür. Aynı işlemler komutla da yapılır: `/timeout`, `/ban`, `/unban`, `/clear`, `/slow`, `/followonly`, `/subonly`, `/emoteonly`.
 - Ayarlar → **Sohbet** → **Rozet çerçeveleri** ile abone, VIP, moderatör ve diğer rozetlerin mesajları ayrı çerçevede gösterilir. Başlangıçta kapalıdır.
 - Alınan ödüller (izleyicinin yazdığı metinle), yeni ve hediye abonelikler, KICKs ve baskınlar sohbette görünür.
 - Yasaklıysanız, susturulduysanız ya da sohbet modu yüzünden yazamıyorsanız mesaj kutusu bunu kanala girer girmez söyler.

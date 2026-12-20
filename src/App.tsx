@@ -11,11 +11,15 @@ import { Rewards } from "./pages/Rewards";
 import { Search } from "./pages/Search";
 import { initAuth } from "./state/auth";
 import { initPresence } from "./state/presence";
+import { initXpSession } from "./state/xpSession";
 import { initChatEvents } from "./state/chat";
 import { initLiveWatch } from "./state/live";
 import { initGrabs } from "./state/grabs";
 import { prefs, usePref } from "./state/prefs";
-import { setScroller, useEntry, type Route } from "./state/router";
+import { router, setScroller, useEntry, type Route } from "./state/router";
+import { MultiPage } from "./multi/MultiPage";
+import { initTabClicks } from "./state/tabs";
+import { TabStrip } from "./shell/TabStrip";
 import { MiniPlayer } from "./shell/Overlays";
 import { ChestDrop } from "./shell/ChestDrop";
 import { PanelHost } from "./shell/SettingsPanel";
@@ -23,7 +27,7 @@ import { useShortcuts } from "./shell/shortcuts";
 import { VideoSurface } from "./shell/VideoSurface";
 import { Sidebar } from "./shell/Sidebar";
 import { TopBar } from "./shell/TopBar";
-import { useChatShown, useCinema, useZoom } from "./state/view";
+import { useChatShown, useCinema, useWide, useZoom } from "./state/view";
 import { MenuHost } from "./ui/Menu";
 import { ToastHost } from "./ui/Toasts";
 import { TooltipHost } from "./ui/Tooltip";
@@ -46,6 +50,8 @@ function PageFor({ route }: { route: Route }) {
       return <Clips />;
     case "rewards":
       return <Rewards />;
+    case "multi":
+      return <MultiPage />;
     case "channel":
       return <ChannelPage slug={route.slug} />;
   }
@@ -81,6 +87,8 @@ function Island() {
 export default function App() {
   const sidebarOpen = useStore(prefs, (s) => s.sidebarOpen);
   const cinema = useCinema();
+  const wide = useWide();
+  const tabs = useStore(router, (s) => s.tabs.length > 1) && !wide;
   const showChat = useChatShown();
   const overlay = usePref("theaterChat") === "overlay" && cinema;
   const side = usePref("chatSide");
@@ -93,7 +101,7 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const offs = [initAuth(), initChatEvents(), initLiveWatch(), initGrabs(), initPresence()];
+    const offs = [initAuth(), initChatEvents(), initLiveWatch(), initGrabs(), initPresence(), initXpSession(), initTabClicks()];
     return () => offs.forEach((off) => off());
   }, []);
 
@@ -104,14 +112,16 @@ export default function App() {
   return (
     <div
       className="app"
-      data-cinema={cinema ? "" : undefined}
+      data-cinema={wide ? "" : undefined}
+      data-tabs={tabs ? "" : undefined}
       data-chat-side={side}
       data-fit={fit}
       data-stage={stage}
     >
-      {!cinema && <TopBar />}
+      {!wide && <TopBar />}
+      {tabs && <TabStrip />}
       <div className="body">
-        {sidebarOpen && !cinema && <Sidebar />}
+        {sidebarOpen && !wide && <Sidebar />}
         <Island />
         {showChat && <ChatPanel overlay={overlay} />}
       </div>

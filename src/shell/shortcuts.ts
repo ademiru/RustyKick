@@ -4,7 +4,9 @@ import { player, seekBy, setFullscreen, setTheater, setVolume, toggleMute, toggl
 import { prefs } from "../state/prefs";
 import { saveScreenshot } from "../state/grabs";
 import { toggleChat } from "../state/view";
-import { back, forward, navigate, refresh } from "../state/router";
+import { multi, setMain, setMultiFull, toggleMainSound } from "../multi/state";
+import { back, forward, navigate, refresh, router, selectTab, stepTab } from "../state/router";
+import { openInTab, shutTab } from "../state/tabs";
 
 function typing(t: EventTarget | null) {
   return t instanceof HTMLElement && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA");
@@ -12,6 +14,7 @@ function typing(t: EventTarget | null) {
 
 /**
  * Space/K play, M mute, F fullscreen, T theater, C chat, S screenshot, ←/→ seek (Shift: 1 s), ↑/↓ volume in theater,
+ * Ctrl+T/W new and close tab, Ctrl+Tab next tab, Ctrl+1–9 a tab, 1–6 the main stream of the multi view,
  * Esc leaves fullscreen/theater, Alt+←/→ and mouse back/forward navigate, Ctrl+K / "/" search, F5 refresh.
  */
 export function useShortcuts() {
@@ -34,6 +37,25 @@ export function useShortcuts() {
         refresh();
         return;
       }
+      if (e.ctrlKey && !e.altKey && e.key === "Tab") {
+        e.preventDefault();
+        stepTab(e.shiftKey ? -1 : 1);
+        return;
+      }
+      if (e.ctrlKey && !e.altKey && !e.shiftKey && /^[tw1-9]$/i.test(e.key)) {
+        e.preventDefault();
+        const { tabs, active } = router.get();
+        const k = e.key.toLowerCase();
+        if (k === "t") openInTab({ name: "home" });
+        else if (k === "w") shutTab(active);
+        // 9 is the last tab, as in browsers.
+        else selectTab((k === "9" ? tabs[tabs.length - 1] : tabs[Number(k) - 1])?.id ?? active);
+        return;
+      }
+      if (e.key === "Escape" && multi.get().full) {
+        void setMultiFull(false);
+        return;
+      }
       if (e.key === "Escape") {
         const s = player.get();
         if (s.fullscreen) void setFullscreen(false);
@@ -44,6 +66,16 @@ export function useShortcuts() {
       // Buttons and sliders keep Space for themselves.
       const onControl = e.target instanceof HTMLElement && e.target.closest("button, [role=slider], [role=menu]");
       const k = e.key.toLowerCase();
+      if (multi.get().open) {
+        const { list, full } = multi.get();
+        if (k === "m") toggleMainSound();
+        else if (k === "f" && list.length) void setMultiFull(!full);
+        else if (k === "c") toggleChat();
+        else if (/^[1-6]$/.test(k) && list[Number(k) - 1]) setMain(list[Number(k) - 1].slug);
+        else return;
+        closeMenu();
+        return;
+      }
       if (k === " " || k === "k") {
         if (k === " " && onControl) return;
         e.preventDefault();

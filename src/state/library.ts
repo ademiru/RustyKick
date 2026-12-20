@@ -3,7 +3,7 @@ import { createStore, useStore } from "../lib/store";
 import { arrayOf, isNum, isObj, isStr, load, persist } from "../lib/storage";
 
 export type ChannelRef = { slug: string; name: string; avatar: string | null };
-const isChannelRef = (v: unknown): v is ChannelRef =>
+export const isChannelRef = (v: unknown): v is ChannelRef =>
   isObj(v) && isStr(v.slug) && isStr(v.name) && (v.avatar === null || isStr(v.avatar));
 
 export type RecentItem =

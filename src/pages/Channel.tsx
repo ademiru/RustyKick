@@ -8,6 +8,7 @@ import { useQuery, type Query } from "../lib/query";
 import { useStore } from "../lib/store";
 import { channelMenu } from "../state/actions";
 import { toggleFollow } from "../state/follow";
+import { addToMulti, openMulti, useMulti } from "../multi/state";
 import { library, refreshRef, toggleBell, useVisible } from "../state/library";
 import { noteChannel } from "../state/live";
 import { endLive, playClip, playLive, playVod, player, sourceTitle, usePlayer, type Source } from "../state/player";
@@ -228,6 +229,7 @@ function Audience({ live, refresh }: { live: NonNullable<Ch["live"]>; refresh: (
 
 function HeaderActions({ ch, source, latest }: WatchProps) {
   const bell = useStore(library, (s) => s.bells.some((b) => b.slug === ch.slug));
+  const together = useMulti((s) => s.list.some((c) => c.slug === ch.slug));
   const following = !!ch.following;
   const followLabel = following ? t("Following", "Takip ediliyor") : t("Follow", "Takip et");
   return (
@@ -262,6 +264,14 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
             : t(`Notifications turned off for ${ch.name}`, `${ch.name} için bildirim kapatıldı`))
         }
       />
+      {ch.live && (
+        <IconButton
+          icon="multi"
+          tip={together ? t("Open multi-view", "Çoklu izlemeyi aç") : t("Add to multi-view", "Çoklu izlemeye ekle")}
+          active={together}
+          onClick={() => (together ? openMulti() : addToMulti(ch))}
+        />
+      )}
       <IconButton icon="more" tip={t("More", "Diğer")} onClick={(e) => openMenu(e.currentTarget, channelMenu(ch), { align: "end" })} />
     </div>
   );

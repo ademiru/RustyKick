@@ -109,6 +109,7 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `chat_send` | `{ channelId, content, replyTo?: string /* parent message id */ }` | `null` |
 | `moderate` | `{ slug, username, action: "timeout" \| "ban" \| "unban", minutes: number \| null, reason: string \| null }` | `null` once Kick accepts the change: a single write, with Kick checking the role and the target. Main window only. Timeout requires 1–10,080 whole minutes; otherwise `minutes` is `null`. Optional single-line reason (up to 255 characters) for timeout or ban. Unban lifts either restriction and takes no reason. Never retry an unconfirmed action automatically. |
 | `chat_delete` | `{ channelId, messageId }` | `null`: deletes one message; Kick checks the permission. Never retried |
+| `chat_clear` | `{ slug }` | `null`: empties the chat for everyone (`/clear`); Kick checks the role. Never retried |
 | `chat_mode` | `{ channelId, mode: "slow" \| "followers" \| "subscribers" \| "emotes", on: boolean, value: number \| null }` | `ChatModes` as Kick reports them after the change. `value` is 1–120 seconds for slow, 0–10,080 minutes followed for followers, otherwise `null` |
 
 ### Realtime chat

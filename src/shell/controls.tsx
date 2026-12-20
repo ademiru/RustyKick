@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fmtClock, uptime } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
-import { chat } from "../state/chat";
+import { useChatOpen } from "../state/chat";
 import { copyScreenshot, download, recordingOf, saveScreenshot, toggleRecording, useGrabs } from "../state/grabs";
 import {
   clock,
@@ -338,7 +338,7 @@ export function ViewButtons() {
   const fullscreen = usePlayer((s) => s.fullscreen);
   const cinema = useCinema();
   const chatShown = useChatShown();
-  const available = useStore(chat, (s) => s.target !== null);
+  const available = useChatOpen();
   return (
     <>
       <IconButton

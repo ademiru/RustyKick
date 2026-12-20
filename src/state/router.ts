@@ -9,17 +9,27 @@ export type Route =
   | { name: "category"; slug: string }
   | { name: "clips" }
   | { name: "rewards" }
+  | { name: "multi" }
   | { name: "channel"; slug: string };
 
 type Entry = { route: Route; key: number; scroll: number };
+/** A tab keeps its own pages, as in a browser. */
+export type Tab = { id: number; stack: Entry[]; index: number };
+type State = { tabs: Tab[]; active: number };
+
+const MAX_TABS = 12;
 
 let seq = 0;
 const entry = (route: Route): Entry => ({ route, key: ++seq, scroll: 0 });
+const newTab = (route: Route): Tab => ({ id: ++seq, stack: [entry(route)], index: 0 });
+const first = newTab({ name: "home" });
 
-export const router = createStore({
-  stack: [entry({ name: "home" })] as Entry[],
-  index: 0,
-});
+export const router = createStore<State>({ tabs: [first], active: first.id });
+
+const activeOf = (s: State) => s.tabs.find((tab) => tab.id === s.active)!;
+const current = () => activeOf(router.get());
+const update = (patch: Partial<Tab>) =>
+  router.set((s) => ({ tabs: s.tabs.map((tab) => (tab.id === s.active ? { ...tab, ...patch } : tab)) }));
 
 /** The content island's scroll container registers itself so entries can restore scroll. */
 let scroller: HTMLElement | null = null;
@@ -34,58 +44,131 @@ export function scrollToTop() {
 }
 
 function rememberScroll() {
-  const { stack, index } = router.get();
+  const { stack, index } = current();
   if (scroller) stack[index].scroll = scroller.scrollTop;
 }
 
+const same = (a: Route, b: Route) => JSON.stringify(a) === JSON.stringify(b);
+
+let aside = false;
+let refused = false;
+/**
+ * While `run` is at work, navigation opens background tabs instead of leaving the page.
+ * False when there was no room for one.
+ */
+export function openingAside(run: () => void): boolean {
+  aside = true;
+  refused = false;
+  try {
+    run();
+  } finally {
+    aside = false;
+  }
+  return !refused;
+}
+export const isOpeningAside = () => aside;
+
 export function navigate(route: Route) {
-  const { stack, index } = router.get();
-  if (JSON.stringify(stack[index].route) === JSON.stringify(route)) {
+  if (aside) {
+    refused = !openTab(route, false);
+    return;
+  }
+  const { stack, index } = current();
+  if (same(stack[index].route, route)) {
     scroller?.scrollTo({ top: 0 });
     return;
   }
   rememberScroll();
   const next = [...stack.slice(0, index + 1), entry(route)].slice(-100);
-  router.set({ stack: next, index: next.length - 1 });
+  update({ stack: next, index: next.length - 1 });
 }
 
 /** Rewrites the current entry in place (same page instance), e.g. to keep a search query in history. */
 export function replaceRoute(route: Route) {
-  const { stack, index } = router.get();
+  const { stack, index } = current();
   const next = stack.slice();
   next[index] = { ...next[index], route };
-  router.set({ stack: next });
+  update({ stack: next });
 }
 
 export function back() {
-  const { index } = router.get();
+  const { index } = current();
   if (index === 0) return;
   rememberScroll();
-  router.set({ index: index - 1 });
+  update({ index: index - 1 });
 }
 
 export function forward() {
-  const { stack, index } = router.get();
+  const { stack, index } = current();
   if (index >= stack.length - 1) return;
   rememberScroll();
-  router.set({ index: index + 1 });
+  update({ index: index + 1 });
 }
 
 /** Remounts the current page so every query on it refetches. */
 export function refresh() {
-  const { stack, index } = router.get();
+  const { stack, index } = current();
   const next = stack.slice();
   next[index] = { ...next[index], key: ++seq, scroll: scroller?.scrollTop ?? 0 };
-  router.set({ stack: next });
+  update({ stack: next });
 }
 
-export function currentEntry(): Entry {
-  const { stack, index } = router.get();
-  return stack[index];
+// ---------------------------------------------------------------- tabs
+
+export const tabRoute = (tab: Tab): Route => tab.stack[tab.index].route;
+
+/** Opens a tab; false when there are too many. A page that already has one is not opened twice. */
+export function openTab(route: Route, select: boolean): boolean {
+  const { tabs, active } = router.get();
+  const open = route.name === "home" ? undefined : tabs.find((tab) => same(tabRoute(tab), route));
+  if (open) {
+    if (select) selectTab(open.id);
+    return true;
+  }
+  if (tabs.length >= MAX_TABS) return false;
+  const tab = newTab(route);
+  if (select) rememberScroll();
+  router.set({ tabs: [...tabs, tab], active: select ? tab.id : active });
+  return true;
 }
+
+export function selectTab(id: number) {
+  if (id === router.get().active) return;
+  rememberScroll();
+  router.set({ active: id });
+}
+
+/** The last tab stays: without one there is no page to show. */
+export function closeTab(id: number) {
+  const { tabs, active } = router.get();
+  const at = tabs.findIndex((tab) => tab.id === id);
+  if (at < 0 || tabs.length === 1) return;
+  const next = tabs.filter((tab) => tab.id !== id);
+  router.set({ tabs: next, active: id === active ? next[Math.min(at, next.length - 1)].id : active });
+}
+
+export function stepTab(by: number) {
+  const { tabs, active } = router.get();
+  const at = tabs.findIndex((tab) => tab.id === active);
+  selectTab(tabs[(at + by + tabs.length) % tabs.length].id);
+}
+
+export function moveTab(id: number, to: number) {
+  const { tabs } = router.get();
+  const from = tabs.findIndex((tab) => tab.id === id);
+  if (from < 0 || from === to) return;
+  const next = tabs.slice();
+  next.splice(to, 0, ...next.splice(from, 1));
+  router.set({ tabs: next });
+}
+
+// ---------------------------------------------------------------- hooks
 
 export function useEntry(): Entry {
-  return useStore(router, (s) => s.stack[s.index]);
+  return useStore(router, (s) => {
+    const { stack, index } = activeOf(s);
+    return stack[index];
+  });
 }
 
 export function useRoute(): Route {
@@ -93,5 +176,8 @@ export function useRoute(): Route {
 }
 
 export function useNav() {
-  return useStore(router, (s) => (s.index > 0 ? 1 : 0) | (s.index < s.stack.length - 1 ? 2 : 0));
+  return useStore(router, (s) => {
+    const { stack, index } = activeOf(s);
+    return (index > 0 ? 1 : 0) | (index < stack.length - 1 ? 2 : 0);
+  });
 }

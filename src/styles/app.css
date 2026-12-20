@@ -154,6 +154,10 @@ img {
   grid-template-rows: var(--topbar) minmax(0, 1fr);
 }
 
+.app[data-tabs] {
+  grid-template-rows: var(--topbar) 42px minmax(0, 1fr);
+}
+
 .app[data-cinema] {
   grid-template-rows: minmax(0, 1fr);
   background: #000;
@@ -2595,6 +2599,39 @@ kbd {
   overflow: hidden;
 }
 
+/* One chat, or two sharing the height. */
+
+.chat-pane {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.chat-pane[data-place="top"] { flex: var(--share) 1 0; }
+.chat-pane[data-place="bottom"] { flex: calc(1 - var(--share)) 1 0; }
+.chat[data-split] .chat-head { min-height: 50px; padding-block: 5px; }
+.chat[data-split] .chat-identity h2 { font-size: 14px; }
+.chat[data-split] .composer { padding: 8px 12px; }
+.chat[data-split] .emote-picker { max-height: 36vh; }
+
+/* The line itself; a taller invisible area makes it easy to grab. */
+.chat-split {
+  position: relative;
+  z-index: 11;
+  flex: none;
+  height: 6px;
+  background: var(--s3);
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.chat-split::after { content: ""; position: absolute; inset: -4px 0; }
+.chat-split:hover,
+.chat-split:active,
+.chat-split:focus-visible { background: var(--s5); outline: none; }
+
 .chat:not([data-overlay]) {
   box-shadow: inset 1px 0 var(--line);
 }
@@ -3048,133 +3085,99 @@ kbd {
 }
 
 /*
- * Moderation: what happened on the first line with a live clock for timeouts; who, when and until
- * when under it; the last thing the user wrote, so the reason is visible.
+ * Moderation: a solid block, red for a ban or timeout and green for lifting one. What happened with
+ * a live clock for timeouts, then who and when. One that is over steps back to a dark red.
  */
+.mod-row,
+.composer-muted:not(.composer-locked) {
+  --mod: #c9253c;
+  background: var(--mod);
+  color: #fff;
+}
+
+.mod-row[data-action="unban"] { --mod: #197a35; }
+.mod-row[data-ended] { --mod: #5e1f2a; }
+
 .mod-row {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  margin: 4px 0;
-  padding-block: 6px;
-  border-block: 1px solid var(--line);
-  color: var(--t2);
-  font-size: 12.5px;
+  gap: 2px;
+  margin: 5px 10px;
+  padding: 9px 11px;
+  border-radius: var(--r8);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
-.mod-row:hover {
-  background: none;
-}
+.mod-row:hover { background: var(--mod); }
 
 .mod-main {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 9px;
 }
 
-.mod-main > .icon {
-  flex: none;
-  color: var(--t3);
-}
-
-.mod-row[data-action="ban"] .mod-main > .icon {
-  color: var(--live);
-}
-
-.mod-row[data-action="unban"] .mod-main > .icon {
-  color: var(--accent);
-}
+.mod-main > .icon { flex: none; margin-top: 1px; }
 
 .mod-text {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .mod-user,
 .mod-by {
-  color: var(--t1);
+  max-width: 100%;
+  color: inherit;
   font: inherit;
   font-weight: 700;
-}
-
-.mod-by {
-  color: var(--t2);
-  font-weight: 600;
-}
-
-.mod-user:hover,
-.mod-by:hover {
-  text-decoration: underline;
-}
-
-.mod-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding-left: 21px;
-  color: var(--t3);
-  font-size: 11.5px;
-}
-
-.mod-log .mod-row {
-  margin: 0;
-  padding: 10px 8px;
-  border-bottom: 0;
-}
-
-.mod-meta .mod-by,
-.mod-user {
-  max-width: 100%;
   overflow-wrap: anywhere;
   white-space: normal;
   text-align: left;
 }
 
-.mod-context summary {
-  cursor: pointer;
-  color: var(--t3);
+.mod-user { font-weight: 800; }
+
+.mod-user:hover,
+.mod-by:hover { text-decoration: underline; }
+
+.mod-meta {
+  padding-left: 26px;
+  color: rgb(255 255 255 / 0.82);
+  font-size: 12px;
 }
 
-.mod-context summary:hover {
-  color: var(--t1);
-}
+.mod-log { display: flex; flex-direction: column; gap: 6px; }
+.mod-log .mod-row { margin: 0; }
 
-.mod-context p {
-  margin: 4px 0;
-  white-space: pre-wrap;
-}
+.mod-context summary { cursor: pointer; }
+.mod-context summary:hover { text-decoration: underline; }
+.mod-context p { margin: 4px 0; white-space: pre-wrap; }
 
 .mod-context,
 .mod-said {
-  margin: 2px 0 0 21px;
-  color: var(--t2);
+  margin: 3px 0 0 26px;
+  color: rgb(255 255 255 / 0.9);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
 
-.mod-said > span {
-  margin-right: 4px;
-  color: var(--t3);
-  font-size: 11px;
-  font-weight: 600;
-}
+.mod-said > span { margin-right: 4px; font-weight: 700; }
 
-/* You are timed out or banned: said plainly over the message box, with the clock. */
+/* You are timed out or banned: the same red block over the message box, with the clock. */
 .composer-muted {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   margin-bottom: 10px;
-  padding: 0 3px;
-  color: var(--t1);
-  font-size: 12.5px;
+  padding: 10px 12px;
+  border-radius: var(--r8);
+  background: var(--s2);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
-.composer-muted > .icon {
-  flex: none;
-  color: var(--live);
-}
-
+.composer-muted > .icon { flex: none; width: 18px; height: 18px; }
 .composer-locked > .icon { color: var(--t2); }
 
 .composer-muted > div {
@@ -3185,17 +3188,13 @@ kbd {
 
 .composer-muted small {
   display: block;
-  color: var(--t2);
+  color: rgb(255 255 255 / 0.82);
   font-size: 12px;
-  margin-top: 3px;
 }
 
-.composer-muted .mod-left {
-  background: var(--s3);
-  border-radius: 6px;
-  padding: 4px 8px;
-  font-size: 14px;
-}
+.composer-locked small { color: var(--t2); }
+.composer-muted .mod-left { padding: 4px 9px; font-size: 15px; }
+.composer-locked .mod-left { background: var(--s4); }
 
 .chat-completions {
   position: absolute;
@@ -3242,19 +3241,15 @@ kbd {
 
 .mod-left {
   flex: none;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--s3);
-  color: var(--t1);
-  font-size: 11.5px;
-  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--r6);
+  background: rgb(0 0 0 / 0.28);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 750;
 }
 
-.mod-left[data-over] {
-  background: none;
-  color: var(--t3);
-  font-weight: 500;
-}
+.mod-left[data-over] { font-weight: 600; }
 
 .msg-act {
   position: absolute;

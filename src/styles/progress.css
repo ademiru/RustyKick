@@ -23,23 +23,68 @@
 .kick-progress button:hover:enabled, .kick-level:hover:enabled { background: var(--s4); color: var(--t1); }
 .kick-progress button:disabled { color: var(--t3); }
 
-/* Watch-time status: grey until the player plays this stream, then a live green dot. */
+/* Watch-time status: a plain fact like its neighbours; the letters turn to the accent while it earns. */
 .kick-xp {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  gap: 5px;
   color: var(--t2);
   font-size: 12.5px;
   font-weight: 600;
-  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
 }
-.kick-xp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--t3); }
-.kick-xp[data-on] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
-.kick-xp[data-on] .kick-xp-dot { background: var(--accent); animation: xp-beat 2s var(--ease) infinite; }
+.kick-xp { position: relative; overflow: hidden; height: 30px; padding: 0 4px; border-radius: var(--r8); }
+
+/* The letters fill from the left until Kick counts again, then start over. */
+.xp-fill {
+  flex: none;
+  color: color-mix(in srgb, var(--t1) 45%, transparent);
+  font-size: 14px;
+  font-weight: 850;
+  line-height: 1.5;
+}
+
+.xp-fill[data-on] {
+  background: linear-gradient(var(--accent), var(--accent)) left / 0 100% no-repeat, color-mix(in srgb, var(--accent) 32%, var(--t3));
+  background-clip: text;
+  color: transparent;
+  animation: xp-fill linear infinite;
+  animation-timing-function: steps(80);
+}
+
+@keyframes xp-fill {
+  to { background-size: 100% 100%; }
+}
+
+.xp-total { flex: none; color: var(--accent); font-weight: 750; animation: xp-land 420ms var(--ease-out); }
+
+@keyframes xp-land {
+  from { transform: translateY(9px); opacity: 0; }
+}
+
+/* What just landed rolls through, covering the control for two seconds. */
+.xp-flash {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 850;
+  animation: xp-roll 2400ms var(--ease-out) both;
+}
+
+@keyframes xp-roll {
+  0% { transform: translateY(100%); }
+  14%, 84% { transform: none; }
+  100% { transform: translateY(-101%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-fill[data-on] { animation: none; background-size: 100% 100%; }
+  .xp-total { animation: none; }
+}
 
 /* What the viewer has with this channel: quiet facts, the active subscription in accent. */
 .kick-fact {
@@ -61,7 +106,3 @@
 .kick-level[data-earning] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
 .kick-level[data-earning] .img { animation: xp-beat 2.4s var(--ease) infinite; }
 
-@keyframes xp-beat {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
-  60% { box-shadow: 0 0 0 5px transparent; }
-}

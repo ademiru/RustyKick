@@ -144,6 +144,7 @@ pub fn run() {
             commands::chat_send,
             commands::moderate,
             commands::chat_delete,
+            commands::chat_clear,
             commands::chat_mode,
             commands::chat_join,
             commands::chat_leave,

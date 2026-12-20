@@ -90,6 +90,21 @@ const desktopIcons = {
       {S("M8.5 4l4 4-4 4")}
     </>
   ),
+  split: (
+    <>
+      <rect x="3" y="2.5" width="10" height="11" rx="1.5" />
+      <path d="M3 8h10" />
+    </>
+  ),
+  plus: S("M8 3.5v9M3.5 8h9"),
+  multi: (
+    <>
+      <rect x="2" y="3" width="5.25" height="4.25" rx="1" />
+      <rect x="8.75" y="3" width="5.25" height="4.25" rx="1" />
+      <rect x="2" y="8.75" width="5.25" height="4.25" rx="1" />
+      <rect x="8.75" y="8.75" width="5.25" height="4.25" rx="1" />
+    </>
+  ),
   ban: <><circle cx="8" cy="8" r="5.5" />{S("M4.1 4.1l7.8 7.8")}</>,
   star: S("M8 2.5l1.65 3.4 3.7.5-2.7 2.6.65 3.7L8 10.95 4.7 12.7l.65-3.7-2.7-2.6 3.7-.5Z"),
   wifiOff: (

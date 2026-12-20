@@ -137,6 +137,15 @@ impl Kick {
         check_reply(&self.http.run_request(Http::single_attempt(Method::DELETE, &url)?, Some(&token)).await?)
     }
 
+    /// Empties the chat for everyone, as `/clear` does on kick.com.
+    pub async fn chat_clear(&self, slug: &str) -> Result<()> {
+        let slug = check_segment("slug", slug)?;
+        let token = self.require_session()?;
+        let url = format!("{KICK}/api/v2/channels/{slug}/chat-commands");
+        let request = Http::single_attempt(Method::POST, &url)?.json(&json!({"command": "clear"}));
+        check_reply(&self.http.run_request(request, Some(&token)).await?)
+    }
+
     /// Switches one chat mode and returns the modes Kick then reports.
     pub async fn chat_mode(&self, channel_id: u64, mode: &str, on: bool, value: Option<u64>) -> Result<ChatModes> {
         let mode = Mode::parse(mode, on, value)?;

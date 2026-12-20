@@ -13,6 +13,7 @@ import "./styles/badges.css";
 import "./styles/progress.css";
 import "./styles/rewards.css";
 import "./styles/following.css";
+import "./multi/multi.css";
 import "./chat/frames.css";
 import "./styles/motion.css";
 

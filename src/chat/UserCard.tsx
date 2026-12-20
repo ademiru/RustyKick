@@ -8,8 +8,7 @@ import { useStore } from "../lib/store";
 import { closePanel } from "../shell/panels";
 import { copyText, kickUrl, openExternal } from "../state/actions";
 import { useMe } from "../state/auth";
-import { log, logVersion } from "../state/chatLog";
-import { chatTools } from "../state/chatTools";
+import { roomOf } from "../state/chat";
 import { library, setNote } from "../state/library";
 import { prefs } from "../state/prefs";
 import { navigate } from "../state/router";
@@ -29,6 +28,7 @@ export function toggleUser(list: "chatMutedUsers" | "chatFriends", username: str
 
 export function UserCard({ username, slug, anchor }: { username: string; slug: string; anchor: DOMRect }) {
   const me = useMe();
+  const { log, logVersion, tools } = roomOf(slug);
   const key = username.toLowerCase();
   const userKey = `user:${slug}:${key}`;
   const loadUser = () => api.channelUser(slug, username);
@@ -106,7 +106,7 @@ export function UserCard({ username, slug, anchor }: { username: string; slug: s
         <Button
           icon="list"
           onClick={() => {
-            chatTools.set({ tab: "log", query: "", user: username });
+            tools.set({ tab: "log", query: "", user: username });
             closePanel();
           }}
         >

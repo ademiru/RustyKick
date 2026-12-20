@@ -6,6 +6,7 @@ import { fmtCompact, fmtInt } from "../lib/format";
 import { locale, t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { useFollowed } from "../pages/shared";
+import { openMulti } from "../multi/state";
 import { library, useVisible, type ChannelRef } from "../state/library";
 import { liveStatus, type LiveInfo } from "../state/live";
 import { prefs, type PinSort } from "../state/prefs";
@@ -15,7 +16,7 @@ import { Avatar, IconButton, LiveDot, Skel } from "../ui/common";
 import { Icon, type IconName } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 
-function NavItem({ icon, label, to, active, count, ready, home }: {
+function NavItem({ icon, label, to, active, count, ready, home, open }: {
   icon: IconName;
   label: string;
   to: Route;
@@ -25,6 +26,8 @@ function NavItem({ icon, label, to, active, count, ready, home }: {
   ready?: boolean;
   /** Marks where won prizes fly to. */
   home?: string;
+  /** Does more than going to the page. */
+  open?: () => void;
 }) {
   return (
     <button
@@ -32,7 +35,7 @@ function NavItem({ icon, label, to, active, count, ready, home }: {
       className="rk-destination"
       data-prize-home={home}
       aria-current={active ? "page" : undefined}
-      onClick={() => navigate(to)}
+      onClick={() => (open && !active ? open() : navigate(to))}
     >
       <Icon name={icon} size={21} />
       <span>{label}</span>
@@ -230,6 +233,7 @@ export function Sidebar() {
         <NavItem icon="heart" label={t("Following", "Takip edilenler")} to={{ name: "following" }} active={route.name === "following"} count={count} />
         <NavItem icon="grid" label={t("Categories", "Kategoriler")} to={{ name: "categories" }} active={route.name === "categories" || route.name === "category"} />
         <NavItem icon="clip" label={t("Clips", "Klipler")} to={{ name: "clips" }} active={route.name === "clips"} />
+        <NavItem icon="multi" label={t("Multi-view", "Çoklu izleme")} to={{ name: "multi" }} active={route.name === "multi"} open={openMulti} />
         <NavItem icon="history" label={t("Recently watched", "Son izlenenler")} to={{ name: "recent" }} active={route.name === "recent"} />
         <NavItem icon="gift" label={t("Rewards", "Ödüller")} to={{ name: "rewards" }} active={route.name === "rewards"} count={claimable} ready home="rewards" />
       </div>

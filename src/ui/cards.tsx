@@ -5,7 +5,7 @@ import { t } from "../lib/i18n";
 import { categoryMenu, channelMenu } from "../state/actions";
 import type { ChannelRef } from "../state/library";
 import { player, playLive, togglePlay, withChannel } from "../state/player";
-import { navigate } from "../state/router";
+import { isOpeningAside, navigate } from "../state/router";
 import { Avatar, Img } from "./common";
 import { Icon } from "./Icon";
 import { openMenu } from "./Menu";
@@ -38,6 +38,10 @@ export type LiveTileData = {
 
 /** Channel visits normally auto-start, except when that channel already owns the player. */
 export function watchLive(slug: string) {
+  if (isOpeningAside()) {
+    navigate({ name: "channel", slug });
+    return;
+  }
   const { source, phase } = player.get();
   if (source?.channel.slug === slug) {
     if (source.kind !== "live") {

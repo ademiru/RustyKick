@@ -3,13 +3,13 @@ import { api, toApiError } from "../api/commands";
 import type { Channel, ChatMessage, ChatModes, Emote, EmoteSet } from "../api/types";
 import { fmtDate, fmtSpan } from "../lib/format";
 import { t } from "../lib/i18n";
+import { load, save } from "../lib/storage";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { auth, handleSessionError, signIn, useMe } from "../state/auth";
 import { openSettings } from "../shell/panels";
-import { applyOwnBan, chat, markDeleted, retryChat, setChatTarget, setPaused, useChat, type ChatState } from "../state/chat";
-import { chatTools } from "../state/chatTools";
-import { log } from "../state/chatLog";
+import { RoomContext, setChatTargets, useChat, useRoom, useRooms, type ChatState, type ChatTarget, type Room } from "../state/chat";
+import { setSplit, useMulti } from "../multi/state";
 import { COMMANDS, parseCommand, runCommand } from "./modActions";
 import { chatLock, type ChatLock } from "./access";
 import { refreshStanding, useChatStanding } from "./role";
@@ -24,6 +24,7 @@ import { toast } from "../state/toasts";
 import { toggleFollow } from "../state/follow";
 import { Avatar, Button, ErrorState, IconButton, Skel, Verified } from "../ui/common";
 import { Icon } from "../ui/Icon";
+import { openMenu } from "../ui/Menu";
 import { BadgeRow } from "./Badges";
 import { ChatTools } from "./ChatTools";
 import { EmotePicker } from "./EmotePicker";
@@ -33,24 +34,29 @@ import "./moderate.css";
 
 const MAX_LEN = 500;
 
-/** Chat follows the open channel page; elsewhere it follows the playing channel. */
+/** `undefined` while the channel loads, null without one. */
+function useTarget(slug: string | null): ChatTarget | null | undefined {
+  const { data } = useQuery<Channel>(slug ? `channel:${slug}` : null, () => api.channelGet(slug!), 60_000);
+  return useMemo(
+    () =>
+      !slug ? null : data?.slug !== slug ? undefined
+        : { channelId: data.id, chatroomId: data.chatroomId, slug: data.slug, name: data.name, modes: data.chatModes },
+    [slug, data],
+  );
+}
+
+/** Chat follows the open channel page; elsewhere it follows the playing channel. The multi view can split off a second one. */
 export function useChatTargetSync() {
   const route = useRoute();
   const playing = useStore(player, (s) => s.source?.channel ?? null);
-  const slug = route.name === "channel" ? route.slug : (playing?.slug ?? null);
-  const { data } = useQuery<Channel>(slug ? `channel:${slug}` : null, () => api.channelGet(slug!), 60_000);
-  const ready = data && data.slug === slug ? data : null;
+  const main = useMulti((s) => s.main);
+  const slug = route.name === "channel" ? route.slug : route.name === "multi" ? main : (playing?.slug ?? null);
+  const split = useMulti((s) => s.split);
+  const first = useTarget(slug);
+  const second = useTarget(route.name === "multi" && split !== slug ? split : null);
   useEffect(() => {
-    if (!slug) setChatTarget(null);
-    else if (ready)
-      setChatTarget({
-        channelId: ready.id,
-        chatroomId: ready.chatroomId,
-        slug: ready.slug,
-        name: ready.name,
-        modes: ready.chatModes,
-      });
-  }, [slug, ready]);
+    if (first !== undefined) setChatTargets(first, second ?? null);
+  }, [first, second]);
 }
 
 function ModeIcons({ modes }: { modes: ChatModes | null }) {
@@ -129,6 +135,7 @@ function Pinned({ actions }: { actions: MessageActions }) {
 }
 
 function List({ actions, personal }: { actions: MessageActions; personal: number | undefined }) {
+  const { chat, retryChat, setPaused } = useRoom();
   const all = useChat((s) => s.rows);
   const users = usePref("chatMutedUsers");
   const words = usePref("chatMutedWords");
@@ -166,7 +173,7 @@ function List({ actions, personal }: { actions: MessageActions; personal: number
   const toBottom = useCallback(() => {
     const el = scroller.current;
     if (el && !chat.get().paused) el.scrollTop = el.scrollHeight;
-  }, []);
+  }, [chat]);
 
   useLayoutEffect(toBottom, [rows, toBottom]);
 
@@ -260,7 +267,7 @@ function encode(text: string, byName: Map<string, Emote>): string {
 }
 
 /** Everyone who wrote, oldest first. The log starts when you join, so the history on screen comes before it. */
-function speakers() {
+function speakers({ chat, log }: Room) {
   const shown = chat.get().rows.flatMap((r) => (r.kind === "msg" ? [{ m: r.m, deleted: !!r.deleted }] : []));
   return [...shown, ...log.entries];
 }
@@ -304,6 +311,7 @@ function Composer({
   draftRef: React.RefObject<((s: string) => void) | null>;
 }) {
   const me = useMe();
+  const room = useRoom();
   const ready = useStore(auth, (s) => s.ready);
   const busy = useStore(auth, (s) => s.signingIn);
   const [text, setText] = useState("");
@@ -328,7 +336,7 @@ function Composer({
     return byName;
   }, [emotes.data]);
   const completion = useMemo(() => !silenced && !picker && caret >= 0
-    ? (moderator && commandChoices(text, caret, COMMANDS)) || suggestions(text, caret, text.includes("@") ? speakers() : [], catalog.values()) : null, [text, caret, catalog, silenced, picker, moderator]);
+    ? (moderator && commandChoices(text, caret, COMMANDS)) || suggestions(text, caret, text.includes("@") ? speakers(room) : [], catalog.values()) : null, [text, caret, catalog, silenced, picker, moderator, room]);
   const selected = completion && index < completion.choices.length ? index : 0;
   const choose = (choice: Choice) => {
     if (!completion) return;
@@ -370,11 +378,16 @@ function Composer({
       if (!busy) void signIn();
       return;
     }
-    const command = moderator ? parseCommand(text) : null;
+    const command = parseCommand(text);
+    if (command && !moderator) {
+      // Never let a command slip into the chat as a message.
+      toast(t("Only moderators can use this command here.", "Bu komutu burada yalnızca moderatörler kullanabilir."));
+      return;
+    }
     if (command) {
       setCaret(-1);
       if (command.do !== "help") setText("");
-      void runCommand(command);
+      void runCommand(command, { channelId, slug });
       return;
     }
     const content = encode(text.trim(), catalog);
@@ -456,7 +469,7 @@ function Composer({
       )}
       {muted && (
         <div className="composer-muted" role="status">
-          <Icon name={muted.permanent ? "x" : "clock"} size={15} />
+          <Icon name={muted.permanent ? "ban" : "clock"} size={15} />
           <div>
             <strong>{muted.permanent ? t("Banned from chat", "Sohbetten yasaklandın")
               : muted.minutes ? t(`Timed out for ${muted.minutes} min`, `${muted.minutes} dk susturuldun`)
@@ -630,7 +643,110 @@ function ResizeEdge({ side }: { side: "left" | "right" }) {
   return <div className="chat-edge" onPointerDown={down} onDoubleClick={() => prefs.set({ chatWidth: 0 })} />;
 }
 
+/** Shows a second chat, or goes back to one. Only where several streams play. */
+function SplitButton({ other }: { other: string | null }) {
+  const list = useMulti((s) => s.list);
+  const main = useMulti((s) => s.main);
+  if (list.length < 2) return null;
+  const choices = list.filter((c) => c.slug !== main);
+  const choose = (el: HTMLElement) =>
+    openMenu(
+      el,
+      [
+        { header: t("Second chat", "İkinci sohbet") },
+        ...choices.map((c) => ({ label: c.name, checked: c.slug === other, onSelect: () => setSplit(c.slug) })),
+        ...(other ? [{ sep: true as const }, { label: t("One chat", "Tek sohbet"), icon: "chat" as const, onSelect: () => setSplit(null) }] : []),
+      ],
+      { align: "end" },
+    );
+  return (
+    <IconButton variant="glyph" icon="split" tip={t("Split the chat", "Sohbeti böl")} active={!!other} aria-haspopup="menu" onClick={(e) => choose(e.currentTarget)} />
+  );
+}
+
+const isShare = (v: unknown): v is number => typeof v === "number" && v >= 0.2 && v <= 0.8;
+
+/** Drag to share the height between two chats; double-click makes them equal. */
+function SplitEdge({ share, onShare }: { share: number; onShare: (v: number) => void }) {
+  const down = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const box = el.parentElement!.getBoundingClientRect();
+    el.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => onShare(Math.min(0.75, Math.max(0.25, (ev.clientY - box.top) / box.height)));
+    el.addEventListener("pointermove", move);
+    el.addEventListener("lostpointercapture", () => el.removeEventListener("pointermove", move), { once: true });
+  };
+  return (
+    <div
+      className="chat-split"
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label={t("Share the height", "Yüksekliği paylaştır")}
+      aria-valuenow={Math.round(share * 100)}
+      tabIndex={0}
+      onPointerDown={down}
+      onDoubleClick={() => onShare(0.5)}
+      onKeyDown={(e) => {
+        const by = e.key === "ArrowUp" ? -0.05 : e.key === "ArrowDown" ? 0.05 : 0;
+        if (!by) return;
+        e.preventDefault();
+        onShare(Math.min(0.75, Math.max(0.25, share + by)));
+      }}
+    />
+  );
+}
+
 export function ChatPanel({ overlay }: { overlay: boolean }) {
+  const p = useStore(prefs, (s) => s);
+  const [first, second] = useRooms();
+  const other = useStore(second.chat, (s) => s.target?.slug ?? null);
+  const [share, setShare] = useState(() => load("chatSplit", 0.5, isShare));
+  const pane = (room: Room, place: Place) => (
+    <RoomContext.Provider key={room.id} value={room}>
+      <ChatPane overlay={overlay} place={place} other={other} />
+    </RoomContext.Provider>
+  );
+  return (
+    <aside
+      className="chat"
+      aria-label={t("Chat", "Sohbet")}
+      data-density={p.chatDensity}
+      data-stripes={p.chatStripes ? "" : undefined}
+      data-overlay={overlay ? "" : undefined}
+      data-split={other ? "" : undefined}
+      style={
+        {
+          "--chat-font": `${p.chatFont}px`,
+          ...(p.chatFontFamily ? { "--chat-family": `${JSON.stringify(p.chatFontFamily)}, var(--font)` } : {}),
+          "--chat-emote": `${p.chatEmote}px`,
+          ...(p.chatWidth ? { "--chat": `${p.chatWidth}px` } : {}),
+          ...(overlay ? { "--overlay": String(p.overlayOpacity) } : {}),
+          "--share": share,
+        } as React.CSSProperties
+      }
+    >
+      <ResizeEdge side={p.chatSide} />
+      {pane(first, other ? "top" : "only")}
+      {other && (
+        <SplitEdge
+          share={share}
+          onShare={(v) => {
+            setShare(v);
+            save("chatSplit", v);
+          }}
+        />
+      )}
+      {other && pane(second, "bottom")}
+    </aside>
+  );
+}
+
+type Place = "only" | "top" | "bottom";
+
+function ChatPane({ overlay, place, other }: { overlay: boolean; place: Place; other: string | null }) {
+  const { tools, applyOwnBan, markDeleted } = useRoom();
+  const multi = useRoute().name === "multi";
+  const bottom = place === "bottom";
   const cinema = useCinema();
   const target = useChat((s) => s.target);
   const modes = useChat((s) => s.modes);
@@ -651,13 +767,13 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
   const channelId = target?.channelId;
   useEffect(() => {
     if (standing && channelId) applyOwnBan(channelId, standing.ban);
-  }, [standing, channelId]);
+  }, [standing, channelId, applyOwnBan]);
   const draft = useRef<((s: string) => void) | null>(null);
 
   useEffect(() => setReply(null), [target?.channelId]);
 
   const p = useStore(prefs, (s) => s);
-  const tool = useStore(chatTools, (s) => s.tab);
+  const tool = useStore(tools, (s) => s.tab);
   // Read the same channel cache as useChatTargetSync, including refreshed tier art.
   const { data: channel } = useQuery<Channel>(
     target ? `channel:${target.slug}` : null,
@@ -688,41 +804,25 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
         );
       } : null,
     }),
-    [me, moderator, target, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, subscriberBadges, p.chatColors, p.chatDeleted, p.chatFrames, p.modButtons, p.modTimes],
+    [me, moderator, target, markDeleted, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, subscriberBadges, p.chatColors, p.chatDeleted, p.chatFrames, p.modButtons, p.modTimes],
   );
 
   if (!target) return null;
   return (
-    <aside
-      className="chat"
-      aria-label={t("Chat", "Sohbet")}
-      data-density={p.chatDensity}
-      data-stripes={p.chatStripes ? "" : undefined}
-      data-overlay={overlay ? "" : undefined}
-      style={
-        {
-          "--chat-font": `${p.chatFont}px`,
-          ...(p.chatFontFamily ? { "--chat-family": `${JSON.stringify(p.chatFontFamily)}, var(--font)` } : {}),
-          "--chat-emote": `${p.chatEmote}px`,
-          ...(p.chatWidth ? { "--chat": `${p.chatWidth}px` } : {}),
-          ...(overlay ? { "--overlay": String(p.overlayOpacity) } : {}),
-        } as React.CSSProperties
-      }
-    >
-      <ResizeEdge side={p.chatSide} />
+    <section className="chat-pane" data-place={place} aria-label={target.name}>
       <header className="chat-head">
         <div className="chat-portrait" data-state={status} data-tip={STATUS_TEXT[status] ?? t("Connected", "Bağlı")}>
           <Avatar src={channel?.avatar ?? null} name={target.name} size={34} />
         </div>
         <div className="chat-identity">
-          <h2>{tool ? t("Chat tools", "Sohbet araçları") : t("Stream chat", "Yayın sohbeti")}</h2>
+          <h2>{tool ? t("Chat tools", "Sohbet araçları") : place === "only" ? t("Stream chat", "Yayın sohbeti") : target.name}</h2>
           <div className="chat-subtitle" role="status">
-            <span data-tip={target.name}>{status === "connected" ? target.name : STATUS_TEXT[status]}</span>
+            <span data-tip={target.name}>{status !== "connected" ? STATUS_TEXT[status] : place === "only" ? target.name : t("Connected", "Bağlı")}</span>
             {status === "connected" && channel?.verified && <Verified size={14} />}
             <ModeIcons modes={modes} />
           </div>
         </div>
-        {!tool && (
+        {!tool && !bottom && (
           <IconButton
             variant="glyph"
             icon="sliders"
@@ -736,8 +836,9 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
           icon={tool ? "chat" : "stats"}
           tip={tool ? t("Back to messages", "Mesajlara dön") : t("Chat tools", "Sohbet araçları")}
           active={!!tool}
-          onClick={() => chatTools.set({ tab: tool ? null : "log", user: null })}
+          onClick={() => tools.set({ tab: tool ? null : "log", user: null })}
         />
+        {multi && !bottom && <SplitButton other={other} />}
         {cinema && (
           <IconButton
             variant="glyph"
@@ -746,22 +847,28 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
             onClick={() => prefs.set({ theaterChat: overlay ? "side" : "overlay" })}
           />
         )}
-        <IconButton
-          variant="glyph"
-          icon="settings"
-          tip={t("Chat settings", "Sohbet ayarları")}
-          data-popover-anchor=""
-          onClick={(e) => openSettings(e.currentTarget, "chat")}
-        />
-        <IconButton
-          variant="glyph"
-          icon={p.chatSide === "left" ? "back" : "forward"}
-          tip={t("Hide chat", "Sohbeti gizle")}
-          tipKey="C"
-          onClick={toggleChat}
-        />
+        {bottom ? (
+          <IconButton variant="glyph" icon="x" tip={t("Close this chat", "Bu sohbeti kapat")} onClick={() => setSplit(null)} />
+        ) : (
+          <>
+            <IconButton
+              variant="glyph"
+              icon="settings"
+              tip={t("Chat settings", "Sohbet ayarları")}
+              data-popover-anchor=""
+              onClick={(e) => openSettings(e.currentTarget, "chat")}
+            />
+            <IconButton
+              variant="glyph"
+              icon={p.chatSide === "left" ? "back" : "forward"}
+              tip={t("Hide chat", "Sohbeti gizle")}
+              tipKey="C"
+              onClick={toggleChat}
+            />
+          </>
+        )}
       </header>
-      {p.chatGifters && !tool && <GiftLeaders slug={target.slug} />}
+      {p.chatGifters && !tool && place === "only" && <GiftLeaders slug={target.slug} />}
       {p.chatPinned && !tool && <Pinned actions={actions} />}
       {tool ? <ChatTools slug={target.slug} /> : <List actions={actions} personal={p.chatComposer ? muted?.at : undefined} />}
       {p.chatComposer && <Composer
@@ -777,6 +884,6 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
         moderator={moderator}
         draftRef={draft}
       />}
-    </aside>
+    </section>
   );
 }

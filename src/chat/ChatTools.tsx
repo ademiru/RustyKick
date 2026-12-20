@@ -6,8 +6,9 @@ import { locale, t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { openUser } from "../shell/panels";
-import { log, logVersion, roleOf, type Role } from "../state/chatLog";
-import { chatTools, type ToolTab } from "../state/chatTools";
+import { useRoom } from "../state/chat";
+import { roleOf, type Role } from "../state/chatLog";
+import type { ToolTab } from "../state/chatTools";
 import { usePlayer } from "../state/player";
 import { useNow } from "../ui/common";
 import { Segmented } from "../ui/form";
@@ -50,8 +51,9 @@ function SearchBox({ value, onChange, placeholder }: { value: string; onChange: 
 const SHOWN = 200;
 
 function Log({ slug }: { slug: string }) {
+  const { log, logVersion, tools } = useRoom();
   const version = useStore(logVersion, (s) => s.v);
-  const { query, user } = useStore(chatTools, (s) => s);
+  const { query, user } = useStore(tools, (s) => s);
   const [role, setRole] = useState<"all" | Role | "deleted">("all");
   const found = useMemo(() => {
     const q = fold(query.trim());
@@ -70,12 +72,12 @@ function Log({ slug }: { slug: string }) {
 
   return (
     <>
-      <SearchBox value={query} placeholder={t("Search messages or users", "Mesaj ya da kullanıcı ara")} onChange={(q) => chatTools.set({ query: q })} />
+      <SearchBox value={query} placeholder={t("Search messages or users", "Mesaj ya da kullanıcı ara")} onChange={(q) => tools.set({ query: q })} />
       <div className="tool-filter">
         {user && (
           <span className="word">
             {user}
-            <button type="button" aria-label={t("Remove user filter", "Kullanıcı süzgecini kaldır")} onClick={() => chatTools.set({ user: null })}>
+            <button type="button" aria-label={t("Remove user filter", "Kullanıcı süzgecini kaldır")} onClick={() => tools.set({ user: null })}>
               <Icon name="x" size={10} />
             </button>
           </span>
@@ -121,6 +123,7 @@ function Log({ slug }: { slug: string }) {
 const ACTIVE_MS = 5 * 60_000;
 
 function People({ slug }: { slug: string }) {
+  const { log, logVersion } = useRoom();
   useStore(logVersion, (s) => s.v);
   const [q, setQ] = useState("");
   const now = useNow(10_000);
@@ -161,6 +164,7 @@ function People({ slug }: { slug: string }) {
 }
 
 function Stats({ slug }: { slug: string }) {
+  const { log, logVersion } = useRoom();
   useStore(logVersion, (s) => s.v);
   const now = useNow(1000);
   const viewers = usePlayer((s) => (s.source?.kind === "live" && s.source.channel.slug === slug ? s.source.live.viewers : 0));
@@ -238,6 +242,7 @@ function Stats({ slug }: { slug: string }) {
 }
 
 function Moderation({ slug }: { slug: string }) {
+  const { log, logVersion } = useRoom();
   useStore(logVersion, (s) => s.v);
   const rules = useQuery<string>(`rules:${slug}`, () => api.chatRules(slug), 10 * 60_000);
   const deleted = log.entries.filter((e) => e.deleted).length;
@@ -270,11 +275,12 @@ function Moderation({ slug }: { slug: string }) {
 
 /** Takes the place of the message list while open; chat keeps collecting underneath. */
 export function ChatTools({ slug }: { slug: string }) {
-  const tab = useStore(chatTools, (s) => s.tab);
+  const { tools } = useRoom();
+  const tab = useStore(tools, (s) => s.tab);
   if (!tab) return null;
   return (
     <div className="chat-tools">
-      <Segmented label={t("Chat tools", "Sohbet araçları")} value={tab} options={TABS} onChange={(next) => chatTools.set({ tab: next })} />
+      <Segmented label={t("Chat tools", "Sohbet araçları")} value={tab} options={TABS} onChange={(next) => tools.set({ tab: next })} />
       {tab === "log" && <Log slug={slug} />}
       {tab === "people" && <People slug={slug} />}
       {tab === "stats" && <Stats slug={slug} />}

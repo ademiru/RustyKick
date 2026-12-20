@@ -219,6 +219,11 @@ pub async fn chat_delete(app: AppHandle, state: State<'_, AppState>, channel_id:
 }
 
 #[tauri::command]
+pub async fn chat_clear(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.chat_clear(&slug).await).await
+}
+
+#[tauri::command]
 pub async fn chat_mode(
     app: AppHandle,
     state: State<'_, AppState>,

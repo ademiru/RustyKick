@@ -86,8 +86,8 @@ async fn run(kick: Arc<Kick>, watching: Watching, on_state: OnState) {
         match session(&kick, watching, &on_state).await {
             Err(err) if err.kind == ErrorKind::Unauthorized => {
                 log::warn!("watch presence refused: {err}");
-                on_state(false);
-                return;
+                // A refusal can be momentary; signing out ends this task from outside.
+                backoff = BACKOFF_MAX;
             }
             Err(err) => log::info!("watch presence dropped: {err}"),
             Ok(()) => {}
