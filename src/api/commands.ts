@@ -18,6 +18,7 @@ import type {
   ClipTime,
   Clip,
   ChatMessage,
+  ChatModes,
   EmoteSet,
   FollowedChannel,
   GrabTarget,
@@ -75,7 +76,8 @@ export const api = {
   inventory: () => call<InventoryItem[]>("rewards_inventory"),
   markRewardsSeen: (ids: string[]) => call<void>("rewards_mark_seen", { ids }),
   channelRewards: (slug: string) => call<ChannelReward[]>("channel_rewards", { slug }),
-  redeemReward: (slug: string, rewardId: string, message: string) => call<void>("redeem_reward", { slug, rewardId, message }),
+  redeemReward: (slug: string, rewardId: string, message: string, transactionId: string) =>
+    call<void>("redeem_reward", { slug, rewardId, message, transactionId }),
   channelStanding: (channelId: number, slug: string, username: string) =>
     call<ChannelStanding>("channel_standing", { channelId, slug, username }),
   watchPresence: (channelId: number | null, livestreamId: number | null) => call<void>("watch_presence", { channelId, livestreamId }),
@@ -116,6 +118,12 @@ export const api = {
   followConfirm: (slug: string, follow: boolean) => call<null>("follow_confirm", { slug, follow, language }),
   chatSend: (channelId: number, content: string, replyTo?: string) =>
     call<null>("chat_send", { channelId, content, replyTo: replyTo ?? null }),
+  moderate: (slug: string, username: string, action: "timeout" | "ban" | "unban", minutes: number | null, reason: string | null) =>
+    call<null>("moderate", { slug, username, action, minutes, reason }),
+  chatDelete: (channelId: number, messageId: string) => call<null>("chat_delete", { channelId, messageId }),
+  /** `value`: seconds for slow mode, minutes followed for followers mode. Returns the modes Kick reports. */
+  chatMode: (channelId: number, mode: "slow" | "followers" | "subscribers" | "emotes", on: boolean, value: number | null) =>
+    call<ChatModes>("chat_mode", { channelId, mode, on, value }),
 
   chatJoin: (channelId: number, chatroomId: number) => call<null>("chat_join", { channelId, chatroomId }),
   chatLeave: (channelId: number) => call<null>("chat_leave", { channelId }),

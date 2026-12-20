@@ -7,8 +7,11 @@ import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { auth, handleSessionError, signIn, useMe } from "../state/auth";
 import { openSettings } from "../shell/panels";
-import { chat, retryChat, setChatTarget, setPaused, useChat } from "../state/chat";
+import { chat, markDeleted, retryChat, setChatTarget, setPaused, useChat, type ChatState } from "../state/chat";
 import { chatTools } from "../state/chatTools";
+import { log } from "../state/chatLog";
+import { useCanModerate } from "./role";
+import { insertChoice, suggestions, type Choice } from "./completion";
 import { isFiltered, isMention } from "../state/mentions";
 import { quietRows } from "./quiet";
 import { prefs, usePref } from "../state/prefs";
@@ -22,7 +25,8 @@ import { BadgeRow } from "./Badges";
 import { ChatTools } from "./ChatTools";
 import { EmotePicker } from "./EmotePicker";
 import { GiftLeaders } from "./GiftLeaders";
-import { MessageRow, plainText, Tokens, type MessageActions } from "./Message";
+import { MessageRow, plainText, Remaining, Tokens, type MessageActions } from "./Message";
+import "./moderate.css";
 
 const MAX_LEN = 500;
 
@@ -121,7 +125,7 @@ function Pinned({ actions }: { actions: MessageActions }) {
   );
 }
 
-function List({ actions }: { actions: MessageActions }) {
+function List({ actions, personal }: { actions: MessageActions; personal: number | undefined }) {
   const all = useChat((s) => s.rows);
   const users = usePref("chatMutedUsers");
   const words = usePref("chatMutedWords");
@@ -131,9 +135,12 @@ function List({ actions }: { actions: MessageActions }) {
   const quiet = usePref("chatQuiet");
   const filtered = useMemo(() => {
     const f = { users, words, bots, commands };
-    if (!users.length && !words.length && !bots && !commands && notices) return all;
-    return all.filter((r) => (r.kind === "sys" ? notices || !!r.link : !isFiltered(r.m, f)));
-  }, [all, users, words, bots, commands, notices]);
+    if (!users.length && !words.length && !bots && !commands && notices && !personal) return all;
+    return all.filter((r) => {
+      if (r.kind === "mod") return notices && !(r.at === personal && r.action !== "unban" && r.user.toLowerCase() === actions.me?.toLowerCase());
+      return r.kind === "sys" ? notices || !!r.link : !isFiltered(r.m, f);
+    });
+  }, [all, users, words, bots, commands, notices, personal, actions.me]);
   const rows = useMemo(() => {
     if (!quiet) return filtered;
     const me = actions.me?.toLowerCase();
@@ -239,41 +246,92 @@ function List({ actions }: { actions: MessageActions }) {
   );
 }
 
-function encode(text: string, sets: EmoteSet[] | undefined): string {
-  if (!sets) return text;
-  const byName = new Map<string, Emote>();
-  for (const s of sets) for (const e of s.emotes) if (!byName.has(e.name)) byName.set(e.name, e);
+function encode(text: string, byName: Map<string, Emote>): string {
+  if (!byName.size) return text;
   return text.replace(/\S+/g, (w) => {
     const e = byName.get(w);
     return e ? `[emote:${e.id}:${e.name}]` : w;
   });
 }
 
+/** Everyone who wrote, oldest first. The log starts when you join, so the history on screen comes before it. */
+function speakers() {
+  const shown = chat.get().rows.flatMap((r) => (r.kind === "msg" ? [{ m: r.m, deleted: !!r.deleted }] : []));
+  return [...shown, ...log.entries];
+}
+
+type Mute = ChatState["muted"];
+
+function useActiveMute(username?: string) {
+  const muted = useChat((s) => s.muted);
+  const [, refresh] = useState(0);
+  const active = muted && muted.user.toLowerCase() === username?.toLowerCase()
+    && (muted.permanent || (muted.until != null && muted.until > Date.now()));
+  useEffect(() => {
+    if (!active || !muted?.until) return;
+    const id = window.setTimeout(() => refresh((n) => n + 1), muted.until - Date.now() + 20);
+    return () => window.clearTimeout(id);
+  }, [active, muted]);
+  return active ? muted : null;
+}
+
 function Composer({
+  muted,
   channelId,
   slug,
   modes,
   reply,
-  clearReply,
+  setReply,
+  moderator,
   draftRef,
 }: {
+  muted: Mute;
   channelId: number;
   slug: string;
   modes: ChatModes | null;
   reply: ChatMessage | null;
-  clearReply: () => void;
+  setReply: (m: ChatMessage | null) => void;
+  moderator: boolean;
   draftRef: React.RefObject<((s: string) => void) | null>;
 }) {
   const me = useMe();
   const ready = useStore(auth, (s) => s.ready);
   const busy = useStore(auth, (s) => s.signingIn);
   const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState(0);
+  /** Messages leave one after another, so quick typing keeps its order. */
+  const line = useRef<Promise<unknown>>(Promise.resolve());
+  const slow = moderator ? null : modes?.slow;
   const [picker, setPicker] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const pickerBtn = useRef<HTMLButtonElement>(null);
   const emotes = useQuery<EmoteSet[]>(`emotes:${slug}`, () => api.channelEmotes(slug), 10 * 60_000);
+  const silenced = !!muted;
+  const [caret, setCaret] = useState(-1);
+  const [index, setIndex] = useState(0);
+  const [failed, setFailed] = useState<{ text: string; reply: ChatMessage | null } | null>(null);
+  const catalog = useMemo(() => {
+    const byName = new Map<string, Emote>();
+    for (const set of emotes.data ?? []) {
+      for (const e of set.emotes) if (!byName.has(e.name)) byName.set(e.name, e);
+    }
+    return byName;
+  }, [emotes.data]);
+  const completion = useMemo(() => !silenced && !picker && caret >= 0
+    ? suggestions(text, caret, text.includes("@") ? speakers() : [], catalog.values()) : null, [text, caret, catalog, silenced, picker]);
+  const selected = completion && index < completion.choices.length ? index : 0;
+  const choose = (choice: Choice) => {
+    if (!completion) return;
+    const next = insertChoice(text, completion.start, caret, choice.value);
+    if (next.text.length > MAX_LEN) {
+      toast(t("Message too long", "Mesaj çok uzun"));
+      return;
+    }
+    setCaret(-1);
+    setText(next.text);
+    requestAnimationFrame(() => input.current?.setSelectionRange(next.caret, next.caret));
+  };
 
   useEffect(() => {
     draftRef.current = (s: string) => {
@@ -303,20 +361,29 @@ function Composer({
       if (!busy) void signIn();
       return;
     }
-    const content = encode(text.trim(), emotes.data);
-    if (!content || sending || cooldown > 0) return;
+    const content = encode(text.trim(), catalog);
+    if (silenced || !content || (slow && sending) || cooldown > 0) return;
     if (Array.from(content).length > MAX_LEN) {
       toast(t(`Your message exceeds ${MAX_LEN} characters including emote codes.`, `Emote kodlarıyla birlikte mesaj ${MAX_LEN} karakteri geçiyor.`));
       return;
     }
-    setSending(true);
+    setSending((n) => n + 1);
+    setCaret(-1);
+    setText("");
+    setReply(null);
+    const job = line.current.then(() => api.chatSend(channelId, content, reply?.id));
+    line.current = job.catch(() => {});
     try {
-      await api.chatSend(channelId, content, reply?.id);
+      await job;
       if (!input.current) return;
-      setText((current) => current === text ? "" : current);
-      if (reply) clearReply();
-      if (modes?.slow) setCooldown(modes.slow);
+      if (slow) setCooldown(slow);
     } catch (e) {
+      if (!input.current) return;
+      if (input.current.value) setFailed({ text, reply });
+      else {
+        setText(text);
+        setReply(reply);
+      }
       const err = toApiError(e);
       if (err.kind === "rateLimited") toast(t("You're sending messages too fast. Wait a moment.", "Çok hızlı yazıyorsun, biraz bekle."));
       else if (err.kind === "blocked" || err.kind === "invalid") {
@@ -329,8 +396,7 @@ function Composer({
         else toast(t("Kick rejected your message. It's still in your draft.", "Kick mesajı reddetti. Mesajın taslakta kaldı."));
       } else handleSessionError(err, t("Couldn't send message", "Mesaj gönderilemedi"));
     } finally {
-      setSending(false);
-      input.current?.focus();
+      setSending((n) => n - 1);
     }
   };
 
@@ -346,7 +412,7 @@ function Composer({
 
   return (
     <div className="composer">
-      {picker && (
+      {picker && !silenced && (
         <EmotePicker
           sets={emotes.data}
           error={emotes.error}
@@ -370,32 +436,99 @@ function Composer({
           }}
         />
       )}
+      {muted && (
+        <div className="composer-muted" role="status">
+          <Icon name={muted.permanent ? "x" : "clock"} size={15} />
+          <div>
+            <strong>{muted.permanent ? t("Banned from chat", "Sohbetten yasaklandın")
+              : muted.minutes ? t(`Timed out for ${muted.minutes} min`, `${muted.minutes} dk susturuldun`)
+              : t("Timed out", "Susturuldun")}</strong>
+            <small>{muted.moderator ? `@${muted.moderator}` : t("Moderator not disclosed", "Moderatör belirtilmedi")}
+              {muted.until && <> · {t("Ends", "Bitiş")} {new Date(muted.until).toLocaleTimeString(t("en-US", "tr-TR"), { hour: "2-digit", minute: "2-digit" })}</>}
+            </small>
+            {muted.reason && <small>{t("Reason", "Gerekçe")}: {muted.reason}</small>}
+          </div>
+          {muted.until != null && <Remaining key={muted.at} until={muted.until} />}
+        </div>
+      )}
+      {failed && <div className="composer-reply">
+        <button type="button" className="composer-reply-text" data-tip={failed.text} onClick={() => {
+          setFailed(text ? { text, reply } : null);
+          setText(failed.text);
+          setReply(failed.reply);
+          setCaret(-1);
+          input.current?.focus();
+        }}>{t("Restore unsent draft", "Gönderilemeyen taslağı getir")} · {failed.text}</button>
+        <button type="button" aria-label={t("Discard draft", "Taslağı sil")} onClick={() => setFailed(null)}><Icon name="x" size={12} /></button>
+      </div>}
       {reply && (
         <div className="composer-reply">
           <Icon name="reply" size={12} />
           <span className="composer-reply-text">
             <b>@{reply.user.username}</b> {plainText(reply.tokens)}
           </span>
-          <button type="button" className="composer-reply-x" aria-label={t("Cancel reply", "Yanıtı iptal et")} onClick={clearReply}>
+          <button type="button" className="composer-reply-x" aria-label={t("Cancel reply", "Yanıtı iptal et")} onClick={() => setReply(null)}>
             <Icon name="x" size={12} />
           </button>
         </div>
       )}
+      {completion && <div className="chat-completions" role="listbox" id="chat-choices" aria-label={t("Suggestions", "Öneriler")}>
+        {completion.choices.map((choice, i) => (
+          <button type="button" role="option" key={choice.value} id={`chat-choice-${i}`} tabIndex={-1}
+            aria-selected={i === selected} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(choice)}>
+            {choice.image && <img src={choice.image} alt="" />}
+            {choice.value}
+            {i === selected && <kbd>Tab</kbd>}
+          </button>
+        ))}
+      </div>}
       <div className="composer-box">
         <input
           ref={input}
           className="composer-input"
           value={text}
           maxLength={MAX_LEN}
-          placeholder={placeholder}
+          placeholder={silenced ? t("You can't chat right now", "Şu an yazamazsın") : placeholder}
+          disabled={silenced}
           spellCheck={false}
-          onChange={(e) => setText(e.target.value)}
+          role="combobox"
+          aria-label={t("Chat message", "Sohbet mesajı")}
+          aria-autocomplete="list"
+          aria-expanded={!!completion}
+          aria-controls={completion ? "chat-choices" : undefined}
+          aria-activedescendant={completion ? `chat-choice-${selected}` : undefined}
+          onBlur={() => setCaret(-1)}
+          onSelect={(e) => {
+            const el = e.currentTarget;
+            setCaret(el.selectionStart === el.selectionEnd ? el.selectionStart ?? -1 : -1);
+          }}
+          onChange={(e) => {
+            setText(e.target.value);
+            setIndex(0);
+            setCaret(e.target.selectionStart ?? -1);
+          }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            if (e.nativeEvent.isComposing) return;
+            if (completion && !e.shiftKey && !e.ctrlKey && !e.altKey) {
+              const n = completion.choices.length;
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                setIndex((selected + (e.key === "ArrowDown" ? 1 : n - 1)) % n);
+                return;
+              }
+              if (e.key === "Tab" || e.key === "Enter" || e.key === "Escape") {
+                e.preventDefault();
+                if (e.key === "Escape") setCaret(-1);
+                else choose(completion.choices[selected]);
+                return;
+              }
+            }
+            if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               void send();
             } else if (e.key === "Escape") {
-              if (reply) clearReply();
+              e.preventDefault();
+              if (reply) setReply(null);
               else input.current?.blur();
             }
           }}
@@ -403,10 +536,12 @@ function Composer({
         {text.length > MAX_LEN - 80 && <span className="composer-count tnum">{MAX_LEN - text.length}</span>}
         <IconButton
           ref={pickerBtn}
+          data-prize-home="emote"
           variant="glyph"
           icon="smile"
           tip={t("Choose an emote", "Emote seç")}
-          active={picker}
+          active={picker && !silenced}
+          disabled={silenced}
           onClick={() => setPicker(!picker)}
         />
         <IconButton
@@ -414,8 +549,8 @@ function Composer({
           icon={me ? "send" : "login"}
           tip={me ? t("Send", "Gönder") : t("Sign in to chat", "Sohbet için giriş yap")}
           tipKey="Enter"
-          disabled={me ? !text.trim() || sending || cooldown > 0 : busy}
-          onClick={() => void send()}
+          disabled={me ? silenced || !text.trim() || (!!slow && sending > 0) || cooldown > 0 : busy}
+          onClick={() => { input.current?.focus(); void send(); }}
         />
       </div>
     </div>
@@ -460,6 +595,8 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
   const status = useChat((s) => s.status);
   const me = useMe();
   const [reply, setReply] = useState<ChatMessage | null>(null);
+  const muted = useActiveMute(me?.username);
+  const moderator = useCanModerate(target?.slug);
   const draft = useRef<((s: string) => void) | null>(null);
 
   useEffect(() => setReply(null), [target?.channelId]);
@@ -486,8 +623,14 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
       deleted: p.chatDeleted,
       onReply: me ? setReply : null,
       onMention: (u) => draft.current?.(`@${u} `),
+      onDelete: moderator && target ? (m) => {
+        api.chatDelete(target.channelId, m.id).then(
+          () => markDeleted(target.channelId, m.id),
+          (e) => handleSessionError(e, t("Couldn't delete the message", "Mesaj silinemedi")),
+        );
+      } : null,
     }),
-    [me, target?.slug, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, subscriberBadges, p.chatColors, p.chatDeleted],
+    [me, moderator, target, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, subscriberBadges, p.chatColors, p.chatDeleted],
   );
 
   if (!target) return null;
@@ -562,14 +705,16 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
       </header>
       {p.chatGifters && !tool && <GiftLeaders slug={target.slug} />}
       {p.chatPinned && !tool && <Pinned actions={actions} />}
-      {tool ? <ChatTools slug={target.slug} /> : <List actions={actions} />}
+      {tool ? <ChatTools slug={target.slug} /> : <List actions={actions} personal={p.chatComposer ? muted?.at : undefined} />}
       {p.chatComposer && <Composer
+        muted={muted}
         key={target.channelId}
         channelId={target.channelId}
         slug={target.slug}
         modes={modes}
         reply={reply}
-        clearReply={() => setReply(null)}
+        setReply={setReply}
+        moderator={moderator}
         draftRef={draft}
       />}
     </aside>

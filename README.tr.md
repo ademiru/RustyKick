@@ -37,6 +37,10 @@ Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan 
 - `←` ve `→` 10 saniye, `Shift` ile 1 saniye geri veya ileri sarar. Videonun ilerleme çubuğu üzerinde tekerlek 5 saniye (`Shift` ile 1 saniye) sarar. Canlı yayında yalnızca oynatıcıda hâlâ erişilebilen bölüme dönebilirsiniz.
 - `T` sinema modunu, `F` tam ekranı açıp kapatır. Bu modlarda `↑` ve `↓` sesi ayarlar. `Esc` geçerli moddan çıkar.
 - `C` sohbeti açıp kapatır. `S` videonun o anki karesini PNG olarak kaydeder.
+- Sohbette `@isim` veya `:emote` yazın. Ok tuşlarıyla seçin, `Tab` ya da `Enter` ile tamamlayın. `Esc` önerileri kapatır. Liste kapalıyken `Enter` mesajı gönderir.
+- Sohbet araçları → **Moderasyon** bölümünde kanala katıldığınızdan beri görülen işlemler listelenir. Susturulduğunuzda kalan süre mesaj kutusunun üstünde görünür. Moderatör adı ve gerekçe Kick paylaşırsa gösterilir.
+- Kanal sahibi ve moderatörler kullanıcı kartından susturabilir, yasaklayabilir veya cezayı kaldırabilir; mesajı satırındaki düğmeyle ya da sağ tık menüsünden silebilir; Sohbet araçları → **Moderasyon** bölümünden yavaş, takipçi, abone ve emote modlarını değiştirebilir.
+- Dolan ödül sandıkları kendiliğinden açılır. Ödül sağ üstte görünür, sonra emote düğmesine uçar. **Ödüller** sayfasından kapatabilirsiniz.
 
 ## Güncellemeler
 

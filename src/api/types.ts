@@ -248,7 +248,16 @@ export type EventMap = {
   "grab:update": GrabUpdate;
   "chat:message": { channelId: number; message: ChatMessage };
   "chat:deleted": { channelId: number; messageId: string };
-  "chat:userBanned": { channelId: number; username: string; permanent: boolean; expiresAt: string | null };
+  "chat:userBanned": {
+    channelId: number;
+    username: string;
+    permanent: boolean;
+    expiresAt: string | null;
+    minutes: number | null;
+    moderator: string | null;
+    reason: string | null;
+  };
+  "chat:userUnbanned": { channelId: number; username: string; moderator: string | null };
   "chat:cleared": { channelId: number };
   "chat:pinned": { channelId: number; message: ChatMessage | null; finishAt: string | null };
   "chat:modes": { channelId: number; chatModes: ChatModes };

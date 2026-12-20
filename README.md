@@ -33,6 +33,10 @@ Press `Ctrl+K` to search for a channel or category. Filter streams by language, 
 - `←` and `→` seek ten seconds, one second with `Shift`. Scrolling over a video's progress bar moves five seconds (one with `Shift`). Live streams can only seek within the available playback window.
 - `T` toggles theater mode and `F` toggles full screen. In either mode, `↑` and `↓` adjust volume. `Esc` exits the current mode.
 - `C` toggles chat. `S` saves the current frame as a PNG.
+- Type `@name` or `:emote` in chat. Use the arrow keys to choose, `Tab` or `Enter` to complete and `Esc` to dismiss. Once the list closes, `Enter` sends.
+- Chat tools → **Moderation** lists actions seen since joining. A personal timeout shows its countdown above the message field. Moderator names and reasons depend on what Kick shares.
+- Channel owners and moderators can time out, ban or lift a restriction from the user card, delete a message from its row or right-click menu, and change slow, followers, subscribers and emotes-only modes in Chat tools → **Moderation**.
+- Finished reward chests open by themselves. The prize appears in the top right corner, then flies to the emote button. Turn this off on the **Rewards** page.
 
 ## Updates
 

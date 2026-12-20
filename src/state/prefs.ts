@@ -92,6 +92,8 @@ export const prefs = createStore({
   /** Sidebar recommendations can be folded away; the setting stays. */
   suggestedOpen: load("suggestedOpen", true, isBool),
   aboutOpen: load("aboutOpen", true, isBool),
+  /** Finished reward chests open by themselves. */
+  autoChests: load("autoChests", true, isBool),
 
   theme: load("theme", VIEW_DEFAULTS.theme, oneOf("kick", "oled", "rust")),
   latency: load("latency", VIEW_DEFAULTS.latency, oneOf<LatencyMode>("low", "balanced", "stable")),

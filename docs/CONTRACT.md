@@ -104,9 +104,12 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `rewards_inventory` | `{}` | `InventoryItem[]`: won collectibles; `new` until marked seen |
 | `rewards_mark_seen` | `{ ids }` | `null` |
 | `channel_rewards` | `{ slug }` | `ChannelReward[]`: the streamer's enabled channel-point rewards, cheapest first |
-| `redeem_reward` | `{ slug, rewardId, message }` | `null`: spends channel points exactly as kick.com does |
+| `redeem_reward` | `{ slug, rewardId, message, transactionId /* ULID */ }` | `null`: spends channel points exactly as kick.com does. A retry of the same reward keeps its `transactionId` |
 | `channel_about` | `{ slug }` | `{panels: ChannelPanel[], gifters: GiftBoard[]}`: the About panels in the streamer's order and the sub gift leaderboards that are switched on (`week`, `month`, `all`) |
 | `chat_send` | `{ channelId, content, replyTo?: string /* parent message id */ }` | `null` |
+| `moderate` | `{ slug, username, action: "timeout" \| "ban" \| "unban", minutes: number \| null, reason: string \| null }` | `null` only after Kick confirms the change. Main window only; the signed-in channel owner or moderator cannot target themselves, the owner, moderators or staff. Timeout requires 1–10,080 whole minutes; otherwise `minutes` is `null`. Optional single-line reason (up to 255 characters) for timeout or ban. Unban lifts either restriction and takes no reason. Never retry an unconfirmed action automatically. |
+| `chat_delete` | `{ channelId, messageId }` | `null`: deletes one message; Kick checks the permission. Never retried |
+| `chat_mode` | `{ channelId, mode: "slow" \| "followers" \| "subscribers" \| "emotes", on: boolean, value: number \| null }` | `ChatModes` as Kick reports them after the change. `value` is 1–120 seconds for slow, 0–10,080 minutes followed for followers, otherwise `null` |
 
 ### Realtime chat
 
@@ -123,7 +126,8 @@ All realtime payloads carry `channelId`.
 |---|---|
 | `chat:message` | `{ channelId, message: ChatMessage }` |
 | `chat:deleted` | `{ channelId, messageId }` |
-| `chat:userBanned` | `{ channelId, username, permanent, expiresAt: string \| null }`. The frontend marks that user's messages deleted |
+| `chat:userBanned` | `{ channelId, username, permanent, expiresAt: string \| null, minutes: number \| null, moderator: string \| null, reason: string \| null }`. Chat and the session log show the action, available details and countdown. A lift or replacement stops the previous countdown. |
+| `chat:userUnbanned` | `{ channelId, username, moderator: string \| null }` |
 | `chat:cleared` | `{ channelId }` |
 | `chat:pinned` | `{ channelId, message: ChatMessage \| null, finishAt: string \| null }` |
 | `chat:modes` | `{ channelId, chatModes: ChatModes }` |

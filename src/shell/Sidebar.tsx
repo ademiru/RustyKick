@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { LiveCard } from "../api/types";
 import { useDiscoveryStreams } from "../browse/useStreams";
 import { useRewards } from "../pages/Rewards";
@@ -10,13 +10,12 @@ import { library, useVisible, type ChannelRef } from "../state/library";
 import { liveStatus, type LiveInfo } from "../state/live";
 import { prefs, type PinSort } from "../state/prefs";
 import { navigate, useRoute, type Route } from "../state/router";
-import { toast } from "../state/toasts";
 import { channelContext } from "../ui/cards";
 import { Avatar, IconButton, LiveDot, Skel } from "../ui/common";
 import { Icon, type IconName } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 
-function NavItem({ icon, label, to, active, count, ready }: {
+function NavItem({ icon, label, to, active, count, ready, home }: {
   icon: IconName;
   label: string;
   to: Route;
@@ -24,11 +23,14 @@ function NavItem({ icon, label, to, active, count, ready }: {
   count?: number;
   /** The count is things waiting to be claimed, not channels live. */
   ready?: boolean;
+  /** Marks where won prizes fly to. */
+  home?: string;
 }) {
   return (
     <button
       type="button"
       className="rk-destination"
+      data-prize-home={home}
       aria-current={active ? "page" : undefined}
       onClick={() => navigate(to)}
     >
@@ -187,29 +189,7 @@ export function Sidebar() {
   const visible = useVisible();
   const followed = useFollowed();
   const suggestedOpen = useStore(prefs, (s) => s.suggestedOpen);
-  const { claimable, challenges, drops } = useRewards();
-  const recheck = challenges.reload;
-  const recheckDrops = drops.reload;
-  // Chests fill up while watching; look again every five minutes so the count shows up on its own.
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      if (document.hidden) return;
-      recheck();
-      recheckDrops();
-    }, 5 * 60_000);
-    return () => window.clearInterval(id);
-  }, [recheck, recheckDrops]);
-  // A chest that fills up while watching is announced once.
-  const announced = useRef(claimable);
-  useEffect(() => {
-    if (claimable > announced.current) {
-      toast(t("A reward is ready to claim", "Alınmayı bekleyen bir ödül var"), {
-        label: t("Open", "Aç"),
-        run: () => navigate({ name: "rewards" }),
-      });
-    }
-    announced.current = claimable;
-  }, [claimable]);
+  const { claimable } = useRewards();
   // Same language choice and page as the home page; nothing is fetched while folded away.
   const popular = useDiscoveryStreams(suggestedOpen);
   const refresh = popular.reload;
@@ -251,7 +231,7 @@ export function Sidebar() {
         <NavItem icon="grid" label={t("Categories", "Kategoriler")} to={{ name: "categories" }} active={route.name === "categories" || route.name === "category"} />
         <NavItem icon="clip" label={t("Clips", "Klipler")} to={{ name: "clips" }} active={route.name === "clips"} />
         <NavItem icon="history" label={t("Recently watched", "Son izlenenler")} to={{ name: "recent" }} active={route.name === "recent"} />
-        <NavItem icon="gift" label={t("Rewards", "Ödüller")} to={{ name: "rewards" }} active={route.name === "rewards"} count={claimable} ready />
+        <NavItem icon="gift" label={t("Rewards", "Ödüller")} to={{ name: "rewards" }} active={route.name === "rewards"} count={claimable} ready home="rewards" />
       </div>
       {!!pinned.length && <Pinned pinned={pinned} open={open} activeSlug={activeSlug} />}
       <LiveGroup

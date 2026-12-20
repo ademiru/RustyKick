@@ -3,10 +3,11 @@ import { api } from "../api/commands";
 import type { ChannelUser } from "../api/types";
 import { fmtDate } from "../lib/format";
 import { t } from "../lib/i18n";
-import { useQuery } from "../lib/query";
+import { fetchQuery, updateQueryData, useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { closePanel } from "../shell/panels";
 import { copyText, kickUrl, openExternal } from "../state/actions";
+import { useMe } from "../state/auth";
 import { log, logVersion } from "../state/chatLog";
 import { chatTools } from "../state/chatTools";
 import { library, setNote } from "../state/library";
@@ -15,6 +16,7 @@ import { navigate } from "../state/router";
 import { toast } from "../state/toasts";
 import { Avatar, Button, IconButton, Skel } from "../ui/common";
 import { Popover } from "../ui/Popover";
+import { Moderate } from "./Moderate";
 
 /** Adds or removes a username in one of the chat lists. */
 export function toggleUser(list: "chatMutedUsers" | "chatFriends", username: string): boolean {
@@ -26,9 +28,12 @@ export function toggleUser(list: "chatMutedUsers" | "chatFriends", username: str
 }
 
 export function UserCard({ username, slug, anchor }: { username: string; slug: string; anchor: DOMRect }) {
-  const user = useQuery<ChannelUser>(`user:${slug}:${username}`, () => api.channelUser(slug, username), 5 * 60_000);
-  useStore(logVersion, (s) => s.v);
+  const me = useMe();
   const key = username.toLowerCase();
+  const userKey = `user:${slug}:${key}`;
+  const loadUser = () => api.channelUser(slug, username);
+  const user = useQuery(userKey, loadUser, me ? 0 : 5 * 60_000);
+  useStore(logVersion, (s) => s.v);
   const person = log.people.get(key);
   const muted = useStore(prefs, (s) => s.chatMutedUsers.includes(key));
   const friend = useStore(prefs, (s) => s.chatFriends.includes(key));
@@ -56,7 +61,7 @@ export function UserCard({ username, slug, anchor }: { username: string; slug: s
             {username}
           </button>
           <span className="field-hint">
-            {u?.banned ? t("Banned from this channel", "Bu kanalda yasaklı")
+            {u?.banned ? t("Banned or timed out", "Yasaklı veya susturulmuş")
               : u?.owner ? t("Broadcaster", "Yayıncı")
               : u?.moderator ? t("Moderator", "Moderatör")
               : t("Viewer", "İzleyici")}
@@ -70,8 +75,11 @@ export function UserCard({ username, slug, anchor }: { username: string; slug: s
         />
       </header>
       <dl className="usercard-facts tnum">
-        {user.error && !u ? (
-          <p className="field-hint">{t("Couldn't load user details", "Bilgiler alınamadı")}</p>
+        {user.error ? (
+          <div className="field-hint">
+            {t("Couldn't load user details", "Bilgiler alınamadı")}
+            <button type="button" className="link" onClick={user.reload}>{t("Retry", "Tekrar dene")}</button>
+          </div>
         ) : u ? (
           rows.map(([k, v]) => (
             <div key={k}>
@@ -124,6 +132,19 @@ export function UserCard({ username, slug, anchor }: { username: string; slug: s
           {muted ? t("Show", "Göster") : t("Hide", "Gizle")}
         </Button>
       </div>
+      {me && u && !user.error && !u.owner && !u.moderator && u.slug !== slug &&
+        me.id !== u.id && me.username.toLowerCase() !== key && u.username.toLowerCase() === key && (
+          <Moderate
+            key={`${slug}:${me.id}:${u.id}`}
+            slug={slug}
+            me={me}
+            target={u}
+            onApplied={(banned) => {
+              updateQueryData<ChannelUser>(userKey, (prev) => ({ ...prev, banned }));
+              void fetchQuery(userKey, loadUser).catch(() => {});
+            }}
+          />
+        )}
     </Popover>
   );
 }

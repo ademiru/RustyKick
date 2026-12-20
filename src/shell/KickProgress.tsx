@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { api } from "../api/commands";
+import { useState, useRef } from "react";
+import { api, toApiError } from "../api/commands";
 import type { Channel, ChannelReward, ChannelStanding } from "../api/types";
 import { fmtDate, fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
+import { ulid } from "../lib/ulid";
 import { useQuery } from "../lib/query";
 import { handleSessionError, signIn, useMe } from "../state/auth";
 import { usePlayer } from "../state/player";
@@ -75,19 +76,27 @@ function RewardsShelf({ channel, points, onSpent, onClose }: {
   const [picked, setPicked] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Kept until Kick accepts, so a retry after a lost answer cannot pay twice. */
+  const transactions = useRef(new Map<string, string>());
   const reward = list.data?.find((r) => r.id === picked) ?? null;
   const missing = reward && points != null ? Math.max(0, reward.cost - points) : 0;
 
   const redeem = async (r: ChannelReward) => {
     setBusy(true);
     try {
-      await api.redeemReward(channel.slug, r.id, message);
+      const transaction = transactions.current.get(r.id) ?? ulid();
+      transactions.current.set(r.id, transaction);
+      await api.redeemReward(channel.slug, r.id, message, transaction);
+      transactions.current.delete(r.id);
       toast(t(`Redeemed “${r.title}”`, `“${r.title}” alındı`));
       setPicked(null);
       setMessage("");
       onSpent();
     } catch (e) {
-      handleSessionError(e, t("Couldn’t redeem the reward", "Ödül alınamadı"));
+      const err = toApiError(e);
+      const why = err.message.replace(/^HTTP \d+(: )?/, "");
+      if (err.kind === "invalid") toast(t("Kick didn’t accept this reward", "Kick bu ödülü kabul etmedi") + (why ? `: ${why}` : ""));
+      else handleSessionError(e, t("Couldn’t redeem the reward", "Ödül alınamadı"));
     } finally {
       setBusy(false);
     }

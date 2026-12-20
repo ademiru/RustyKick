@@ -1,0 +1,118 @@
+.popover.usercard {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.usercard > * {
+  flex-shrink: 0;
+}
+
+.moderate,
+.moderate-confirm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.moderate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.moderate-row .btn {
+  flex: 1 1 0;
+  padding: 0 6px;
+}
+
+.moderate-row [aria-pressed="true"] {
+  background: var(--s4);
+  color: var(--accent);
+}
+
+.moderate-row [data-action="ban"],
+.moderate [role="alert"] {
+  color: color-mix(in srgb, var(--live), white 38%);
+}
+
+.moderate-confirm[data-action="ban"] .btn-primary {
+  background: color-mix(in srgb, var(--live), white 22%);
+  color: var(--bg);
+}
+
+.moderate-confirm[data-action="ban"] .btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--live), white 38%);
+}
+
+.moderate-duration,
+.moderate-reason {
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  background: var(--s2);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r6);
+}
+
+.moderate-duration {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--t3);
+}
+
+.moderate-duration input {
+  width: 6ch;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--t1);
+  text-align: right;
+}
+
+.moderate-duration:focus-within,
+.moderate-reason:focus {
+  border-color: var(--t3);
+}
+
+.msg-delete {
+  right: 36px;
+}
+
+.msg-delete:hover {
+  color: color-mix(in srgb, var(--live), white 38%);
+}
+
+.msg-act:focus-visible {
+  opacity: 1;
+}
+
+.mode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 0 8px;
+}
+
+.mode-controls .segmented {
+  display: flex;
+  margin: 0 8px 8px;
+}
+
+.mode-controls .segmented button {
+  flex: 1 1 auto;
+  justify-content: center;
+  text-align: center;
+  padding: 0 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.mode-controls[aria-busy="true"] {
+  opacity: 0.6;
+  pointer-events: none;
+}

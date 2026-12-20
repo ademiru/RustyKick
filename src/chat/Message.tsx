@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import type { ChatMessage, SubscriberBadge, Token } from "../api/types";
 import { nameColor } from "../lib/color";
 import { locale, t } from "../lib/i18n";
@@ -8,7 +8,7 @@ import { isMention } from "../state/mentions";
 import type { DeletedStyle } from "../state/prefs";
 import { navigate } from "../state/router";
 import { toast } from "../state/toasts";
-import type { Row } from "../state/chat";
+import type { ModRow, Row } from "../state/chat";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 import { BadgeRow } from "./Badges";
@@ -64,6 +64,7 @@ export const plainText = (tokens: Token[]) => tokens.map((t) => ("emote" in t ? 
 
 const hm = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
 const replyLabel = t("Reply", "Yanıtla");
+const deleteLabel = t("Delete message", "Mesajı sil");
 
 export type MessageActions = {
   me: string | null;
@@ -78,9 +79,87 @@ export type MessageActions = {
   deleted: DeletedStyle;
   onReply: ((m: ChatMessage) => void) | null;
   onMention: (username: string) => void;
+  /** Only for moderators. */
+  onDelete: ((m: ChatMessage) => void) | null;
 };
 
+const mmss = (ms: number) => {
+  const s = Math.ceil(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
+};
+
+function durationText(minutes: number) {
+  if (minutes % 1440 === 0) return t(`${minutes / 1440} d`, `${minutes / 1440} gün`);
+  if (minutes % 60 === 0) return t(`${minutes / 60} h`, `${minutes / 60} saat`);
+  return t(`${minutes} min`, `${minutes} dk`);
+}
+
+/** Time left on a timeout, ticking each second only while it runs. */
+export function Remaining({ until }: { until: number }) {
+  const [now, setNow] = useState(Date.now);
+  const left = until - now;
+  useEffect(() => {
+    if (left <= 0) return;
+    // Chat and composer can mount at different times. Tick at the expiry's second boundary.
+    const next = until - (Math.ceil(left / 1000) - 1) * 1000;
+    const id = window.setTimeout(() => setNow(Date.now()), Math.max(1, next - Date.now()));
+    return () => window.clearTimeout(id);
+  }, [left, until]);
+  return left > 0 ? (
+    <span className="mod-left tnum" data-tip={t("Time left", "Kalan süre")}>{mmss(left)}</span>
+  ) : (
+    <span className="mod-left" data-over="">{t("over", "bitti")}</span>
+  );
+}
+
+const hms = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+/** Who was banned or timed out, for how long, by whom, when, until when, and what they last said. */
+export function ModLine({ row, slug, detailed = false }: { row: ModRow; slug: string; detailed?: boolean }) {
+  const name = (username: string, cls: string) => (
+    <button type="button" className={cls} onClick={(e) => openUser(e.currentTarget, username, slug)}>{username}</button>
+  );
+  const what =
+    row.action === "ban" ? t("was banned", "kalıcı olarak yasaklandı")
+    : row.action === "unban" ? t("had a restriction lifted", "için kısıtlama kaldırıldı")
+    : row.minutes ? t(`was timed out for ${durationText(row.minutes)}`, `${durationText(row.minutes)} susturuldu`)
+    : t("was timed out", "susturuldu");
+  return (
+    <div className="msg mod-row" data-action={row.action}>
+      <div className="mod-main">
+        <Icon name={row.action === "unban" ? "check" : row.action === "ban" ? "x" : "clock"} size={13} />
+        <span className="mod-text">{name(row.user, "mod-user")} {what}</span>
+        {row.ended ? <span className="mod-left" data-over="">
+          {row.ended === "lifted" ? t("Lifted", "Kaldırıldı") : t("Replaced", "Değişti")}
+        </span> : row.action === "timeout" && row.until != null && <Remaining until={row.until} />}
+      </div>
+      <div className="mod-meta">
+        {row.moderator
+          ? <>{t("by ", "")}{name(row.moderator, "mod-by")}{t("", " tarafından")}</>
+          : <span>{t("Moderator not disclosed", "Moderatör belirtilmedi")}</span>}
+        <span className="tnum">· {hms.format(row.at)}</span>
+        {!row.ended && row.action === "timeout" && row.until != null && (
+          <span className="tnum">· {t("End", "Bitiş")} {new Date(row.until).toDateString() !== new Date(row.at).toDateString()
+            ? new Date(row.until).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+            : hms.format(row.until)}</span>
+        )}
+      </div>
+      {row.reason && <p className="mod-said"><span>{t("Reason", "Gerekçe")}</span> {row.reason}</p>}
+      {detailed && row.lastMessage && (
+        <details className="mod-context">
+          <summary>{t("Last message before action", "İşlemden önceki son mesaj")}</summary>
+          <p>{row.lastMessage}</p>
+        </details>
+      )}
+    </div>
+  );
+}
+
 export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row; actions: MessageActions }) {
+  if (row.kind === "mod") return <ModLine row={row} slug={actions.slug} />;
   if (row.kind === "sys")
     return (
       <div className="msg msg-sys">
@@ -109,6 +188,11 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
       { label: t("Copy message", "Mesajı kopyala"), icon: "copy", onSelect: () => void copyText(plainText(m.tokens), t("Message copied", "Mesaj kopyalandı")) },
       { label: t("Copy username", "Kullanıcı adını kopyala"), icon: "copy", onSelect: () => void copyText(name, t("Username copied", "Kullanıcı adı kopyalandı")) },
       { sep: true },
+      ...(actions.onDelete ? [
+        ...(row.deleted ? [] : [{ label: deleteLabel, icon: "trash" as const, onSelect: () => actions.onDelete!(m) }]),
+        { label: t("Time out or ban…", "Sustur veya yasakla…"), icon: "clock" as const, onSelect: () => openUser(anchor, name, actions.slug) },
+        { sep: true as const },
+      ] : []),
       {
         label: t("Hide user", "Kullanıcıyı gizle"),
         icon: "eyeOff",
@@ -144,6 +228,17 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
         </button>
         <span className="msg-text">{row.deleted && actions.deleted === "label" ? <em className="msg-gone">{t("message deleted", "mesaj silindi")}</em> : <Tokens tokens={m.tokens} />}</span>
       </div>
+      {actions.onDelete && !row.deleted && (
+        <button
+          type="button"
+          className="msg-act msg-delete"
+          data-tip={deleteLabel}
+          aria-label={deleteLabel}
+          onClick={() => actions.onDelete!(m)}
+        >
+          <Icon name="trash" size={14} />
+        </button>
+      )}
       {actions.onReply && !row.deleted && (
         <button
           type="button"

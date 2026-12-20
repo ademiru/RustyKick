@@ -12,7 +12,9 @@ import { usePlayer } from "../state/player";
 import { useNow } from "../ui/common";
 import { Segmented } from "../ui/form";
 import { Icon } from "../ui/Icon";
-import { Tokens } from "./Message";
+import { ModLine, Tokens } from "./Message";
+import { ModeControls } from "./ModeControls";
+import { useCanModerate } from "./role";
 
 const TABS: readonly (readonly [ToolTab, string])[] = [
   ["log", t("Log", "Kayıt")],
@@ -237,32 +239,24 @@ function Stats({ slug }: { slug: string }) {
 
 function Moderation({ slug }: { slug: string }) {
   useStore(logVersion, (s) => s.v);
-  const now = useNow(1000);
   const rules = useQuery<string>(`rules:${slug}`, () => api.chatRules(slug), 10 * 60_000);
   const deleted = log.entries.filter((e) => e.deleted).length;
+  const moderator = useCanModerate(slug);
   return (
     <div className="tool-list tool-stats">
+      {moderator && <ModeControls />}
+      <section className="mod-log">
+        <h3 className="tool-head">
+          {t("Moderation history", "İşlem geçmişi")} <span className="tnum">{fmtInt(log.actions.length)}</span>
+        </h3>
+        {!log.actions.length && <p className="field-hint">{t("No actions since you joined.", "Katıldığından beri işlem yapılmadı.")}</p>}
+        {log.actions.map((row) => <ModLine key={row.id} row={row} slug={slug} detailed />)}
+      </section>
       <section>
         <h3 className="tool-head">{t("Chat rules", "Sohbet kuralları")}</h3>
         <p className="rules">{rules.data || (rules.loading ? "…" : rules.error
           ? t("Couldn't load rules", "Kurallar alınamadı")
           : t("This channel hasn't posted any rules.", "Bu kanal kural yazmamış."))}</p>
-      </section>
-      <section>
-        <h3 className="tool-head">
-          {t("Bans and timeouts", "Yasaklama ve susturmalar")} <span className="tnum">{fmtInt(log.actions.length)}</span>
-        </h3>
-        {log.actions.length === 0 && <p className="field-hint">{t("None since you joined the chat.", "Sohbete katıldığından beri olmadı.")}</p>}
-        {[...log.actions].reverse().map((a, i) => (
-          <button key={i} type="button" className="person" onClick={(e) => openUser(e.currentTarget, a.username, slug)}>
-            <span className="person-name">{a.username}</span>
-            <span className="field-hint tnum">
-              {a.permanent ? t("Permanent ban", "Kalıcı yasak")
-                : a.until && a.until > now ? `${Math.ceil((a.until - now) / 60_000)} ${t("min left", "dk kaldı")}`
-                : t("Timeout ended", "Susturma bitti")} · {clockTime(a.at)}
-            </span>
-          </button>
-        ))}
       </section>
       {deleted > 0 && (
         <p className="field-hint">

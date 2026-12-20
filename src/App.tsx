@@ -17,6 +17,7 @@ import { initGrabs } from "./state/grabs";
 import { prefs, usePref } from "./state/prefs";
 import { setScroller, useEntry, type Route } from "./state/router";
 import { MiniPlayer } from "./shell/Overlays";
+import { ChestDrop } from "./shell/ChestDrop";
 import { PanelHost } from "./shell/SettingsPanel";
 import { useShortcuts } from "./shell/shortcuts";
 import { VideoSurface } from "./shell/VideoSurface";
@@ -119,6 +120,7 @@ export default function App() {
       <MenuHost />
       <TooltipHost />
       <ToastHost />
+      <ChestDrop />
     </div>
   );
 }

@@ -25,7 +25,7 @@ function describe(message: ChatMessage) {
 export function quietRows(rows: Row[], protect: (message: ChatMessage) => boolean): Row[] {
   const seen = new Map<string, number>();
   return rows.filter(row => {
-    if (row.kind === "sys" || row.deleted || row.m.replyTo) return true;
+    if (row.kind !== "msg" || row.deleted || row.m.replyTo) return true;
     const { key, at, wall } = describe(row.m);
     const last = seen.get(key);
     if (wall || (last != null && at >= last && at - last < 15_000)) return protect(row.m);

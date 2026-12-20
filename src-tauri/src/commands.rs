@@ -165,8 +165,8 @@ pub async fn channel_rewards(state: State<'_, AppState>, slug: String) -> Res<Ve
 }
 
 #[tauri::command]
-pub async fn redeem_reward(app: AppHandle, state: State<'_, AppState>, slug: String, reward_id: String, message: String) -> Res<()> {
-    auth::check_unauthorized(&app, state.kick.redeem_reward(&slug, &reward_id, &message).await).await
+pub async fn redeem_reward(app: AppHandle, state: State<'_, AppState>, slug: String, reward_id: String, message: String, transaction_id: String) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.redeem_reward(&slug, &reward_id, &message, &transaction_id).await).await
 }
 
 /// What the player is playing live right now (`None` when nothing): Kick credits that watch time.
@@ -197,6 +197,37 @@ pub async fn chat_send(
 ) -> Res<()> {
     let result = state.kick.chat_send(channel_id, &content, reply_to.as_deref()).await;
     auth::check_unauthorized(&app, result).await
+}
+
+#[tauri::command]
+pub async fn moderate(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    slug: String,
+    username: String,
+    action: String,
+    minutes: Option<i64>,
+    reason: Option<String>,
+) -> Res<()> {
+    let result = state.kick.moderate(&slug, &username, &action, minutes, reason.as_deref()).await;
+    auth::check_unauthorized(&app, result).await
+}
+
+#[tauri::command]
+pub async fn chat_delete(app: AppHandle, state: State<'_, AppState>, channel_id: u64, message_id: String) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.chat_delete(channel_id, &message_id).await).await
+}
+
+#[tauri::command]
+pub async fn chat_mode(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    channel_id: u64,
+    mode: String,
+    on: bool,
+    value: Option<u64>,
+) -> Res<kick_core::types::ChatModes> {
+    auth::check_unauthorized(&app, state.kick.chat_mode(channel_id, &mode, on, value).await).await
 }
 
 #[tauri::command]

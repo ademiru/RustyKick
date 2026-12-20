@@ -58,7 +58,17 @@ pub enum ChatState {
 pub enum RealtimeEvent {
     Message { channel_id: u64, message: ChatMessage },
     Deleted { channel_id: u64, message_id: String },
-    UserBanned { channel_id: u64, username: String, permanent: bool, expires_at: Option<String> },
+    UserBanned {
+        channel_id: u64,
+        username: String,
+        permanent: bool,
+        expires_at: Option<String>,
+        /// Timeout length in minutes, as the moderator set it.
+        minutes: Option<u64>,
+        moderator: Option<String>,
+        reason: Option<String>,
+    },
+    UserUnbanned { channel_id: u64, username: String, moderator: Option<String> },
     Cleared { channel_id: u64 },
     Pinned { channel_id: u64, pin: Pin },
     Modes { channel_id: u64, chat_modes: ChatModes },
@@ -74,6 +84,7 @@ impl RealtimeEvent {
             Self::Message { .. } => "chat:message",
             Self::Deleted { .. } => "chat:deleted",
             Self::UserBanned { .. } => "chat:userBanned",
+            Self::UserUnbanned { .. } => "chat:userUnbanned",
             Self::Cleared { .. } => "chat:cleared",
             Self::Pinned { .. } => "chat:pinned",
             Self::Modes { .. } => "chat:modes",
@@ -88,8 +99,13 @@ impl RealtimeEvent {
         match self {
             Self::Message { channel_id, message } => json!({ "channelId": channel_id, "message": message }),
             Self::Deleted { channel_id, message_id } => json!({ "channelId": channel_id, "messageId": message_id }),
-            Self::UserBanned { channel_id, username, permanent, expires_at } => {
-                json!({ "channelId": channel_id, "username": username, "permanent": permanent, "expiresAt": expires_at })
+            Self::UserBanned { channel_id, username, permanent, expires_at, minutes, moderator, reason } => json!({
+                "channelId": channel_id, "username": username, "permanent": permanent,
+                "expiresAt": expires_at, "minutes": minutes, "moderator": moderator,
+                "reason": reason,
+            }),
+            Self::UserUnbanned { channel_id, username, moderator } => {
+                json!({ "channelId": channel_id, "username": username, "moderator": moderator })
             }
             Self::Cleared { channel_id } => json!({ "channelId": channel_id }),
             Self::Pinned { channel_id, pin } => {
@@ -771,6 +787,14 @@ pub(crate) fn map_publication(channel_id: u64, feed: &str, envelope: &Value) -> 
             username,
             permanent: bool_at(&data, "/permanent"),
             expires_at: time_at(&data, "/expires_at"),
+            minutes: u64_at(&data, "/duration").filter(|m| *m > 0),
+            moderator: str_at(&data, "/banned_by/username"),
+            reason: str_at(&data, "/reason"),
+        }),
+        "UserUnbannedEvent" => str_at(&data, "/user/username").map(|username| RealtimeEvent::UserUnbanned {
+            channel_id,
+            username,
+            moderator: str_at(&data, "/unbanned_by/username"),
         }),
         "ChatroomClearEvent" => Some(RealtimeEvent::Cleared { channel_id }),
         "PinnedMessageCreatedEvent" => {
@@ -856,8 +880,34 @@ mod tests {
         );
         assert_eq!(
             banned,
-            vec![RealtimeEvent::UserBanned { channel_id: 7, username: "Troll".into(), permanent: false, expires_at: Some("2026-12-18T02:00:00.000Z".into()) }]
+            vec![RealtimeEvent::UserBanned {
+                channel_id: 7,
+                username: "Troll".into(),
+                permanent: false,
+                expires_at: Some("2026-12-18T02:00:00.000Z".into()),
+                minutes: Some(5),
+                moderator: None,
+                reason: None,
+            }]
         );
+        let ban = map_publication(
+            7,
+            "chatrooms.7.v2",
+            &publication("App\\Events\\UserBannedEvent", json!({
+                "user": {"username": "Viewer"}, "permanent": true,
+                "banned_by": {"username": "Mod"}, "reason": "Spam"
+            })),
+        );
+        assert_eq!(ban[0].payload()["moderator"], "Mod");
+        assert_eq!(ban[0].payload()["reason"], "Spam");
+        assert_eq!(ban[0].payload()["permanent"], true);
+        let unbanned = map_publication(
+            7,
+            "chatrooms.1.v2",
+            &publication("App\\Events\\UserUnbannedEvent", json!({"id": "u", "user": {"username": "Troll"}, "unbanned_by": {"username": "Mod"}, "permanent": false})),
+        );
+        assert_eq!(unbanned, vec![RealtimeEvent::UserUnbanned { channel_id: 7, username: "Troll".into(), moderator: Some("Mod".into()) }]);
+        assert_eq!(unbanned[0].payload(), json!({"channelId": 7, "username": "Troll", "moderator": "Mod"}));
         let deleted = map_publication(7, "chatrooms.1.v2", &publication("App\\Events\\MessageDeletedEvent", json!({"id": "d", "message": {"id": "m1"}, "aiModerated": true})));
         assert_eq!(deleted, vec![RealtimeEvent::Deleted { channel_id: 7, message_id: "m1".into() }]);
         let cleared = map_publication(7, "chatrooms.1.v2", &publication("App\\Events\\ChatroomClearEvent", json!({"id": "c"})));

@@ -11,6 +11,7 @@ mod client;
 mod error;
 mod http;
 mod media;
+mod moderation;
 mod parse;
 mod presence;
 pub mod rewards;

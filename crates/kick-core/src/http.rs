@@ -1,6 +1,6 @@
 //! The one HTTP client every Kick call goes through.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
 use reqwest::{Method, RequestBuilder, header};
@@ -36,14 +36,16 @@ pub(crate) struct Http {
 }
 
 impl Http {
-    pub(crate) fn new() -> Result<Self> {
-        let client = reqwest::Client::builder()
+    fn builder() -> reqwest::ClientBuilder {
+        reqwest::Client::builder()
             .user_agent(USER_AGENT)
             .gzip(true)
             .timeout(TIMEOUT)
             .connect_timeout(Duration::from_secs(10))
-            .build()
-            .map_err(|e| ApiError::internal(format!("http client: {}", e.without_url())))?;
+    }
+
+    pub(crate) fn new() -> Result<Self> {
+        let client = Self::builder().build().map_err(|e| ApiError::internal(format!("http client: {}", e.without_url())))?;
         Ok(Self {
             client,
             slots: Arc::new(Semaphore::new(PARALLEL)),
@@ -54,6 +56,18 @@ impl Http {
 
     pub(crate) fn client(&self) -> &reqwest::Client {
         &self.client
+    }
+
+    /// Even a 307/308 redirect or a protocol-level retry must not replay a moderation action.
+    pub(crate) fn single_attempt(method: Method, url: &str) -> Result<RequestBuilder> {
+        static CLIENT: LazyLock<Result<reqwest::Client>> = LazyLock::new(|| {
+            Http::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .retry(reqwest::retry::never())
+                .build()
+                .map_err(ApiError::from)
+        });
+        Ok(CLIENT.as_ref().map_err(Clone::clone)?.request(method, url))
     }
 
     /// `GET` returning JSON. `bearer` is the kick.com session token, sent like kick.com's own page does.

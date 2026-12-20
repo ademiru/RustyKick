@@ -1,0 +1,98 @@
+.chest-drop {
+  position: fixed;
+  top: 68px;
+  right: 16px;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 288px;
+  padding: 10px;
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  background: var(--s2);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  text-align: left;
+  animation: chest-in 420ms cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.chest-drop[data-stage="won"] {
+  border-color: var(--rarity, var(--accent));
+}
+
+.chest-drop[data-stage="leave"] {
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 260ms var(--ease), transform 260ms var(--ease);
+}
+
+.chest-window {
+  flex: none;
+  width: 92px;
+  height: 92px;
+  border-radius: 10px;
+  background: var(--s1);
+  overflow: hidden;
+}
+
+.chest-window video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chest-cell {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-bottom: 3px solid var(--rarity, var(--line));
+}
+
+.chest-cell img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.chest-prize img {
+  animation: chest-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.chest-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.chest-rarity {
+  color: var(--rarity, var(--accent));
+  font-weight: 700;
+}
+
+.chest-fly {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+}
+
+.chest-fly img {
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  object-fit: contain;
+}
+
+@keyframes chest-in {
+  from { opacity: 0; transform: translateX(40px); }
+}
+
+@keyframes chest-pop {
+  from { transform: scale(0.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chest-drop,
+  .chest-prize img { animation: none; }
+}

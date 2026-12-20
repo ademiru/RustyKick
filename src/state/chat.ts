@@ -11,7 +11,28 @@ import { prefs } from "./prefs";
 
 export type Row =
   | { kind: "msg"; id: string; m: ChatMessage; deleted?: boolean; odd: boolean }
-  | { kind: "sys"; id: string; text: string; link?: { label: string; slug: string } };
+  | { kind: "sys"; id: string; text: string; link?: { label: string; slug: string } }
+  | ModRow;
+
+/** A ban, timeout or lift as it happened in chat; `until` is when a timeout runs out (ms). */
+export type ModRow = {
+  kind: "mod";
+  id: string;
+  action: "ban" | "timeout" | "unban";
+  user: string;
+  moderator: string | null;
+  minutes: number | null;
+  reason: string | null;
+  ended?: "lifted" | "replaced";
+  until: number | null;
+  /** When it happened (ms). */
+  at: number;
+  /** The last thing they wrote here, when it is still on screen. */
+  lastMessage: string | null;
+};
+
+/** You, timed out or banned in this channel: shown over the message box until it runs out. */
+type MyMute = Pick<ModRow, "user" | "until" | "moderator" | "reason" | "at" | "minutes"> & { permanent: boolean };
 
 export type ChatTarget = { channelId: number; chatroomId: number; slug: string; name: string; modes: ChatModes };
 
@@ -26,6 +47,7 @@ export type ChatState = {
   status: ChatStatus;
   history: "loading" | "ready" | "error";
   historyError: ApiError | null;
+  muted: MyMute | null;
 };
 
 /** DOM cap: rendering more than this hurts scroll and insert smoothness at busy chats. */
@@ -41,6 +63,7 @@ export const chat = createStore<ChatState>({
   status: "offline",
   history: "loading",
   historyError: null,
+  muted: null,
 });
 
 let seq = 0;
@@ -56,6 +79,7 @@ type Op =
   | { t: "add"; row: Row }
   | { t: "delete"; id: string }
   | { t: "ban"; username: string }
+  | { t: "retire"; row: ModRow }
   | { t: "clear" };
 
 let queue: Op[] = [];
@@ -87,6 +111,11 @@ function flush() {
     if (op.t === "add") {
       if (rows.some((r) => r.id === op.row.id) || pending.some((r) => r.id === op.row.id)) continue;
       (s.paused ? pending : rows).push(op.row);
+    } else if (op.t === "retire") {
+      for (const list of [rows, pending]) {
+        const index = list.findIndex((r) => r.id === op.row.id);
+        if (index >= 0) list[index] = op.row;
+      }
     } else if (op.t === "delete") {
       const mark = (r: Row): Row => (r.kind === "msg" && r.id === op.id ? { ...r, deleted: true } : r);
       rows = rows.map(mark);
@@ -144,6 +173,31 @@ function sys(text: string, link?: { label: string; slug: string }) {
   enqueue({ t: "add", row: { kind: "sys", id: `sys-${++sysSeq}`, text, link } });
 }
 
+/** What `username` last wrote among the rows still kept, as plain text. */
+function lastSaid(username: string): string | null {
+  const name = username.toLowerCase();
+  const { rows, pending } = chat.get();
+  for (const list of [queue, pending, rows]) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const entry = list[i];
+      const r = "t" in entry ? (entry.t === "add" ? entry.row : null) : entry;
+      if (r?.kind !== "msg" || r.deleted || r.m.user.username.toLowerCase() !== name) continue;
+      return r.m.tokens.map((tk) => ("emote" in tk ? tk.emote.name : tk.text)).join("").trim() || null;
+    }
+  }
+  return null;
+}
+
+function modRow(event: Omit<ModRow, "kind" | "id" | "lastMessage">) {
+  const lastMessage = event.action === "unban" ? null : lastSaid(event.user);
+  const row: ModRow = { kind: "mod", id: `mod-${++sysSeq}`, lastMessage, ...event };
+  const retired = logAction(row);
+  if (retired) enqueue({ t: "retire", row: retired });
+  enqueue({ t: "add", row });
+}
+
+const isMe = (username: string) => auth.get().me?.username.toLowerCase() === username.toLowerCase();
+
 // ---------------------------------------------------------------- target
 
 const joinError = t("Couldn't connect to chat", "Sohbete bağlanılamadı");
@@ -168,6 +222,7 @@ export function setChatTarget(t: ChatTarget | null) {
     pending: [],
     paused: false,
     pinned: null,
+    muted: null,
     modes: t?.modes ?? null,
     status: t ? "connecting" : "offline",
     history: "loading",
@@ -231,6 +286,20 @@ function modesText(prev: ChatModes | null, next: ChatModes): string[] {
   return out;
 }
 
+/** Shows the modes Kick reports and notes what changed. */
+export function applyModes(channelId: number, next: ChatModes) {
+  if (!mine(channelId)) return;
+  const prev = chat.get().modes;
+  chat.set({ modes: next });
+  for (const line of modesText(prev, next)) sys(line);
+}
+
+export function markDeleted(channelId: number, id: string) {
+  if (!mine(channelId)) return;
+  logDeleted(id);
+  enqueue({ t: "delete", id });
+}
+
 export function initChatEvents(): () => void {
   const offs = [
     on("chat:message", (p) => {
@@ -245,21 +314,26 @@ export function initChatEvents(): () => void {
       else atVideoTime(add);
     }),
     on("chat:deleted", (p) => {
-      if (!mine(p.channelId)) return;
-      atVideoTime(() => {
-        logDeleted(p.messageId);
-        enqueue({ t: "delete", id: p.messageId });
-      });
+      if (mine(p.channelId)) atVideoTime(() => markDeleted(p.channelId, p.messageId));
     }),
     on("chat:userBanned", (p) => {
       if (!mine(p.channelId)) return;
+      // Input restrictions take effect immediately, even with video-delayed chat.
+      const at = Date.now();
+      const parsed = p.expiresAt ? Date.parse(p.expiresAt) : NaN;
+      const until = p.permanent ? null : Number.isFinite(parsed) ? parsed : p.minutes ? at + p.minutes * 60_000 : null;
+      const info = { at, user: p.username, moderator: p.moderator, reason: p.reason, minutes: p.minutes, until };
+      if (isMe(p.username)) chat.set({ muted: { ...info, permanent: p.permanent } });
       atVideoTime(() => {
-        logAction(p.username, p.permanent, p.expiresAt);
+        modRow({ ...info, action: p.permanent ? "ban" : "timeout" });
         enqueue({ t: "ban", username: p.username });
-        sys(p.permanent
-          ? t(`${p.username} was permanently banned`, `${p.username} kalıcı olarak yasaklandı`)
-          : t(`${p.username} was timed out`, `${p.username} geçici olarak susturuldu`));
       });
+    }),
+    on("chat:userUnbanned", (p) => {
+      if (!mine(p.channelId)) return;
+      const at = Date.now();
+      if (isMe(p.username)) chat.set({ muted: null });
+      atVideoTime(() => modRow({ at, action: "unban", user: p.username, moderator: p.moderator, reason: null, minutes: null, until: null }));
     }),
     on("chat:cleared", (p) => {
       if (!mine(p.channelId)) return;
@@ -271,12 +345,7 @@ export function initChatEvents(): () => void {
     on("chat:pinned", (p) => {
       if (mine(p.channelId)) chat.set({ pinned: p.message ? { message: p.message, finishAt: p.finishAt } : null });
     }),
-    on("chat:modes", (p) => {
-      if (!mine(p.channelId)) return;
-      const prev = chat.get().modes;
-      chat.set({ modes: p.chatModes });
-      for (const line of modesText(prev, p.chatModes)) sys(line);
-    }),
+    on("chat:modes", (p) => applyModes(p.channelId, p.chatModes)),
     on("chat:status", (p) => {
       if (mine(p.channelId)) chat.set({ status: p.state });
     }),

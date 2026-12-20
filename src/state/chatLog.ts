@@ -1,11 +1,11 @@
 import type { ChatMessage } from "../api/types";
+import type { ModRow } from "./chat";
 import { createStore } from "../lib/store";
 
 /** Everything seen in the open chat since joining it. Kept in memory only, outside the rendered list. */
 export type Entry = { m: ChatMessage; deleted: boolean };
 export type Person = { username: string; count: number; replies: number; last: number; role: Role; color: string | null };
 export type Role = "broadcaster" | "moderator" | "vip" | "og" | "subscriber" | "viewer";
-export type Action = { at: number; username: string; permanent: boolean; until: number | null };
 
 const MAX = 8000;
 
@@ -14,7 +14,7 @@ export const log = {
   byId: new Map<string, Entry>(),
   people: new Map<string, Person>(),
   emotes: new Map<number, { name: string; src: string; count: number }>(),
-  actions: [] as Action[],
+  actions: [] as ModRow[],
   /** Messages per minute since joining, oldest first. */
   minutes: [] as number[],
   since: Date.now(),
@@ -85,11 +85,21 @@ export function logDeleted(id: string) {
   changed();
 }
 
-export function logAction(username: string, permanent: boolean, expiresAt: string | null) {
-  const until = expiresAt ? Date.parse(expiresAt) : NaN;
-  log.actions.push({ at: Date.now(), username, permanent, until: Number.isFinite(until) ? until : null });
-  if (log.actions.length > 500) log.actions.shift();
-  const key = username.toLowerCase();
-  for (const e of log.entries) if (e.m.user.username.toLowerCase() === key) e.deleted = true;
+/** Return the retired row so the chat timeline also stops its countdown. */
+export function logAction(row: ModRow): ModRow | undefined {
+  const key = row.user.toLowerCase();
+  const index = log.actions.findIndex((a) => a.user.toLowerCase() === key);
+  const prior = log.actions[index];
+  let retired: ModRow | undefined;
+  if (prior && prior.action !== "unban" && (prior.until == null || prior.until > row.at)) {
+    retired = { ...prior, ended: row.action === "unban" ? "lifted" : "replaced" };
+    log.actions[index] = retired;
+  }
+  log.actions.unshift(row);
+  if (log.actions.length > 500) log.actions.pop();
+  if (row.action !== "unban") {
+    for (const e of log.entries) if (e.m.user.username.toLowerCase() === key) e.deleted = true;
+  }
   changed();
+  return retired;
 }

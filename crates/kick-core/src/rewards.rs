@@ -372,22 +372,40 @@ impl Kick {
     }
 
     /// Spends channel points on a reward; the streamer sees it like any kick.com redemption.
-    pub async fn redeem_reward(&self, slug: &str, reward_id: &str, message: &str) -> Result<()> {
+    /// `transaction_id` is a ULID. Retrying with the same one lets Kick recognise an attempt it already took.
+    pub async fn redeem_reward(&self, slug: &str, reward_id: &str, message: &str, transaction_id: &str) -> Result<()> {
         let (slug, reward_id) = (check_segment("slug", slug)?, check_segment("reward", reward_id)?);
         if message.chars().count() > 500 {
             return Err(ApiError::invalid("message too long"));
         }
+        if !is_ulid(transaction_id) {
+            return Err(ApiError::invalid("invalid transaction id"));
+        }
         let token = self.require_session()?;
-        let body = json!({ "transaction_id": uuid::Uuid::new_v4().to_string(), "message": message.trim() });
+        let body = json!({ "transaction_id": transaction_id, "message": message.trim() });
         let url = format!("{KICK}/api/v2/channels/{slug}/rewards/{reward_id}/redeem");
         self.http.send(Method::POST, &url, Some(&body), Some(&token)).await?;
         Ok(())
     }
 }
 
+fn is_ulid(id: &str) -> bool {
+    id.len() == 26
+        && id.as_bytes()[0] <= b'7'
+        && id.bytes().all(|b| b.is_ascii_digit() || (b.is_ascii_uppercase() && !b"ILOU".contains(&b)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transactions_are_ulids_not_uuids() {
+        assert!(is_ulid("01ARYZ6S41TSV4RRFFQ69G5FAV"));
+        for bad in ["", "6f1c1f0e-5d0b-4f0e-9d55-0f0f0f0f0f0f", "01ARYZ6S41TSV4RRFFQ69G5FAU", "81ARYZ6S41TSV4RRFFQ69G5FAV"] {
+            assert!(!is_ulid(bad));
+        }
+    }
 
     #[test]
     fn challenges_keep_progress_and_drop_placeholder_winners() {

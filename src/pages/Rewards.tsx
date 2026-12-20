@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import { api } from "../api/commands";
-import type { Challenge, DropCampaign, InventoryItem, Reveal, Streak } from "../api/types";
+import type { Challenge, DropCampaign, InventoryItem, Streak } from "../api/types";
 import { fmtDate, fmtInt, fmtSpan } from "../lib/format";
 import { t } from "../lib/i18n";
 import { invalidate, useQuery } from "../lib/query";
 import { openExternal } from "../state/actions";
 import { handleSessionError, signIn, useMe } from "../state/auth";
+import { openChest, refreshRewards } from "../state/chests";
+import { prefs, usePref } from "../state/prefs";
 import { navigate } from "../state/router";
 import { toast } from "../state/toasts";
 import { useXpStats } from "../state/xpHistory";
 import { Button, EmptyState, ErrorState, Img, Section, Skel, useNow } from "../ui/common";
+import { Switch } from "../ui/form";
 import { Icon } from "../ui/Icon";
 import { Page } from "./shared";
 
@@ -24,7 +26,7 @@ const RARITY: Record<string, () => string> = {
   legendary: () => t("Legendary", "Efsanevi"),
   mythic: () => t("Mythic", "Mitik"),
 };
-const rarity = (r: string | null | undefined) => (r && RARITY[r]?.()) ?? r ?? "";
+export const rarity = (r: string | null | undefined) => (r && RARITY[r]?.()) ?? r ?? "";
 
 /** Everything the reward surfaces read, keyed per account so a sign-out never shows another's. */
 export function useRewards() {
@@ -37,8 +39,6 @@ export function useRewards() {
     (drops.data?.reduce((n, c) => n + c.rewards.filter((r) => r.progress >= 1 && !r.claimed).length, 0) ?? 0);
   return { me, challenges, drops, claimable };
 }
-
-const refreshAll = (id: number) => ["challenges", "drops", "streak", "inventory", "level"].forEach((k) => invalidate(`${k}:${id}`));
 
 // ---------------------------------------------------------------- level
 
@@ -174,83 +174,31 @@ function ChallengeCard({ c, onOpen, busy }: { c: Challenge; onOpen: (c: Challeng
   );
 }
 
-/** Kick's unboxing, then its roulette sliding to the prize. */
-function RevealOverlay({ reveal, onClose }: { reveal: Reveal; onClose: () => void }) {
-  const [stage, setStage] = useState<"unbox" | "spin" | "won">("unbox");
-  const strip = useRef<HTMLDivElement>(null);
-  const items = reveal.roulette.length ? reveal.roulette : reveal.winner ? [reveal.winner] : [];
-  // The strip repeats the roulette and stops on the winner in the last pass.
-  const passes = 4;
-  const winnerAt = Math.max(0, items.findIndex((p) => p.id === reveal.winner?.id));
-  const stop = (passes - 1) * items.length + (winnerAt < 0 ? 0 : winnerAt);
-
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
-
-  useEffect(() => {
-    if (stage !== "spin" || !strip.current) return;
-    const el = strip.current;
-    const cell = 112;
-    const offset = stop * cell - (el.parentElement!.clientWidth / 2 - cell / 2);
-    requestAnimationFrame(() => {
-      el.style.transform = `translateX(-${offset}px)`;
-    });
-    const id = window.setTimeout(() => setStage("won"), 4200);
-    return () => window.clearTimeout(id);
-  }, [stage, stop]);
-
-  return createPortal(
-    <div className="rw-reveal" role="dialog" aria-modal="true" aria-label={t("Reward", "Ödül")} onClick={stage === "won" ? onClose : undefined}>
-      {stage === "unbox" && (
-        <video className="rw-reveal-unbox" src={`${STATIC}/rewards/daily-rewards/unbox.webm`} autoPlay muted playsInline
-          onEnded={() => setStage(items.length > 1 ? "spin" : "won")} onError={() => setStage(items.length > 1 ? "spin" : "won")} />
-      )}
-      {stage === "spin" && (
-        <div className="rw-roulette">
-          <div className="rw-roulette-strip" ref={strip}>
-            {Array.from({ length: passes }, (_, p) => items.map((it, i) => (
-              <span key={`${p}-${i}`} className="rw-roulette-item" data-rarity={it.rarity}>
-                <Img src={it.thumbnail ?? it.card} />
-              </span>
-            )))}
-          </div>
-          <span className="rw-roulette-pin" />
-        </div>
-      )}
-      {stage === "won" && reveal.winner && (
-        <div className="rw-won" data-rarity={reveal.winner.rarity}>
-          <Img src={reveal.winner.card ?? reveal.winner.thumbnail} />
-          <strong>{rarity(reveal.winner.rarity)}</strong>
-          <Button variant="primary" onClick={onClose}>{t("Nice", "Süper")}</Button>
-        </div>
-      )}
-    </div>,
-    document.body,
-  );
-}
-
 function Challenges() {
   const { me, challenges } = useRewards();
   const [busy, setBusy] = useState(false);
-  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const auto = usePref("autoChests");
+  const autoLabel = t("Open chests automatically", "Sandıkları kendiliğinden aç");
 
   const open = async (c: Challenge) => {
+    if (!me) return;
     setBusy(true);
     try {
-      setReveal(await api.claimChallenge(c.id));
+      await openChest(c, me.id);
     } catch (e) {
       handleSessionError(e, t("Couldn’t open the chest", "Sandık açılamadı"));
     } finally {
       setBusy(false);
-      if (me) refreshAll(me.id);
     }
   };
 
   return (
-    <Section title={t("Reward chests", "Ödül sandıkları")}>
+    <Section title={t("Reward chests", "Ödül sandıkları")} right={
+      <label className="rw-auto">
+        {autoLabel}
+        <Switch on={auto} label={autoLabel} onChange={(autoChests) => prefs.set({ autoChests })} />
+      </label>
+    }>
       {challenges.error && !challenges.data ? (
         <ErrorState error={challenges.error} onRetry={challenges.reload} />
       ) : (
@@ -260,7 +208,6 @@ function Challenges() {
             : [0, 1, 2].map((i) => <Skel key={i} w="100%" h={150} r={14} />)}
         </div>
       )}
-      {reveal && <RevealOverlay reveal={reveal} onClose={() => setReveal(null)} />}
     </Section>
   );
 }
@@ -323,7 +270,7 @@ function Drops() {
       handleSessionError(e, t("Couldn’t claim the drop", "Drop alınamadı"));
     } finally {
       setBusy(null);
-      if (me) refreshAll(me.id);
+      if (me) refreshRewards(me.id);
     }
   };
   if (drops.data && !drops.data.length) return null;
