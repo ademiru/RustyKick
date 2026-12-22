@@ -21,6 +21,21 @@ impl Kick {
         Ok(map_history(at(&v, "/data")))
     }
 
+    /// Kick's replay API pages by five seconds of UTC time, including silent intervals.
+    /// Without start_time the same endpoint returns *live* history.
+    pub async fn vod_chat(&self, channel_id: u64, start_ms: i64) -> Result<Vec<ChatMessage>> {
+        let start = chrono::DateTime::from_timestamp_millis(start_ms)
+            .filter(|t| t.timestamp() > 0 && *t <= chrono::Utc::now())
+            .ok_or_else(|| ApiError::invalid("invalid replay time"))?;
+        let bearer = self.session();
+        let v = self.http.get(
+            &format!("{WEB}/api/v1/chat/{channel_id}/history"),
+            &[("start_time", iso(start))],
+            bearer.as_deref(),
+        ).await?;
+        map_vod_chat(&v, start)
+    }
+
     pub async fn chat_send(&self, channel_id: u64, content: &str, reply_to: Option<&str>) -> Result<()> {
         let (url, body) = send_request(channel_id, content, reply_to)?;
         let token = self.require_session()?;
@@ -96,6 +111,10 @@ fn map_badges(identity: &Value) -> Vec<Badge> {
 
 /// A chat message from the history endpoint, a `ChatMessageEvent` or a pin.
 pub(crate) fn map_message(v: &Value) -> Option<ChatMessage> {
+    message_at(v, time_at(v, "/created_at").unwrap_or_else(now_iso))
+}
+
+fn message_at(v: &Value, at_time: String) -> Option<ChatMessage> {
     let id = str_at(v, "/id")?;
     let sender = at(v, "/sender");
     let username = str_at(sender, "/username")?;
@@ -114,13 +133,28 @@ pub(crate) fn map_message(v: &Value) -> Option<ChatMessage> {
     });
     Some(ChatMessage {
         id,
-        // Every recorded message has `created_at`; if Kick ever omits it, the time we received it is the truth we have.
-        at: time_at(v, "/created_at").unwrap_or_else(now_iso),
+        at: at_time,
         user,
         badges,
         reply_to,
         tokens: tokenize(at(v, "/content").as_str().unwrap_or_default()),
     })
+}
+
+fn map_vod_chat(v: &Value, start: chrono::DateTime<chrono::Utc>) -> Result<Vec<ChatMessage>> {
+    let items = at(v, "/data/messages").as_array().ok_or_else(|| ApiError::internal("missing replay messages"))?;
+    let end = iso(start + chrono::Duration::seconds(5));
+    let start = iso(start);
+    let mut messages: Vec<_> = items.iter().filter_map(|v| {
+        // Never substitute receipt time or accept unrelated recent messages.
+        let time = time_at(v, "/created_at")?;
+        if time < start || time >= end {
+            return None;
+        }
+        message_at(v, time)
+    }).collect();
+    messages.sort_by(|a, b| a.at.cmp(&b.at));
+    Ok(messages)
 }
 
 pub(crate) fn map_history(data: &Value) -> ChatHistory {
@@ -141,6 +175,24 @@ pub(crate) fn map_history(data: &Value) -> ChatHistory {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn vod_chat_only_returns_the_requested_window() {
+        let start = parse_time("2026-01-01T03:00:00+03:00").unwrap();
+        let msg = |id: &str, time: &str| json!({"id":id,"created_at":time,"sender":{"username":"abc"},"content":"hi"});
+        let page = json!({"data":{"messages":[
+            msg("next", "2026-01-01T00:00:05Z"),
+            msg("last", "2026-01-01T00:00:04.999Z"),
+            msg("first", "2026-01-01T00:00:00Z"),
+            msg("invalid", ""),
+            msg("old", "2025-12-31T23:59:59Z"),
+            msg("recent", "2026-01-02T00:00:00Z")
+        ]}});
+        let messages = map_vod_chat(&page, start).unwrap();
+        assert_eq!(messages.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["first", "last"]);
+        assert!(map_vod_chat(&json!({"data":{"messages":[]}}), start).unwrap().is_empty());
+        assert!(map_vod_chat(&json!({"error":"unavailable"}), start).is_err());
+    }
 
     #[test]
     fn channel_send_and_reply() {

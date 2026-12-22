@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { ChatPanel, useChatTargetSync } from "./chat/ChatPanel";
 import { useStore } from "./lib/store";
 import { CategoryPage, Categories } from "./pages/Categories";
@@ -21,6 +21,8 @@ import { MultiPage } from "./multi/MultiPage";
 import { initTabClicks } from "./state/tabs";
 import { TabStrip } from "./shell/TabStrip";
 import { MiniPlayer } from "./shell/Overlays";
+import { player, stop } from "./state/player";
+import { useNetworkWarnings } from "./shell/NetworkSettings";
 import { ChestDrop } from "./shell/ChestDrop";
 import { PanelHost } from "./shell/SettingsPanel";
 import { useShortcuts } from "./shell/shortcuts";
@@ -59,6 +61,13 @@ function PageFor({ route }: { route: Route }) {
 
 function Island() {
   const entry = useEntry();
+  const miniOnLeave = usePref("miniOnLeave");
+  useLayoutEffect(() => {
+    const playing = player.get().source;
+    if (playing && !miniOnLeave && (entry.route.name !== "channel" || entry.route.slug !== playing.channel.slug)) {
+      stop();
+    }
+  }, [entry.route, miniOnLeave]);
   const scroller = useRef<HTMLDivElement>(null);
   const cinema = useCinema();
 
@@ -86,6 +95,7 @@ function Island() {
 
 export default function App() {
   const sidebarOpen = useStore(prefs, (s) => s.sidebarOpen);
+  const sidebarWidth = useStore(prefs, (s) => s.sidebarWidth);
   const cinema = useCinema();
   const wide = useWide();
   const tabs = useStore(router, (s) => s.tabs.length > 1) && !wide;
@@ -106,12 +116,14 @@ export default function App() {
   }, []);
 
   useChatTargetSync();
+  useNetworkWarnings();
   useShortcuts();
   useZoom();
 
   return (
     <div
       className="app"
+      style={{ "--sidebar": `${sidebarWidth}px` } as CSSProperties}
       data-cinema={wide ? "" : undefined}
       data-tabs={tabs ? "" : undefined}
       data-chat-side={side}

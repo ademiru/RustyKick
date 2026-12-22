@@ -67,9 +67,13 @@ function notify(key: string) {
 }
 
 /** Fetches through the shared cache. Concurrent callers share one request. */
-export function fetchQuery<T>(key: string, fn: () => Promise<T>): Promise<T> {
+export function fetchQuery<T>(key: string, fn: () => Promise<T>, maxAge = 0): Promise<T> {
   const entry = entryOf(key);
   if (entry?.inflight) return entry.inflight as Promise<T>;
+  if (maxAge && entry && Date.now() - entry.at < maxAge) {
+    if (entry.error) return Promise.reject(entry.error);
+    if (entry.data !== undefined) return Promise.resolve(entry.data as T);
+  }
   const p = fn().then(
     (data) => {
       const at = Date.now();

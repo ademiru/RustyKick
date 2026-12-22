@@ -178,7 +178,7 @@ export function ChestDrop() {
     void openReadyChests(list, id).then((stuck) => stuck && notify());
   }, [auto, id, list]);
 
-  // What RustyKick does not open by itself is announced once.
+  // What KickFlex does not open by itself is announced once.
   const waiting = claimable - (auto ? (list?.filter((c) => c.status === "claimable").length ?? 0) : 0);
   const announced = useRef(waiting);
   useEffect(() => {

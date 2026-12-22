@@ -2,7 +2,7 @@ import { createStore, useStore } from "../lib/store";
 import { arrayOf, isBool, isNum, isStr, load, persist, save } from "../lib/storage";
 import type { LatencyMode } from "../player/liveSync";
 
-export type PinSort = "added" | "live" | "name";
+export type PinSort = "added" | "live" | "name" | "manual";
 export type ChatInTheater = "side" | "overlay";
 export type Side = "right" | "left";
 export type Fit = "contain" | "cover";
@@ -22,10 +22,15 @@ const between =
 /** What the settings panel edits; "Varsayılana dön" restores one of these groups. */
 export const VIEW_DEFAULTS = {
   theme: "kick" as "kick" | "oled" | "rust",
+  sidebarWidth: 232,
+  sidebarCompact: false,
+  livePreviews: true,
+  ambientLight: false,
   latency: "low" as LatencyMode,
   fit: "contain" as Fit,
   stageSize: "fit" as StageSize,
   autoTheater: false,
+  miniOnLeave: true,
   /** Where chat goes while theater or fullscreen fills the window. */
   theaterChat: "side" as ChatInTheater,
   overlayOpacity: 0.6,
@@ -87,6 +92,10 @@ if (!load("kickDefault", false, isBool)) {
 
 export const prefs = createStore({
   sidebarOpen: load("sidebarOpen", true, isBool),
+  sidebarWidth: load("sidebarWidth", VIEW_DEFAULTS.sidebarWidth, between(196, 340)),
+  sidebarCompact: load("sidebarCompact", VIEW_DEFAULTS.sidebarCompact, isBool),
+  livePreviews: load("livePreviews", VIEW_DEFAULTS.livePreviews, isBool),
+  ambientLight: load("ambientLight", VIEW_DEFAULTS.ambientLight, isBool),
   chatOpen: load("chatOpen", true, isBool),
   volume: load("volume", 0.8, between(0, 1)),
   muted: load("muted", false, isBool),
@@ -94,7 +103,7 @@ export const prefs = createStore({
   quality: load("quality", 0, isNum),
   /** Last measured connection speed (bit/s), so streams start at the right quality. */
   bandwidth: load("bandwidth", 20_000_000, between(1, 1e11)),
-  pinSort: load("pinSort", "added", oneOf<PinSort>("added", "live", "name")),
+  pinSort: load("pinSort", "added", oneOf<PinSort>("added", "live", "name", "manual")),
   pinsOpen: load("pinsOpen", true, isBool),
   /** Sidebar recommendations can be folded away; the setting stays. */
   suggestedOpen: load("suggestedOpen", true, isBool),
@@ -107,6 +116,7 @@ export const prefs = createStore({
   fit: load("fit", VIEW_DEFAULTS.fit, oneOf<Fit>("contain", "cover")),
   stageSize: load("stageSize", VIEW_DEFAULTS.stageSize, oneOf<StageSize>("fit", "wide")),
   autoTheater: load("autoTheater", VIEW_DEFAULTS.autoTheater, isBool),
+  miniOnLeave: load("miniOnLeave", VIEW_DEFAULTS.miniOnLeave, isBool),
   theaterChat: load("theaterChat", VIEW_DEFAULTS.theaterChat, oneOf<ChatInTheater>("side", "overlay")),
   theaterChatOpen: load("theaterChatOpen", true, isBool),
   overlayOpacity: load("overlayOpacity", VIEW_DEFAULTS.overlayOpacity, between(0, 1)),

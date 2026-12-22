@@ -1,8 +1,8 @@
-# <img src="src-tauri/icons/rustykick.png" width="40" height="40" align="absmiddle" alt=""> RustyKick
+# <img src="src-tauri/icons/kickflex.png" width="40" height="40" align="absmiddle" alt=""> KickFlex
 
 [English](README.md) · **Türkçe**
 
-RustyKick, Windows için bağımsız bir Kick masaüstü istemcisidir. Canlı yayınları, geçmiş yayınları ve klipleri izlemek ya da sohbeti okumak için giriş yapmanız gerekmez. Kanal takip etmek ve mesaj göndermek için Kick hesabınızı kullanabilirsiniz. RustyKick, Kick’in resmî uygulaması değildir.
+KickFlex, Windows için bağımsız bir Kick masaüstü istemcisidir. Canlı yayınları, geçmiş yayınları ve klipleri izlemek ya da sohbeti okumak için giriş yapmanız gerekmez. Kanal takip etmek ve mesaj göndermek için Kick hesabınızı kullanabilirsiniz. KickFlex, Kick’in resmî uygulaması değildir.
 
 ## Kurulum
 
@@ -21,18 +21,30 @@ Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan 
 
 `Ctrl+K` ile bir kanal veya kategori arayın. Canlı yayınları dile, izleyici sayısına, yayın süresine ve başlıktaki kelimelere göre filtreleyebilirsiniz. Başka bir sayfaya geçtiğinizde yayın mini oynatıcıda devam eder.
 
-**İzleme süresi ve ödüller:** Giriş yaptıysanız RustyKick'in kendi oynatıcısında canlı yayın izlemek, kick.com'daki gibi [Kick seviye XP'si](https://help.kick.com/en/articles/15332522-level-badges) kazandırır: oynatıcı, yayın oynarken bunu Kick'e bildirir; duraklattığınızda veya çıktığınızda bildirim durur. Kanal sayfasında **Seviye XP'si kazanılıyor** yazar, üst çubuktaki seviye rozeti parlar ve iki dakikada bir yenilenir. Kick yaklaşık iki dakikada 4 XP verir. [Kanal puanı](https://help.kick.com/en/articles/10709188-guide-to-channel-points) da aynı şekilde birikir (beş dakikada yaklaşık 20). Kanal sayfası ayrıca ne zamandır takip ettiğini, aboneliğini ve o kanalda hediye ettiğin abonelikleri gösterir. Kanal puanına tıklayıp yayıncının ödüllerini alabilirsin.
+- **Ayarlar → Görünüm:** kanaldan ayrılınca yayını durdurmak için mini oynatıcıyı kapatın. Sessiz saatler, uygulama içi canlı bildirimlerini ve bahsetme seslerini susturur. Başlangıç ve bitiş aynıysa tüm gün sessizdir. **Bildirimi dene** her zaman çalışır.
+- **Ayarlar → Yayın → Bağlantı:** Kick ve son canlı video sunucusu için sistem DNS’i ile güvenli DNS’i karşılaştırın. Test veya güvenli DNS açıkken sunucu adları önce Cloudflare’a, gerekirse Google’a gönderilir. İkisi de yanıt vermezse normal sorgular sistem DNS’ine döner. Tercih yalnızca KickFlex’in yeni API, sohbet ve canlı yayın bağlantıları içindir. Windows, giriş sayfası ve doğrudan WebView indirmeleri değişmez.
+- Yayın bittiğinde Kick aynı yayının kaydını yaklaşık beş dakika içinde erişime açarsa **Kaydı izle** görünür. Kayıt bulunamazsa başka bir yayın açılmaz.
+- Geçmiş yayınlarda **Sohbet tekrarı** oynatma ve sarma konumunu izler. Yukarı kaydırıp okuduktan sonra **Videoyla eşitle** ile geri dönün. Bu görünüm salt okunurdur ve Kick’in arşivlediği mesajlarla sınırlıdır.
 
-**Ödüller** (yan menüde) Kick seviyeni ve RustyKick'in senin için tuttuğu saatlik XP grafiğini, izleme serini, günlük, haftalık ve etkinlik sandıklarını (uygulamada, Kick'in kendi çarkıyla açılır), drop'ları ilerlemeleri ve alma düğmeleriyle, ve koleksiyonunu tek sayfada toplar. Alınacak bir şey olduğunda yan menüde sayı çıkar.
+**İzleme süresi ve ödüller:** Giriş yaptıysanız KickFlex'in kendi oynatıcısında canlı yayın izlemek, kick.com'daki gibi [Kick seviye XP'si](https://help.kick.com/en/articles/15332522-level-badges) kazandırır: oynatıcı, yayın oynarken bunu Kick'e bildirir; duraklattığınızda veya çıktığınızda bildirim durur. Kanal sayfasında **Seviye XP'si kazanılıyor** yazar, üst çubuktaki seviye rozeti parlar ve iki dakikada bir yenilenir. Kick yaklaşık iki dakikada 4 XP verir. [Kanal puanı](https://help.kick.com/en/articles/10709188-guide-to-channel-points) da aynı şekilde birikir (beş dakikada yaklaşık 20). Kanal sayfası ayrıca ne zamandır takip ettiğini, aboneliğini ve o kanalda hediye ettiğin abonelikleri gösterir. Kanal puanına tıklayıp yayıncının ödüllerini alabilirsin.
+
+**Ödüller** (yan menüde) Kick seviyeni ve KickFlex'in senin için tuttuğu saatlik XP grafiğini, izleme serini, günlük, haftalık ve etkinlik sandıklarını (uygulamada, Kick'in kendi çarkıyla açılır), drop'ları ilerlemeleri ve alma düğmeleriyle, ve koleksiyonunu tek sayfada toplar. Alınacak bir şey olduğunda yan menüde sayı çıkar.
 
 - Yayın takılıyorsa **Ayarlar → Yayın → Canlı gecikmesi** altında **Dengeli** veya **Kararlı** seçeneğini deneyin.
 - Sinema modunda sohbeti videonun yanında ya da üzerinde gösterebilirsiniz. **Ayarlar → Filtreler** bölümünden belirli kelimeleri ve kullanıcıları vurgulayabilir veya gizleyebilirsiniz.
 - **Son izlenenler** bölümünden geçmiş yayınlara kaldığınız yerden devam edebilirsiniz.
-- Canlı yayın kayıtları, indirilen geçmiş yayınlar ve klipler `Videolar\RustyKick` klasörüne, ekran görüntüleri ise `Resimler\RustyKick` klasörüne kaydedilir.
+- Canlı yayın kayıtları, indirilen geçmiş yayınlar ve klipler `Videolar\KickFlex` klasörüne, ekran görüntüleri ise `Resimler\KickFlex` klasörüne kaydedilir.
+
+Ana sayfada filtrelerinize uyan, en fazla 100 izleyicili küçük kanallar ayrı gösterilir. Ücretsiz takip, ücretli abonelik ve hediye abonelik farklıdır. **Abonelikleri yönet** ücretli abonelikler için Kick'i açar. Takipten çıkmak ödemeyi iptal etmez.
+
+**Düzen ve önizleme:** Ana sayfadaki sıralama düğmesiyle bölümleri, sol menüdeki tutamaçlarla sabitlenen kanalları taşıyın. Tutamaçlarda ↑ ve ↓ tuşları da çalışır. Sohbetin veya kenar çubuğunun kenarını sürükleyin; çift tıklayarak genişliği sıfırlayın. **Görünüm** bölümünden dar menüyü seçebilir ve sessiz yayın önizlemelerini kapatabilirsiniz.
+
+Zaman çubuğunun üzerine gelince kayıtlarda ve kliplerde ilgili kare, canlı yayında ise yakın zamanda izlediğiniz kısımlardan örnekler görünür. **Yayın → Ortam aydınlatması** videodan renk alır ve varsayılan olarak kapalıdır.
 
 ### Klavye kısayolları
 
 - `Ctrl+K` veya `/` aramayı açar. `Alt+←` ve `Alt+→` sayfalar arasında gezinir. `F5` sayfayı yeniler.
+- `Ctrl+,` ayarları açar. Sohbet kutusunda `Ctrl+E` favori emote’ları açar. Emote düğmesine sağ tıklamak da aynı işi yapar.
 - Bir kanala orta tıklayın ya da `Ctrl` ile tıklayın; arka planda yeni sekmede açılır. `Ctrl+T` sekme açar, `Ctrl+W` kapatır, `Ctrl+Tab` sonrakine geçer, `Ctrl+1`–`9` seçer. Yalnızca bulunduğunuz sekme oynar.
 - **Çoklu izleme** altı yayına kadar aynı anda oynatır. Görüntüye tıklayınca (ya da `1`–`6`) ses ve sohbet ona geçer; diğerlerinin sesini kendi çubuğundan açabilirsiniz. `F` tam ekran yapar. Sohbet başlığındaki bölme düğmesi ilkinin altında ikinci bir sohbet açar.
 - Çoklu izlemede **XP** düğmesi, hangisini dinlerseniz dinleyin Kick XP'sinin kazanılacağı yayını seçer. Kick aynı anda tek yayını sayar. Seçtiğiniz yayın kapanırsa dönene kadar yerine bir başkası geçer.
@@ -51,20 +63,20 @@ Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan 
 
 ## Güncellemeler
 
-RustyKick açılışta ve ardından 15 dakikada bir GitHub’da yeni sürüm olup olmadığını kontrol eder. Yeni sürümü arka planda indirir. Güncelleme hazır olduğunda üst çubukta sürüm numarasıyla birlikte **Güncelle** düğmesi görünür.
+KickFlex açılışta ve ardından 15 dakikada bir GitHub’da yeni sürüm olup olmadığını kontrol eder. Yeni sürümü arka planda indirir. Güncelleme hazır olduğunda üst çubukta sürüm numarasıyla birlikte **Güncelle** düğmesi görünür.
 
-- **Hemen geçmek için** düğmeye tıklayın. RustyKick güncellenip yeniden başlar. Devam eden kayıt veya indirme varsa önce onu bitirmeniz istenir.
-- **İzlemeye devam etmek için** bir şey yapmanız gerekmez. RustyKick’i normal şekilde kapattığınızda güncelleme uygulanır. Bir sonraki açılışta yeni sürüm çalışır.
+- **Hemen geçmek için** düğmeye tıklayın. KickFlex güncellenip yeniden başlar. Devam eden kayıt veya indirme varsa önce onu bitirmeniz istenir.
+- **İzlemeye devam etmek için** bir şey yapmanız gerekmez. KickFlex’i normal şekilde kapattığınızda güncelleme uygulanır. Bir sonraki açılışta yeni sürüm çalışır.
 
-RustyKick, `update.json` içindeki sürüm ve dosya özetine ait Ed25519 imzasını kontrol eder. Yalnızca daha yeni bir kararlı sürümü ve SHA-256 özeti imzalı bilgiyle eşleşen `RustyKick.exe` dosyasını kabul eder. Bu doğrulama uygulama içi güncellemeler içindir.
+KickFlex, `update.json` içindeki sürüm ve dosya özetine ait Ed25519 imzasını kontrol eder. Yalnızca daha yeni bir kararlı sürümü ve SHA-256 özeti imzalı bilgiyle eşleşen `RustyKick.exe` dosyasını kabul eder. Bu doğrulama uygulama içi güncellemeler içindir.
 
 ## Hesap ve gizlilik
 
-Üst çubuktan **Giriş yap** seçeneğini seçtiğinizde Kick’in giriş sayfası ayrı bir pencerede açılır. RustyKick oturum anahtarını Windows Kimlik Bilgisi Yöneticisi’nde saklar. Hesap menüsünden **Çıkış yap** dediğinizde bu anahtar silinir.
+Üst çubuktan **Giriş yap** seçeneğini seçtiğinizde Kick’in giriş sayfası ayrı bir pencerede açılır. KickFlex oturum anahtarını Windows Kimlik Bilgisi Yöneticisi’nde saklar. Hesap menüsünden **Çıkış yap** dediğinizde bu anahtar silinir.
 
 Ayarlar, aramalar, izleme geçmişi ve videolarda kaldığınız yer bu cihazda saklanır. Hesaptan çıkmak bu verileri silmez. İzleme geçmişinizi temizlemek için **Son izlenenler → Geçmişi temizle** seçeneğini kullanın.
 
-RustyKick yayın, sohbet ve hesap işlemleri için Kick’in hizmetlerine bağlanır. Kick’in erişim sınırları veya hizmetteki değişiklikler bazı işlemleri geçici olarak engelleyebilir. Takip işlemi kısıtlanırsa RustyKick, işlemi onaylayabilmeniz için uygulama içinde Kick’in kanal sayfasını açar.
+KickFlex yayın, sohbet ve hesap işlemleri için Kick’in hizmetlerine bağlanır. Kick’in erişim sınırları veya hizmetteki değişiklikler bazı işlemleri geçici olarak engelleyebilir. Takip işlemi kısıtlanırsa KickFlex, işlemi onaylayabilmeniz için uygulama içinde Kick’in kanal sayfasını açar.
 
 ## Geliştirme
 

@@ -50,5 +50,5 @@ writeFileSync(manifest, JSON.stringify({version, sha256, signature:signature.toS
 const setup = 'target/publish/RustyKick-Setup.exe';
 const notes = process.argv.slice(2).join(' ') || 'Windows x64 · Kurulum: RustyKick-Setup.exe · Taşınabilir: RustyKick.exe';
 const setupHash = createHash('sha256').update(readFileSync(setup)).digest('hex');
-console.log(gh('create', tag, setup, exe, legacy, manifest, '--target', head, '--title', `RustyKick ${tag}`,
+console.log(gh('create', tag, setup, exe, legacy, manifest, '--target', head, '--title', `KickFlex ${tag}`,
   '--notes', `${notes}\n\nSHA-256 · RustyKick-Setup.exe: \`${setupHash}\``, '--latest'));

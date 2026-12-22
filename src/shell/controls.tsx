@@ -101,6 +101,7 @@ export function Progress() {
           buffered={1}
           disabled={edge - start < 3}
           format={(v) => (v > 0.98 ? t("Live", "Canlı") : `-${fmtClock((1 - v) * span)}`)}
+          previewTime={(v) => start + v * span}
           onCommit={(v) => seekTo(start + v * span)}
         />
         <LiveButton />
@@ -129,6 +130,7 @@ export function Progress() {
         buffered={dur ? buffered / dur : 0}
         disabled={idle || !dur}
         format={(v) => fmtClock(v * dur)}
+        previewTime={(v) => Math.min(v * dur, Math.max(0, dur - 0.1))}
         step={dur ? 10 / dur : 0.05}
         onCommit={(v) => seekTo(v * dur)}
       />

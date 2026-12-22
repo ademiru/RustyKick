@@ -21,14 +21,13 @@ function Wordmark() {
     <button
       className="rk-brand"
       type="button"
-      aria-label={t("RustyKick home", "RustyKick ana sayfa")}
+      aria-label={t("KickFlex home", "KickFlex ana sayfa")}
       onClick={() => navigate({ name: "home" })}
     >
-      <svg width="128" height="22" viewBox="0 0 153 24" fill="currentColor" aria-hidden="true">
+      <svg width="117" height="22" viewBox="0 0 140 24" fill="currentColor" aria-hidden="true">
         <g transform="translate(3 2) skewX(-6)">
-          <path fillRule="evenodd" d="M0 20V0h13l3 3v7l-3 3 4 7h-7l-4-7v7Zm6-16v5h4V4Z" />
-          <path d="M18 0h6v15h4V0h6v17l-3 3H21l-3-3Zm21 0h13v5H42v2l10 3v7l-3 3H36v-5h10v-2L36 10V3Zm15 0h16v5h-5v15h-6V5h-5Zm17 0h6l3 7 3-7h6l-6 13v7h-6v-7Z" />
-          <path fill="var(--accent)" d="M91 0h6v7l5-7h7l-7 10 7 10h-7l-5-7v7h-6Zm19 0h6v20h-6Zm11 0h10v5h-7v10h7v5h-10l-3-3V3Zm12 0h6v7l5-7h6l-6 10 6 10h-6l-5-7v7h-6Z" />
+          <path d="M0 0h6v7l5-7h7l-7 10 7 10h-7l-5-7v7H0Zm19 0h6v20h-6Zm11 0h10v5h-7v10h7v5H30l-3-3V3Zm12 0h6v7l5-7h6l-6 10 6 10h-6l-5-7v7h-6Z" />
+          <path fill="var(--accent)" d="M63 0h14v5h-8v3h7v5h-7v7h-6Zm17 0h6v15h8v5H80Zm17 0h14v5h-8v2.5h7v5h-7V15h8v5H97Zm17 0h6l4 6 4-6h6l-7 10 7 10h-6l-4-6-4 6h-6l7-10Z" />
         </g>
       </svg>
     </button>
@@ -117,7 +116,7 @@ export function TopBar() {
             <span>{update.installing ? t("Installing…", "Kuruluyor…") : t(`Update · ${update.version}`, `Güncelle · ${update.version}`)}</span>
           </button>
         )}
-        <IconButton variant="glyph" icon="settings" tip={t("Settings", "Ayarlar")} tipSide="bottom" onClick={(e) => openSettings(e.currentTarget, "view")} />
+        <IconButton variant="glyph" icon="settings" data-popover-anchor="" aria-keyshortcuts="Control+," tipKey="Ctrl ," tip={t("Settings", "Ayarlar")} tipSide="bottom" onClick={(e) => openSettings(e.currentTarget, "view")} />
         {me ? (
           <>
             <AccountLevel />

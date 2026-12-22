@@ -50,7 +50,7 @@ try {
   ], { ...process.env, APP_SOURCE: source });
 
   run(nsis, ['/V2', '/INPUTCHARSET', 'UTF8', '/NOCD', `/DVERSION=${pkg.version}`,
-    `/DSOURCE=${source}`, `/DICON=${resolve('src-tauri/icons/rustykick.ico')}`,
+    `/DSOURCE=${source}`, `/DICON=${resolve('src-tauri/icons/kickflex.ico')}`,
     ...(verify ? [`/DSANDBOX=${work}`, `/DTEST_ID=${buildId}`] : []), resolve('installer/payload.nsi')]);
   writeFileSync(join(work, 'Package.cs'), `
     [assembly: System.Reflection.AssemblyVersion("${pkg.version}.0")]
@@ -63,9 +63,9 @@ try {
   `);
   run(join(framework, 'csc.exe'), [
     '/nologo', '/codepage:65001', '/platform:x64', '/optimize+', `/out:${setup}`,
-    `/win32icon:${resolve('src-tauri/icons/rustykick.ico')}`,
+    `/win32icon:${resolve('src-tauri/icons/kickflex.ico')}`,
     '/resource:payload.exe', '/resource:MicrosoftEdgeWebview2Setup.exe',
-    `/resource:${resolve('src-tauri/icons/rustykick.png')},logo.png`,
+    `/resource:${resolve('src-tauri/icons/kickflex.png')},logo.png`,
     `/resource:${resolve('installer/Setup.xaml')},Setup.xaml`,
     ...['PresentationFramework', 'PresentationCore', 'WindowsBase'].map(name => `/r:${join(framework, 'WPF', name + '.dll')}`),
     '/r:System.Xaml.dll',

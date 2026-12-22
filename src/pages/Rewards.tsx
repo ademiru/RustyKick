@@ -82,7 +82,7 @@ function LevelCard() {
             data-tip={`${v} XP · ${t(`${23 - i} h ago`, `${23 - i} sa önce`)}`} />
         ))}
       </div>
-      <p className="rw-note">{t("History is kept by RustyKick from its own level readings; Kick has none.", "Geçmişi RustyKick kendi okumalarından tutar; Kick vermez.")}</p>
+      <p className="rw-note">{t("History is kept by KickFlex from its own level readings; Kick has none.", "Geçmişi KickFlex kendi okumalarından tutar; Kick vermez.")}</p>
     </section>
   );
 }
@@ -341,7 +341,7 @@ export function Rewards() {
     <Page>
       <header className="rw-head">
         <h1>{t("Rewards", "Ödüller")}</h1>
-        <p>{t("Watching in RustyKick counts on Kick: level XP, chests, streak, drops and channel points.", "RustyKick'te izlemek Kick'te sayılır: seviye XP'si, sandıklar, seri, drop'lar ve kanal puanı.")}</p>
+        <p>{t("Watching in KickFlex counts on Kick: level XP, chests, streak, drops and channel points.", "KickFlex'te izlemek Kick'te sayılır: seviye XP'si, sandıklar, seri, drop'lar ve kanal puanı.")}</p>
       </header>
       <div className="rw-hero">
         <LevelCard />

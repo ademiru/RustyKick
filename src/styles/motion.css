@@ -5,8 +5,8 @@
 
 :root {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --med: 220ms;
-  --slow: 420ms;
+  --med: 150ms;
+  --slow: 180ms;
   --press: scale(0.97);
   --lift: scale(1.025);
 }
@@ -65,19 +65,14 @@
 
 /* ---------------------------------------------------------------- pages */
 
-/* A new page settles in; its first blocks follow a beat apart. */
+/* Animate the route once, not every shelf as its data arrives. */
 .page-fade {
-  animation: rise var(--med) var(--ease-out);
+  animation: rise var(--slow) var(--ease-out);
 }
 
-.page-fade .page > * {
-  animation: rise var(--slow) var(--ease-out) backwards;
+.settings .settings-body {
+  animation: fade var(--med) var(--ease);
 }
-
-.page-fade .page > :nth-child(2) { animation-delay: 40ms; }
-.page-fade .page > :nth-child(3) { animation-delay: 80ms; }
-.page-fade .page > :nth-child(4) { animation-delay: 120ms; }
-.page-fade .page > :nth-child(n + 5) { animation-delay: 160ms; }
 
 /* ---------------------------------------------------------------- press feedback */
 
@@ -102,7 +97,7 @@
 
 :is(.btn, .ibtn, .social, .filter, .rk-more, .kick-level, .kick-points, .kick-signin, .rich-link):active:not(:disabled) {
   transform: var(--press);
-  transition-duration: 60ms;
+  transition-duration: var(--fast);
 }
 
 .ibtn {
@@ -141,16 +136,12 @@
   animation: slide-in var(--med) var(--ease-out) backwards;
 }
 
-.sidebar .rk-channel:nth-of-type(2) { animation-delay: 25ms; }
-.sidebar .rk-channel:nth-of-type(3) { animation-delay: 50ms; }
-.sidebar .rk-channel:nth-of-type(4) { animation-delay: 75ms; }
-.sidebar .rk-channel:nth-of-type(n + 5) { animation-delay: 100ms; }
 
 /* ---------------------------------------------------------------- chat */
 
 /* New lines ease in; short enough to never trail a busy chat. */
 .chat-list .msg {
-  animation: rise 160ms var(--ease-out);
+  animation: rise var(--med) var(--ease-out);
 }
 
 /* ---------------------------------------------------------------- about */
@@ -212,7 +203,10 @@ button.panel {
 @media (prefers-reduced-motion: reduce) {
   .skel {
     background: var(--s3);
+    animation: none;
   }
+
+  .live-dot { animation: none; }
 
   button.panel:hover,
   .about-tiers li:hover,

@@ -87,6 +87,7 @@ export const api = {
   channelVideos: (slug: string) => call<Vod[]>("channel_videos", { slug }),
   channelAbout: (slug: string) => call<ChannelAbout>("channel_about", { slug }),
   vodSource: (channelId: number, id: string) => call<VodSource>("vod_source", { channelId, id }),
+  vodChat: (channelId: number, startMs: number) => call<ChatMessage[]>("vod_chat", { channelId, startMs }),
   channelClips: (slug: string, sort: ClipSort, time: ClipTime) =>
     call<Clip[]>("channel_clips", { slug, sort, time }),
   clipSource: (id: string) => call<ClipSource>("clip_source", { id }),

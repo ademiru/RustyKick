@@ -100,10 +100,13 @@ async fn check(client: &Client, current: &Version) -> Result<Option<Pending>> {
 pub(crate) struct Updates(Mutex<Option<Pending>>);
 
 pub fn start(app: &AppHandle) {
+    if let Err(e) = take_new_name(app) {
+        log::warn!("Windows installation name: {e}");
+    }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let client = match Client::builder()
-            .user_agent("RustyKick-Updater")
+            .user_agent("KickFlex-Updater")
             .https_only(true)
             .timeout(Duration::from_secs(120))
             .build()
@@ -168,22 +171,55 @@ pub fn install(app: &AppHandle) -> Result<bool> {
     Ok(true)
 }
 
-fn update_installed_version(version: &Version) -> Result<()> {
+/// The uninstall entry, when this executable is the installed copy. The key and the file keep
+/// their pre-rename names so older installs go on updating in place.
+fn installed_key() -> Result<Option<winreg::RegKey>> {
     use winreg::{RegKey, enums::*};
     let path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\RustyKick";
     let key = match RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey_with_flags(path, KEY_QUERY_VALUE | KEY_SET_VALUE | KEY_WOW64_64KEY)
     {
         Ok(key) => key,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e.into()),
     };
     let dir: String = key.get_value("InstallLocation")?;
     let installed = std::path::Path::new(&dir).join("RustyKick.exe");
-    if installed.try_exists()? && installed.canonicalize()? == std::env::current_exe()?.canonicalize()? {
+    let ours = installed.try_exists()? && installed.canonicalize()? == std::env::current_exe()?.canonicalize()?;
+    Ok(ours.then_some(key))
+}
+
+fn update_installed_version(version: &Version) -> Result<()> {
+    if let Some(key) = installed_key()? {
         key.set_value("DisplayVersion", &version.to_string())?;
     }
     Ok(())
+}
+
+/// An install from before the rename shows the new name in Apps & features and on its shortcuts.
+fn take_new_name(app: &AppHandle) -> Result<()> {
+    let Some(key) = installed_key()? else { return Ok(()) };
+    if key.get_value::<String, _>("DisplayName").ok().as_deref() != Some("KickFlex") {
+        key.set_value("DisplayName", &"KickFlex")?;
+        key.set_value("Publisher", &"KickFlex")?;
+    }
+    rename_shortcuts(app);
+    Ok(())
+}
+
+/// Shortcuts the installer made under the old name take the new one; they keep their target.
+fn rename_shortcuts(app: &AppHandle) {
+    let paths = app.path();
+    let start = paths.data_dir().map(|d| d.join(r"Microsoft\Windows\Start Menu\Programs"));
+    for dir in [start, paths.desktop_dir()].into_iter().flatten() {
+        let old = dir.join("RustyKick.lnk");
+        let new = dir.join("KickFlex.lnk");
+        if old.exists() && !new.exists() {
+            if let Err(e) = fs::rename(&old, &new) {
+                log::warn!("renaming the shortcut: {e}");
+            }
+        }
+    }
 }
 
 fn replace(update: &Pending) -> Result<()> {

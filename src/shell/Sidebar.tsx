@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { LivePreview } from "../ui/LivePreview";
+import { ReorderHandle } from "../ui/ReorderHandle";
+import { PanelEdge } from "../ui/PanelEdge";
 import type { LiveCard } from "../api/types";
 import { useDiscoveryStreams } from "../browse/useStreams";
 import { useRewards } from "../pages/Rewards";
@@ -7,9 +11,9 @@ import { locale, t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { useFollowed } from "../pages/shared";
 import { openMulti } from "../multi/state";
-import { library, useVisible, type ChannelRef } from "../state/library";
+import { library, movePin, useVisible, type ChannelRef } from "../state/library";
 import { liveStatus, type LiveInfo } from "../state/live";
-import { prefs, type PinSort } from "../state/prefs";
+import { prefs, usePref, type PinSort } from "../state/prefs";
 import { navigate, useRoute, type Route } from "../state/router";
 import { channelContext } from "../ui/cards";
 import { Avatar, IconButton, LiveDot, Skel } from "../ui/common";
@@ -33,6 +37,9 @@ function NavItem({ icon, label, to, active, count, ready, home, open }: {
     <button
       type="button"
       className="rk-destination"
+      aria-label={label}
+      data-tip={label}
+      data-tip-side="right"
       data-prize-home={home}
       aria-current={active ? "page" : undefined}
       onClick={() => (open && !active ? open() : navigate(to))}
@@ -44,7 +51,7 @@ function NavItem({ icon, label, to, active, count, ready, home, open }: {
   );
 }
 
-type Stream = Pick<LiveInfo, "title" | "viewers"> & Partial<Pick<LiveCard, "viewersHidden" | "category">>;
+type Stream = Pick<LiveInfo, "title" | "viewers"> & Partial<Pick<LiveCard, "viewersHidden" | "category" | "thumbnail">>;
 type LiveRow = { channel: ChannelRef; stream: Stream };
 
 function ChannelRow({ channel, stream, active }: {
@@ -52,6 +59,19 @@ function ChannelRow({ channel, stream, active }: {
   stream: Stream | null | undefined;
   active: boolean;
 }) {
+  const previews = usePref("livePreviews");
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const preview = stream && previews && !active;
+  useEffect(() => {
+    if (!anchor) return;
+    const clear = () => setAnchor(null);
+    document.addEventListener("scroll", clear, true);
+    window.addEventListener("blur", clear);
+    return () => {
+      document.removeEventListener("scroll", clear, true);
+      window.removeEventListener("blur", clear);
+    };
+  }, [anchor]);
   const subtitle = stream ? stream.category?.name || stream.title : stream === null ? t("Offline", "Çevrimdışı") : null;
   const audience = stream && (stream.viewersHidden
     ? t("Viewer count hidden", "İzleyici sayısı gizli")
@@ -61,12 +81,28 @@ function ChannelRow({ channel, stream, active }: {
       type="button"
       className="rk-channel"
       aria-current={active ? "page" : undefined}
-      data-tip={[channel.name, stream?.title, audience].filter(Boolean).join(" · ")}
+      aria-label={channel.name}
+      data-tip={preview ? undefined : [channel.name, stream?.title, audience].filter(Boolean).join(" · ")}
+      onPointerEnter={e => { if (preview && e.pointerType === "mouse") setAnchor(e.currentTarget.getBoundingClientRect()); }}
+      onPointerLeave={() => setAnchor(null)}
+      onPointerDown={() => setAnchor(null)}
       data-tip-side="right"
       onClick={() => navigate({ name: "channel", slug: channel.slug })}
       onContextMenu={channelContext(channel)}
     >
-      <Avatar src={channel.avatar} name={channel.name} size={34} />
+      <Avatar src={channel.avatar} name={channel.name} size={34} onAir={!!stream} />
+      {anchor && preview && createPortal(
+        <div className="rail-preview" aria-hidden="true" style={{
+          left: Math.min(anchor.right + 14, innerWidth - 286),
+          top: Math.max(8, Math.min(anchor.top - 24, innerHeight - 238)),
+        }}>
+          <div>
+            {stream.thumbnail && <img src={stream.thumbnail} alt="" />}
+            <LivePreview slug={channel.slug} active />
+          </div>
+          <strong>{channel.name} · {audience}</strong>
+          <span>{stream.title}</span>
+        </div>, document.body)}
       <span className="rk-channel-info">
         <strong>{channel.name}</strong>
         {subtitle && <span>{subtitle}</span>}
@@ -82,6 +118,7 @@ function ChannelRow({ channel, stream, active }: {
 
 const SORT_LABEL: Record<PinSort, string> = {
   added: t("Date added", "Eklenme sırası"),
+  manual: t("Custom order", "Özel sıralama"),
   live: t("Live first", "Canlılar önce"),
   name: t("By name", "Ada göre"),
 };
@@ -89,13 +126,21 @@ const SORT_LABEL: Record<PinSort, string> = {
 function Pinned({ pinned, open, activeSlug }: { pinned: ChannelRef[]; open: boolean; activeSlug: string | null }) {
   const live = useStore(liveStatus, (s) => s.map);
   const sort = useStore(prefs, (s) => s.pinSort);
-  const list = !open || sort === "added" ? pinned : [...pinned].sort((a, b) => {
-    if (sort === "live") {
-      const d = Number(!!live[b.slug]?.live) - Number(!!live[a.slug]?.live);
-      if (d) return d;
+  const order = useStore(library, s => s.pinOrder);
+  const list = useMemo(() => {
+    if (!open || sort === "added") return pinned;
+    if (sort === "manual") {
+      const rank = new Map(order.map((slug, i) => [slug, i]));
+      return [...pinned].sort((a, b) => (rank.get(a.slug) ?? order.length) - (rank.get(b.slug) ?? order.length));
     }
-    return a.name.localeCompare(b.name, locale);
-  });
+    return [...pinned].sort((a, b) => {
+      if (sort === "live") {
+        const d = Number(!!live[b.slug]?.live) - Number(!!live[a.slug]?.live);
+        if (d) return d;
+      }
+      return a.name.localeCompare(b.name, locale);
+    });
+  }, [live, open, order, pinned, sort]);
   return (
     <section>
       <div className="rk-rail-heading">
@@ -119,15 +164,16 @@ function Pinned({ pinned, open, activeSlug }: { pinned: ChannelRef[]; open: bool
           )}
         />
       </div>
-      {open && list.map((channel) => {
+      {open && list.map((channel, i) => {
         const info = live[channel.slug];
         return (
-          <ChannelRow
-            key={channel.slug}
-            channel={channel}
-            active={activeSlug === channel.slug}
-            stream={info && !info.live ? null : info}
-          />
+          <div key={channel.slug} className="rail-pin" data-sort-row={i}>
+            <ChannelRow channel={channel} active={activeSlug === channel.slug} stream={info && !info.live ? null : info} />
+            {list.length > 1 && <ReorderHandle name={channel.name} index={i} count={list.length} move={to => {
+              movePin(list, i, to);
+              prefs.set({ pinSort: "manual" });
+            }} />}
+          </div>
         );
       })}
     </section>
@@ -185,6 +231,7 @@ function LiveGroup({ title, rows, activeSlug, loading, retry, limit, collapsed, 
 }
 
 export function Sidebar() {
+  const compact = usePref("sidebarCompact");
   const route = useRoute();
   const activeSlug = route.name === "channel" ? route.slug : null;
   const pinned = useStore(library, (s) => s.pinned);
@@ -227,7 +274,15 @@ export function Sidebar() {
   }, [pinned, open, followed.data, popular.items, visible]);
 
   return (
+    <div className="rail-wrap" data-compact={compact ? "" : undefined}>
+    {!compact && <PanelEdge panel="sidebar" side="left" />}
     <nav className="sidebar" lang={locale} aria-label={t("Navigation", "Gezinme")}>
+      <button type="button" className="rail-toggle" onClick={() => prefs.set({ sidebarCompact: !compact })}
+        aria-label={compact ? t("Expand sidebar", "Kenar çubuğunu genişlet") : t("Compact sidebar", "Dar kenar çubuğu")}
+        data-tip={compact ? t("Expand sidebar", "Kenar çubuğunu genişlet") : undefined} data-tip-side="right">
+        <Icon name={compact ? "forward" : "back"} size={16} />
+        {!compact && t("Compact sidebar", "Dar kenar çubuğu")}
+      </button>
       <div className="rk-destinations">
         <NavItem icon="home" label={t("Home", "Ana sayfa")} to={{ name: "home" }} active={route.name === "home"} />
         <NavItem icon="heart" label={t("Following", "Takip edilenler")} to={{ name: "following" }} active={route.name === "following"} count={count} />
@@ -257,5 +312,6 @@ export function Sidebar() {
         onCollapse={() => prefs.set({ suggestedOpen: !suggestedOpen })}
       />
     </nav>
+    </div>
   );
 }

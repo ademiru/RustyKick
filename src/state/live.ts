@@ -5,6 +5,7 @@ import { createStore, useStore } from "../lib/store";
 import { fetchQuery } from "../lib/query";
 import { auth } from "./auth";
 import { library } from "./library";
+ import { notificationsQuiet } from "./notifications";
 import { navigate } from "./router";
 import { toast } from "./toasts";
 
@@ -20,7 +21,7 @@ function record(entries: [string, LiveInfo][]) {
     const before = map[slug];
     map[slug] = info;
     const bell = bells.find((b) => b.slug === slug);
-    if (bell && before && !before.live && info.live) {
+     if (bell && before && !before.live && info.live && !notificationsQuiet()) {
       toast(
         t(`${bell.name} is live`, `${bell.name} yayında`),
         { label: t("Watch", "İzle"), run: () => navigate({ name: "channel", slug }) },

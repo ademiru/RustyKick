@@ -30,6 +30,11 @@ pub async fn vod_source(state: State<'_, AppState>, channel_id: u64, id: String)
 }
 
 #[tauri::command]
+pub async fn vod_chat(state: State<'_, AppState>, channel_id: u64, start_ms: i64) -> Res<Vec<ChatMessage>> {
+    state.kick.vod_chat(channel_id, start_ms).await
+}
+
+#[tauri::command]
 pub async fn channel_clips(state: State<'_, AppState>, slug: String, sort: String, time: String) -> Res<Vec<Clip>> {
     state.kick.channel_clips(&slug, &sort, &time).await
 }

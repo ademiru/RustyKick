@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { language, t, type Language } from "../lib/i18n";
 import { save, load } from "../lib/storage";
 import { toast } from "../state/toasts";
@@ -17,6 +17,9 @@ import { FRAMES } from "../chat/frames";
 import { minutesText } from "../chat/modActions";
 import { UserCard } from "../chat/UserCard";
 import { FontPicker } from "./FontPicker";
+import { NetworkSettings } from "./NetworkSettings";
+import { NotificationSettings } from "./NotificationSettings";
+import { notifications } from "../state/notifications";
 import { closePanel, panels, type SettingsTab } from "./panels";
 
 const TABS: readonly (readonly [SettingsTab, string])[] = [
@@ -84,6 +87,16 @@ function ViewTab() {
           </button>
         ))}
       </div>
+      <h3>{t("Navigation", "Gezinme")}</h3>
+      <Toggle k="livePreviews" label={t("Muted live previews", "Sessiz yayın önizlemeleri")}
+        hint={t("Turn off to save data on Home and in the sidebar.", "Ana sayfa ve kenar çubuğunda veri tasarrufu için kapat.")} />
+      <Toggle k="sidebarCompact" label={t("Compact sidebar", "Dar kenar çubuğu")} />
+      {!p.sidebarCompact && (
+        <Field label={t("Sidebar width", "Kenar çubuğu genişliği")}>
+          <Range label={t("Sidebar width", "Kenar çubuğu genişliği")} value={p.sidebarWidth}
+            min={196} max={340} step={1} format={px} onChange={(sidebarWidth) => prefs.set({ sidebarWidth })} />
+        </Field>
+      )}
       <h3>{t("Theater and full screen", "Sinema ve tam ekran")}</h3>
       <Field label={t("Chat position", "Sohbetin yeri")}>
         <Segmented
@@ -102,6 +115,9 @@ function ViewTab() {
         </Field>
       )}
       <Toggle k="autoTheater" label={t("Open streams in theater mode", "Yayınları sinema modunda aç")} />
+      <Toggle k="miniOnLeave" label={t("Mini player when leaving a channel", "Kanaldan ayrılınca mini oynatıcı")}
+        hint={t("Turn off to stop playback when you leave.", "Kapalıysa sayfadan ayrıldığında oynatma durur.")} />
+      <NotificationSettings />
       <h3>{t("Display", "Ekran")}</h3>
       <Field label={t("Chat side", "Sohbetin tarafı")}>
         <Segmented
@@ -148,6 +164,7 @@ function StreamTab() {
   const pic = useStore(picture, (s) => s);
   return (
     <>
+      <NetworkSettings />
       <h3>{t("Playback", "Oynatma")}</h3>
       <Field label={t("Live latency", "Canlı gecikmesi")} hint={t("Try Balanced or Stable if playback stutters.", "Takılma olursa Dengeli ya da Kararlı seç.")}>
         <Segmented
@@ -174,6 +191,8 @@ function StreamTab() {
       </Field>
       <Toggle k="statsOpen" label={t("Stream stats", "Yayın istatistikleri")} hint={t("Show latency, bitrate and dropped frames over the video.", "Gecikme, bit hızı ve atlanan kareleri videoda gösterir.")} />
       <h3>{t("Picture", "Görüntü")}</h3>
+      <Toggle k="ambientLight" label={t("Ambient light", "Ortam aydınlatması")}
+        hint={t("Extend video colors softly around the player.", "Videonun renklerini oynatıcının çevresine hafifçe yansıt.")} />
       {(
         [
           ["brightness", t("Brightness", "Parlaklık")],
@@ -318,7 +337,7 @@ function FiltersTab() {
 }
 
 const FILTER_KEYS = ["chatHighlights", "chatFriends", "chatSound", "chatHideBots", "chatHideCommands", "chatMutedWords", "chatMutedUsers"] as const;
-const STREAM_KEYS = ["latency", "fit", "statsOpen"] as const;
+const STREAM_KEYS = ["latency", "fit", "statsOpen", "ambientLight"] as const;
 const only = <T extends object, K extends keyof T>(o: T, keys: readonly K[]) =>
   Object.fromEntries(keys.map((k) => [k, o[k]])) as Pick<T, K>;
 const without = <T extends object, K extends keyof T>(o: T, keys: readonly K[]) =>
@@ -326,8 +345,10 @@ const without = <T extends object, K extends keyof T>(o: T, keys: readonly K[]) 
 
 /** Word lists took effort to build, so resetting the filters tab keeps them. */
 function reset(tab: SettingsTab) {
-  if (tab === "view") prefs.set({ ...without(VIEW_DEFAULTS, STREAM_KEYS), chatSide: CHAT_DEFAULTS.chatSide });
-  else if (tab === "stream") {
+  if (tab === "view") {
+    prefs.set({ ...without(VIEW_DEFAULTS, STREAM_KEYS), chatSide: CHAT_DEFAULTS.chatSide });
+    notifications.set({ quietEnabled: false, quietStart: "22:00", quietEnd: "08:00" });
+  } else if (tab === "stream") {
     prefs.set(only(VIEW_DEFAULTS, STREAM_KEYS));
     picture.set(PICTURE_DEFAULTS);
   } else if (tab === "chat") prefs.set(without(CHAT_DEFAULTS, [...FILTER_KEYS, "chatSide"]));
@@ -335,18 +356,36 @@ function reset(tab: SettingsTab) {
 }
 
 function Settings({ tab, anchor }: { tab: SettingsTab; anchor: DOMRect }) {
+  const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const trigger = document.activeElement;
+    const node = header.current!;
+    // The portal is hidden until Popover measures and positions it.
+    const frame = requestAnimationFrame(() => {
+      node.querySelector<HTMLButtonElement>('[role="radio"][aria-checked="true"]')?.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (trigger instanceof HTMLElement && document.activeElement === document.body) trigger.focus({ preventScroll: true });
+    };
+  }, []);
   return (
     <Popover anchor={anchor} onClose={closePanel} className="settings" label={t("Settings", "Ayarlar")}>
-      <header className="settings-head">
+      <header className="settings-head" ref={header}>
+        <div className="settings-bar">
+          <Icon name="settings" size={20} />
+          <h2>{t("Settings", "Ayarlar")}</h2>
+          <button type="button" className="link" onClick={() => reset(tab)}>
+            {t("Reset section", "Bölümü sıfırla")}
+          </button>
+          <IconButton variant="glyph" icon="close" tip={t("Close settings", "Ayarları kapat")} tipKey="Esc" onClick={closePanel} />
+        </div>
         <Segmented
           label={t("Settings section", "Ayar bölümü")}
           value={tab}
           options={TABS}
           onChange={(t) => panels.set({ open: { type: "settings", tab: t, anchor } })}
         />
-        <button type="button" className="link" onClick={() => reset(tab)}>
-          {t("Reset", "Varsayılan")}
-        </button>
       </header>
       <div className="settings-body" key={tab}>
         {tab === "view" && <ViewTab />}

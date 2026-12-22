@@ -6,12 +6,14 @@ import { fmtAgo, fmtClock, fmtCompact, fmtDate, fmtInt, LANGUAGES } from "../lib
 import { t } from "../lib/i18n";
 import { useQuery, type Query } from "../lib/query";
 import { useStore } from "../lib/store";
-import { channelMenu } from "../state/actions";
+import { channelMenu, kickUrl, openExternal } from "../state/actions";
+import { useStanding } from "../chat/role";
 import { toggleFollow } from "../state/follow";
 import { addToMulti, openMulti, useMulti } from "../multi/state";
 import { library, refreshRef, toggleBell, useVisible } from "../state/library";
 import { noteChannel } from "../state/live";
-import { endLive, playClip, playLive, playVod, player, sourceTitle, usePlayer, type Source } from "../state/player";
+import { notificationsQuiet } from "../state/notifications";
+import { playClip, playLive, playVod, player, sourceTitle, usePlayer, type Source } from "../state/player";
 import { navigate, scrollToTop } from "../state/router";
 import { toast } from "../state/toasts";
 import { KickProgress } from "../shell/KickProgress";
@@ -231,6 +233,7 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
   const bell = useStore(library, (s) => s.bells.some((b) => b.slug === ch.slug));
   const together = useMulti((s) => s.list.some((c) => c.slug === ch.slug));
   const following = !!ch.following;
+  const { data: standing } = useStanding(ch);
   const followLabel = following ? t("Following", "Takip ediliyor") : t("Follow", "Takip et");
   return (
     <div className="watch-actions">
@@ -239,7 +242,7 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
           <span className="live-dot" /> {t("Watch live", "Canlı izle")}
         </Button>
       )}
-      {!ch.live && source && source.kind !== "vod" && latest && (
+      {!ch.live && source?.kind === "clip" && latest && (
         <Button className="watch-switch" icon="play" onClick={() => void playVod(ch, latest)}>
           {t("Latest broadcast", "Son yayın")}
         </Button>
@@ -254,6 +257,14 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
       >
         <span>{followLabel}</span>
       </Button>
+      {(ch.affiliate || ch.subscriberBadges.length > 0 || standing?.subscription) && !standing?.broadcaster && (
+        <Button icon="star" variant="secondary" className="watch-subscribe"
+          data-tip={t("Open channel on Kick", "Kanalı Kick’te aç")}
+          onClick={() => openExternal(kickUrl(encodeURIComponent(ch.slug)))}>
+          {standing?.subscription ? t("Subscribed", "Abonesin") : t("Subscribe", "Abone ol")}
+          <Icon name="external" size={14} />
+        </Button>
+      )}
       <IconButton
         icon={bell ? "bellOn" : "bell"}
         tip={bell ? t("Turn off live notifications", "Canlı bildirimini kapat") : t("Notify me when live", "Yayına girince haber ver")}
@@ -349,11 +360,10 @@ export function ChannelPage({ slug }: { slug: string }) {
     return on("channel:live", (p) => {
       if (p.channelId !== ch.id) return;
       if (!p.live) {
-        if (player.get().source?.channel.slug === ch.slug) endLive();
         reload();
         return;
       }
-      toast(t(`${ch.name} is live`, `${ch.name} yayına başladı`));
+      if (!notificationsQuiet()) toast(t(`${ch.name} is live`, `${ch.name} yayına başladı`));
       api.channelGet(ch.slug).then(
         (fresh) => {
           noteChannel(fresh);

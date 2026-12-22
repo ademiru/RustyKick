@@ -42,6 +42,7 @@ pub(crate) struct Http {
 impl Http {
     fn builder() -> reqwest::ClientBuilder {
         reqwest::Client::builder()
+            .dns_resolver(crate::net::resolver())
             .user_agent(USER_AGENT)
             .gzip(true)
             .timeout(TIMEOUT)
@@ -137,6 +138,7 @@ impl Http {
     async fn run(&self, request: RequestBuilder, bearer: Option<&str>) -> (Result<Value>, Option<Duration>) {
         let mut retry_after = None;
         let result = self.answer(request, bearer, &mut retry_after).await;
+        crate::net::note(result.as_ref().map(|_| ()));
         (result, retry_after)
     }
 

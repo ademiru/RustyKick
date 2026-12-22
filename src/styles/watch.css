@@ -97,8 +97,17 @@
 
 .watch-summary {
   flex: none;
-  padding: 14px var(--watch-inset);
+  padding: 10px var(--watch-inset);
 }
+
+.watch-stage.surface {
+  box-shadow: 0 12px 44px var(--ambient, transparent);
+  transition: box-shadow var(--slow) var(--ease);
+}
+.watch-summary { position: relative; }
+.watch-summary .watch-header { gap: 10px; }
+.watch-actions .watch-subscribe .icon:first-child { color: var(--accent); }
+.watch-actions .watch-subscribe .icon:last-child { width: 13px; height: 13px; color: var(--t3); }
 
 .watch-headline,
 .watch-channel,
@@ -607,6 +616,10 @@ button.panel:hover .panel-host {
   }
 }
 
+@container island (max-width: 940px) {
+  .watch-channel:has(.watch-switch):has(.watch-subscribe) .watch-followers { display: none; }
+}
+
 @container island (max-width: 760px) {
   .watch-headline,
   .watch-data {
@@ -617,12 +630,13 @@ button.panel:hover .panel-host {
     display: none;
   }
 
-  .watch-channel:has(.watch-switch) {
+  .watch-channel:has(.watch-switch, .watch-subscribe) {
     flex-wrap: wrap;
   }
 
-  .watch-channel:has(.watch-switch) .watch-actions {
+  .watch-channel:has(.watch-switch, .watch-subscribe) .watch-actions {
     width: 100%;
+    flex-wrap: wrap;
   }
 }
 
@@ -651,6 +665,14 @@ button.panel:hover .panel-host {
   }
 }
 
+@container island (max-width: 510px) {
+  .watch-channel .watch-actions { gap: 5px; }
+  .watch-actions .btn { padding-inline: 9px; font-size: 13px; }
+  .watch-actions .ibtn { width: 32px; height: 32px; }
+  .watch-actions .watch-subscribe .icon:last-child { display: none; }
+  .watch-actions .watch-switch { flex-basis: 100%; }
+}
+
 /* Playback tools are local to each surface, never a window footer. */
 .surface > .vc,
 .surface > .vc-top {
@@ -671,7 +693,31 @@ button.panel:hover .panel-host {
   --hit: 34px;
   --volume: 84px;
   --space: 4px;
-  padding: 5px 14px 8px;
+  padding: 4px 12px 6px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.surface .slider-bubble:has(.frame-preview) {
+  padding: 4px 6px;
+  font-size: 12px;
+  text-align: center;
+  background: var(--s0);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r6);
+}
+
+.frame-preview:not([hidden]) {
+  display: block;
+  margin: 0 auto 3px;
+  border-radius: var(--r4);
+}
+
+@container island (min-width: 800px) {
+  .watch-stage.surface > .vc {
+    inset: auto 10px 10px;
+    border: 1px solid var(--glass-line);
+    border-radius: var(--r10);
+  }
 }
 
 .surface .vc-row,

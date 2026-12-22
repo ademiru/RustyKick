@@ -508,7 +508,9 @@ kbd {
 }
 
 .page-title {
-  font-size: 23px;
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1.2;
   display: flex;
@@ -575,7 +577,7 @@ kbd {
 
 .section-head h2 {
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -1225,10 +1227,78 @@ kbd {
   animation: fade var(--fast) var(--ease);
 }
 
-.settings {
-  width: 420px;
-  height: min(560px, calc(100vh - 100px));
+.popover.settings {
+  width: 514px;
+  height: min(700px, calc(100vh - 86px));
+  max-height: calc(100vh - 16px);
+  background: var(--s0);
+  border-color: var(--line-strong);
+  backdrop-filter: none;
+  overflow: hidden;
 }
+
+.settings .settings-head {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-bar > .icon { color: var(--accent); }
+.settings-bar h2 {
+  margin-right: auto;
+  font: 700 19px/1.2 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.settings-bar .ibtn .icon { width: 16px; height: 16px; }
+.settings-bar .link { font-size: 12px; }
+
+.settings-head .segmented {
+  background: var(--s1);
+  padding: 3px;
+}
+
+.settings .settings-head .segmented button {
+  flex: 1;
+  height: 30px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.settings .settings-body {
+  padding: 10px 18px 20px;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.settings .settings-body h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 18px 0 6px;
+  color: var(--t1);
+}
+.settings .settings-body h3:first-child { padding-top: 4px; }
+.settings .settings-body h3::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--line-strong);
+}
+
+.settings .field { min-height: 44px; padding-block: 7px; }
+.settings .field-hint { color: var(--t3); font-size: 12px; line-height: 1.4; }
+.settings .field-label { font-weight: 500; }
+.settings .theme-picker { margin-bottom: 2px; }
+.settings .range { width: 192px; }
 
 .theme-picker {
   display: flex;
@@ -1313,6 +1383,22 @@ kbd {
   font-size: 11px;
 }
 
+.network-report {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r8);
+  background: var(--s2);
+  color: var(--t2);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.network-report p { margin: 0; }
+.network-report strong { display: block; color: var(--t1); }
+.settings-body input[type="time"] { color-scheme: dark; padding-inline: 6px; }
+
 .settings-body h3:first-child {
   padding-top: 4px;
 }
@@ -1365,7 +1451,7 @@ kbd {
 }
 
 .popover .segmented button[data-active] {
-  background: rgb(255 255 255 / 0.14);
+  background: var(--s4);
   color: var(--t1);
 }
 
@@ -2243,16 +2329,17 @@ kbd {
   display: inline-flex;
   padding: 2px;
   gap: 2px;
-  border-radius: var(--r6);
+  border-radius: 999px;
   border: 1px solid var(--line-strong);
 }
 
 .segmented button {
-  height: 22px;
+  height: 24px;
   padding: 0 10px;
-  border-radius: var(--r4);
+  border-radius: inherit;
   color: var(--t3);
   font-weight: 500;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 
 .segmented button:hover {
@@ -2587,6 +2674,11 @@ kbd {
 }
 
 /* ======================================================= chat */
+
+/* Preserve room for the player when both panels have saved wide sizes. */
+.body:has(> .rail-wrap) { --rail-space: var(--sidebar); }
+.body:has(> .rail-wrap[data-compact]) { --rail-space: 68px; }
+.body > .chat:not([data-overlay]) { max-width: max(260px, 100% - var(--rail-space, 0px) - 420px); }
 
 .chat {
   width: var(--chat);
@@ -2969,7 +3061,7 @@ kbd {
 
 .msg {
   position: relative;
-  padding: var(--msg-pad, 3px) 14px;
+  padding: var(--msg-pad, 4px) 12px;
   font-size: var(--chat-font, 13px);
   font-family: var(--chat-family, inherit);
   line-height: 1.54;
@@ -3026,7 +3118,8 @@ kbd {
 
 .msg-name {
   font-weight: 700;
-  margin-right: 6px;
+  margin-inline-end: .45em;
+  vertical-align: baseline;
   cursor: pointer;
 }
 
@@ -3461,16 +3554,19 @@ kbd {
 }
 
 .emote-tabs {
-  margin: 0 10px 4px;
-  gap: 8px;
+  margin: 0 10px 6px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  gap: 2px;
 }
 
 .emote-tabs button {
   flex: 1;
   height: 28px;
-  padding: 0 6px;
+  padding: 0 4px;
   color: var(--t2);
-  border-radius: var(--r6);
+  border-radius: inherit;
   justify-content: center;
 }
 
@@ -3648,19 +3744,31 @@ kbd {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 280px;
-  padding: 4px 8px;
+  max-width: min(320px, 100vw - 8px);
+  overflow-wrap: anywhere;
+  padding: 6px 9px;
   border-radius: var(--r6);
-  background: var(--s4);
+  background: var(--s2);
+  border: 1px solid var(--line-strong);
   color: var(--t1);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   pointer-events: none;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.45);
 }
 
+.tooltip kbd {
+  flex: none;
+  padding: 1px 5px;
+  font-weight: 600;
+  color: var(--t2);
+  background: var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r4);
+}
+
 .tooltip[data-shown] {
-  animation: fade 100ms var(--ease);
+  animation: fade var(--fast) var(--ease);
 }
 
 .toasts {

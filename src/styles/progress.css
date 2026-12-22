@@ -18,6 +18,7 @@
 .kick-level progress { display: block; width: 47px; height: 4px; margin-top: 3px; accent-color: var(--accent); }
 .kick-progress { min-height: 42px; flex-wrap: wrap; }
 .kick-progress .kick-points { background: none; padding-inline: 2px 8px; color: var(--t2); }
+.kick-progress .kick-manage { background: none; gap: 5px; padding-inline: 6px; }
 .kick-points strong { font-size: 15px; color: var(--t1); font-variant-numeric: tabular-nums; }
 .kick-points .icon:first-child { color: var(--accent); fill: currentColor; }
 .kick-progress button:hover:enabled, .kick-level:hover:enabled { background: var(--s4); color: var(--t1); }

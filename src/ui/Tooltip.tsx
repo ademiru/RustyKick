@@ -28,7 +28,8 @@ export function TooltipHost() {
       }
     };
 
-    const over = (e: PointerEvent) => {
+    const over = (e: PointerEvent | FocusEvent) => {
+      if (e.type === "focusin" && !(e.target instanceof Element && e.target.matches(":focus-visible"))) return;
       const target = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-tip]") : null;
       if (target === current) return;
       window.clearTimeout(timer);
@@ -43,7 +44,10 @@ export function TooltipHost() {
           const text = target.dataset.tip;
           // Buttons whose label collapses at narrow widths only need the tip while it is hidden.
           const label = target.querySelector<HTMLElement>(".btn-label");
-          if (!text || (label && label.offsetWidth > 0)) return;
+          if (!text || (label && label.offsetWidth > 0 && !target.dataset.tipKey)) {
+            hide();
+            return;
+          }
           visible = true;
           setTip({
             text,
@@ -57,6 +61,8 @@ export function TooltipHost() {
     };
 
     document.addEventListener("pointerover", over);
+    document.addEventListener("focusin", over);
+    document.addEventListener("focusout", hide);
     document.addEventListener("pointerdown", hide, true);
     document.addEventListener("wheel", hide, { passive: true, capture: true });
     window.addEventListener("blur", hide);
@@ -64,6 +70,8 @@ export function TooltipHost() {
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("pointerover", over);
+      document.removeEventListener("focusin", over);
+      document.removeEventListener("focusout", hide);
       document.removeEventListener("pointerdown", hide, true);
       document.removeEventListener("wheel", hide, true);
       window.removeEventListener("blur", hide);

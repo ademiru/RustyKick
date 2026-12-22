@@ -22,7 +22,7 @@ export async function updateNow() {
 function ready(version: string) {
   if (updates.get().version === version) return;
   updates.set({ version });
-  toast(t(`RustyKick ${version} is ready. It will install when you exit.`, `RustyKick ${version} hazır. Kapatınca otomatik kurulacak.`),
+  toast(t(`KickFlex ${version} is ready. It will install when you exit.`, `KickFlex ${version} hazır. Kapatınca otomatik kurulacak.`),
     { label: t("Restart now", "Şimdi yeniden başlat"), run: updateNow }, 10_000);
 }
 

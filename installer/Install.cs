@@ -56,15 +56,18 @@ static class Install {
         }
     }
 
+    // Installs from before the rename carry the old product name.
+    static bool Ours(string product) { return product == "KickFlex" || product == "RustyKick"; }
+
     static Stage CheckDestination() {
         var uninstaller = Path.Combine(Folder, "Uninstall.exe");
-        if (File.Exists(uninstaller) && FileVersionInfo.GetVersionInfo(uninstaller).ProductName != "RustyKick")
+        if (File.Exists(uninstaller) && !Ours(FileVersionInfo.GetVersionInfo(uninstaller).ProductName))
             return Stage.Conflict;
         if (File.Exists(App)) {
             var info = FileVersionInfo.GetVersionInfo(App);
             try {
                 using (var file = File.Open(App, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {
-                    if (info.ProductName != "RustyKick" && !MatchesPackage(file)) return Stage.Conflict;
+                    if (!Ours(info.ProductName) && !MatchesPackage(file)) return Stage.Conflict;
                 }
             } catch (IOException) { return Stage.Locked; }
             var installed = new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart);

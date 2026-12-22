@@ -1,12 +1,16 @@
-import { useCallback, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
+import { arrayOf, isStr, load, save } from "../lib/storage";
+import { LivePreview } from "../ui/LivePreview";
+import { ReorderHandle } from "../ui/ReorderHandle";
 import { api } from "../api/commands";
 import type { Category, FollowedChannel, LiveCard, Vod } from "../api/types";
 import { languageLabel, LanguagePanel } from "../browse/FilterBar";
-import { setFilters } from "../browse/state";
+import { SMALL_AUDIENCE, smallChannels } from "../browse/smallChannels";
+import { averageViewers, browse, setFilters } from "../browse/state";
 import { useDiscoveryStreams } from "../browse/useStreams";
 import { LANGUAGES } from "../lib/format";
 import { t } from "../lib/i18n";
-import { useQuery } from "../lib/query";
+import { useQuery, type Query } from "../lib/query";
 import { useStore } from "../lib/store";
 import { useAuthReady, useMe } from "../state/auth";
 import { library, useVisible, type ChannelRef } from "../state/library";
@@ -44,6 +48,7 @@ function Featured({ streams }: { streams: LiveCard[] }) {
       }}
     >
       <Img className="featured-art" src={stream.thumbnail} fallback={<Avatar src={stream.avatar} name={stream.name} size={128} />} />
+      <LivePreview slug={stream.slug} active ambient />
       <div className="featured-copy" aria-live="polite" aria-atomic="true">
         <div className="featured-status">
           <LiveBadge />
@@ -107,7 +112,26 @@ function splitStreams(items: LiveCard[]) {
 
 const QUICK_LANGUAGES = ["", "en", "tr"];
 
-function StreamLanguages({ langs }: { langs: string[] }) {
+const shelves = {
+  featured: t("Featured streams", "Öne çıkan yayınlar"),
+  resume: t("Continue watching", "Kaldığın yerden"),
+  popular: t("Live now", "Canlı yayınlar"),
+  following: t("Live channels you follow", "Takip ettiklerin canlı"),
+  small: t("Small channels", "Küçük kanallar"),
+  categories: t("Popular categories", "Popüler kategoriler"),
+  recent: t("Recent broadcasts", "Son yayınlar"),
+};
+type Shelf = keyof typeof shelves;
+const defaults = Object.keys(shelves) as Shelf[];
+function restoreOrder() {
+  const saved = load("homeOrder", [], arrayOf(isStr)).filter((id): id is Shelf => defaults.includes(id as Shelf));
+  return [...new Set([...saved, ...defaults])];
+}
+
+function StreamLanguages({ langs, order, reorder }: { langs: string[]; order: Shelf[]; reorder: (order: Shelf[]) => void }) {
+  const [sort, setSort] = useState<HTMLButtonElement | null>(null);
+  const sortLabel = t("Arrange Home", "Ana sayfayı düzenle");
+  const closeSort = useCallback(() => setSort(null), []);
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const close = useCallback(() => setAnchor(null), []);
   const label = t("Stream language", "Yayın dili");
@@ -138,6 +162,25 @@ function StreamLanguages({ langs }: { langs: string[] }) {
         {custom ? languageLabel(langs) : t("More languages", "Diğer diller")}
         <Icon name="chevronDown" size={13} />
       </button>
+      <IconButton className="home-sort" icon="sort" tip={sortLabel} aria-expanded={!!sort} data-popover-anchor=""
+        onClick={e => { setAnchor(null); setSort(sort ? null : e.currentTarget); }} />
+      {sort && (
+        <Popover anchor={sort} side="bottom" label={sortLabel} className="home-order" onClose={closeSort}>
+          <h2>{sortLabel}</h2>
+          {order.map((id, i) => (
+            <div key={id} data-sort-row={i}>
+              <ReorderHandle name={shelves[id]} index={i} count={order.length} move={to => {
+                const next = order.slice();
+                next.splice(i, 1);
+                next.splice(to, 0, id);
+                reorder(next);
+              }} />
+              {shelves[id]}
+            </div>
+          ))}
+          <Button variant="quiet" onClick={() => reorder(defaults)}>{t("Reset order", "Sıralamayı sıfırla")}</Button>
+        </Popover>
+      )}
       {anchor && (
         <Popover anchor={anchor} side="bottom" onClose={close} label={label} className="filter-pop">
           <LanguagePanel langs={langs} />
@@ -147,15 +190,72 @@ function StreamLanguages({ langs }: { langs: string[] }) {
   );
 }
 
-function LiveNow({ now }: { now: number }) {
-  const [expanded, setExpanded] = useState(false);
-  const streams = useDiscoveryStreams();
-  const { featured, popular } = useMemo(() => splitStreams(streams.items ?? []), [streams.items]);
+/** The global page only lists the top 24. Try a quieter category if the first has no matches. */
+function SmallChannels({ now, shown, followed }: {
+  now: number;
+  shown: LiveCard[];
+  followed: FollowedChannel[] | undefined;
+}) {
+  const visible = useVisible();
+  const filters = useStore(browse, (s) => s.streamFilters);
+  const me = useMe();
+  const ready = useAuthReady();
+  const language = useMemo(() => [...filters.langs].sort().join(","), [filters.langs]);
+  const day = Math.floor(now / 86_400_000);
+  const category = useMemo(() => {
+    if (!filters.average && filters.min > SMALL_AUDIENCE) return;
+    if (filters.follow !== "any" && (!ready || (me && !followed))) return;
+    const candidates = new Set<string>();
+    if (filters.follow === "only") {
+      for (const ch of followed ?? []) {
+        const category = ch.live?.category;
+        if (category && visible.channel({ slug: ch.slug, category })) candidates.add(category.slug);
+      }
+    } else {
+      for (const card of shown) if (card.category) candidates.add(card.category.slug);
+    }
+    if (!candidates.size) return;
+    // The busiest categories often have no small channels on their first page.
+    const skip = filters.follow !== "only" && candidates.size > 2 ? 2 : 0;
+    return [...candidates][skip + day % (candidates.size - skip)];
+  }, [day, filters.average, filters.min, filters.follow, ready, me, followed, visible, shown]);
+  const page = useQuery(
+    category ? `livestreams:${category}:${language}` : null,
+    () => api.livestreams({ category, language: language || undefined }),
+    60_000,
+  );
+  const select = useCallback((items: LiveCard[]) => smallChannels(items, filters, {
+    now, query: "", average: averageViewers, followed: new Set(followed?.map((ch) => ch.slug)),
+  }, visible.channel, shown), [filters, now, followed, visible, shown]);
+  const first = useMemo(() => page.data && select(page.data.items), [page.data, select]);
+  const categories = useQuery<Category[]>("categories", api.categoriesTop, 2 * 60_000);
+  const fallback = useMemo(() => {
+    if (!category || !first || first.length || filters.follow === "only") return;
+    const pool = categories.data?.filter(c => c.slug !== category && visible.category(c) && c.viewers);
+    if (!pool?.length) return;
+    return pool[pool.length - 1 - day % Math.min(12, pool.length)].slug;
+  }, [category, first, filters.follow, categories.data, visible, day]);
+  const second = useQuery(
+    fallback ? `livestreams:${fallback}:${language}` : null,
+    () => api.livestreams({ category: fallback, language: language || undefined }),
+    60_000,
+  );
+  const cards = useMemo(() => first?.length ? first : second.data && select(second.data.items), [first, second.data, select]);
 
+  if (!cards?.length) return null;
   return (
-    <>
-      <StreamLanguages langs={streams.langs} />
-      {streams.loading ? <Skel h="var(--hero-height)" r={12} /> : <Featured streams={featured} />}
+    <Carousel title={t(`Small channels · ${SMALL_AUDIENCE} viewers or fewer`, `Küçük kanallar · En fazla ${SMALL_AUDIENCE} izleyici`)} className="carousel-video">
+      {cards.map((card) => <LiveTile key={card.slug} card={card} now={now} />)}
+    </Carousel>
+  );
+}
+
+function LiveNow({ now, popular, streams }: {
+  now: number; popular: LiveCard[];
+  streams: Pick<Query<LiveCard[]>, "error" | "loading" | "reload"> & { langs: string[]; items: LiveCard[] | undefined };
+}) {
+  const [expanded, setExpanded] = useState(false);
+  return (
       <Section
         className="discovery-live"
         title={t("Live now", "Canlı yayınlar")}
@@ -191,7 +291,6 @@ function LiveNow({ now }: { now: number }) {
           </div>
         )}
       </Section>
-    </>
   );
 }
 
@@ -224,8 +323,8 @@ function useResume(followed: FollowedChannel[] | undefined) {
     const saved = progress[vod.id];
     if (saved && saved.d > 0) {
       const pct = saved.t / saved.d;
-      if (started.length < 6 && pct <= 0.97) started.push({ vod, channel, progress: pct });
-    } else if (fresh.length < 8) {
+      if (pct > 0 && pct <= 0.97) started.push({ vod, channel, progress: pct });
+    } else {
       fresh.push({ vod, channel, progress: null });
     }
   }
@@ -263,17 +362,11 @@ function Broadcasts({ title, items, loading }: { title: string; items: ResumeIte
   );
 }
 
-function Resume({ followed }: { followed: FollowedChannel[] | undefined }) {
-  const { started, fresh, loading } = useResume(followed);
-  return (
-    <>
-      <Broadcasts title={t("Continue watching", "Kaldığın yerden")} items={started} />
-      <Broadcasts title={t("Recent broadcasts", "Son yayınlar")} items={fresh} loading={loading} />
-    </>
-  );
-}
-
 export function Home() {
+  const [order, setOrder] = useState(restoreOrder);
+  const streams = useDiscoveryStreams();
+  const { featured, popular } = useMemo(() => splitStreams(streams.items ?? []), [streams.items]);
+  const shown = useMemo(() => featured.concat(popular), [featured, popular]);
   const visible = useVisible();
   const me = useMe();
   const ready = useAuthReady();
@@ -285,24 +378,39 @@ export function Home() {
     ? [{ slug: ch.slug, name: ch.name, avatar: ch.avatar, ...ch.live }]
     : [],
   );
-  return (
-    <Page wide>
-      <div className="discovery">
-        <LiveNow now={now} />
+  const { started, fresh, loading } = useResume(followed.data);
+  const sections = {
+    featured: streams.loading ? <Skel h="var(--hero-height)" r={12} /> : <Featured streams={featured} />,
+    popular: <LiveNow now={now} streams={streams} popular={popular} />,
+    small: !!shown.length && <SmallChannels now={now} shown={shown} followed={followed.data} />,
+    resume: <Broadcasts title={shelves.resume} items={started} />,
+    recent: <Broadcasts title={shelves.recent} items={fresh} loading={loading} />,
+    following: <>
         {me && (followed.loading || !!liveFollowed?.length) && (
           <Carousel title={t("Live channels you follow", "Takip ettiklerin canlı")} className="carousel-video">
             {followed.loading ? <TileSkeletons n={6} /> : liveFollowed?.map((card) => <LiveTile key={card.slug} card={card} now={now} />)}
           </Carousel>
         )}
         {me && followed.error && <ErrorState error={followed.error} onRetry={followed.reload} compact />}
+        {ready && !me && <SignInLine text={t("Sign in to see the channels you follow here.", "Takip ettiğin kanalları burada görmek için giriş yap.")} />}
+    </>,
+    categories: <>
         {(cats.loading || !!categories?.length) && (
           <Carousel title={t("Popular categories", "Popüler kategoriler")} className="carousel-box">
             {categories ? categories.map((c) => <CategoryTile key={c.id} category={c} />) : <TileSkeletons n={12} box />}
           </Carousel>
         )}
         {cats.error && <ErrorState error={cats.error} onRetry={cats.reload} compact />}
-        {ready && !me && <SignInLine text={t("Sign in to see the channels you follow here.", "Takip ettiğin kanalları burada görmek için giriş yap.")} />}
-        <Resume followed={followed.data} />
+    </>,
+  };
+  return (
+    <Page wide>
+      <div className="discovery">
+        <StreamLanguages langs={streams.langs} order={order} reorder={next => {
+          setOrder(next);
+          save("homeOrder", next);
+        }} />
+        {order.map(id => <Fragment key={id}>{sections[id]}</Fragment>)}
       </div>
     </Page>
   );

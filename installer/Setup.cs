@@ -13,9 +13,9 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 
-[assembly: AssemblyTitle("RustyKick Setup")]
-[assembly: AssemblyProduct("RustyKick")]
-[assembly: AssemblyCompany("RustyKick")]
+[assembly: AssemblyTitle("KickFlex Setup")]
+[assembly: AssemblyProduct("KickFlex")]
+[assembly: AssemblyCompany("KickFlex")]
 
 sealed class Setup {
     internal readonly Window Window;
@@ -102,7 +102,7 @@ sealed class Setup {
 
     void Render(Stage stage) {
         State = stage;
-        Window.Title = Text("RustyKick Setup", "RustyKick Kurulumu");
+        Window.Title = Text("KickFlex Setup", "KickFlex Kurulumu");
         Window.Language = XmlLanguage.GetLanguage(Text("en-US", "tr-TR"));
         Get<TextBlock>("Version").Text = "v" + Package.Version + "   ·   Windows x64";
         Get<TextBlock>("LanguageName").Text = Text("Türkçe", "English");
@@ -116,16 +116,16 @@ sealed class Setup {
             var fill = Get<Border>("Fill");
             int completed = (int)stage - (int)Stage.Checking;
             fill.Width = Get<Grid>("Footer").ActualWidth * completed / 5;
-            heading.Text = Text("Installing RustyKick", "RustyKick kuruluyor");
+            heading.Text = Text("Installing KickFlex", "KickFlex kuruluyor");
         } else {
             heading.Text = Text("Setup couldn’t finish", "Kurulum tamamlanamadı");
             primary.Content = Text("Try again", "Tekrar dene");
         }
         switch (stage) {
             case Stage.Welcome:
-                heading.Text = "RustyKick";
+                heading.Text = "KickFlex";
                 detail.Text = Text("Setup adds shortcuts to your desktop and Start menu.", "Masaüstüne ve Başlat menüsüne kısayol eklenir.");
-                primary.Content = File.Exists(Install.App) ? Text("Reinstall RustyKick", "RustyKick’i yeniden kur") : Text("Install RustyKick", "RustyKick’i kur");
+                primary.Content = File.Exists(Install.App) ? Text("Reinstall KickFlex", "KickFlex’i yeniden kur") : Text("Install KickFlex", "KickFlex’i kur");
                 break;
             case Stage.Checking: detail.Text = Text("Checking your system…", "Sistem denetleniyor…"); break;
             case Stage.Runtime: detail.Text = Text("Downloading and installing Microsoft WebView2…", "Microsoft WebView2 indirilip kuruluyor…"); break;
@@ -133,12 +133,12 @@ sealed class Setup {
             case Stage.Installing: detail.Text = Text("Installing the app and creating shortcuts…", "Uygulama kuruluyor ve kısayollar oluşturuluyor…"); break;
             case Stage.Verifying: detail.Text = Text("Verifying the installed files…", "Kurulan dosyalar doğrulanıyor…"); break;
             case Stage.Ready:
-                heading.Text = Text("RustyKick is ready", "RustyKick hazır");
+                heading.Text = Text("KickFlex is ready", "KickFlex hazır");
                 detail.Text = Text("Open it here or from your desktop or Start menu.", "Buradan, masaüstünden veya Başlat menüsünden açabilirsiniz.");
-                primary.Content = Text("Open RustyKick", "RustyKick’i aç");
+                primary.Content = Text("Open KickFlex", "KickFlex’i aç");
                 break;
             case Stage.Locked:
-                heading.Text = Text("Close RustyKick", "RustyKick’i kapatın");
+                heading.Text = Text("Close KickFlex", "KickFlex’i kapatın");
                 detail.Text = Text("The app is in use. Close it and try again.", "Uygulama kullanımda. Kapatıp yeniden deneyin.");
                 break;
             case Stage.Busy: detail.Text = Text("Another setup is running. Wait for it to finish.", "Diğer kurulumun bitmesini bekleyin."); break;
@@ -153,7 +153,7 @@ sealed class Setup {
             case Stage.RegistrationFailed: detail.Text = Text("Windows couldn’t register the app or create shortcuts. Check folder permissions and try again.", "Uygulama kaydı veya kısayollar oluşturulamadı. Klasör izinlerini kontrol edip yeniden deneyin."); break;
             case Stage.Invalid: detail.Text = Text("File verification failed. Download a fresh copy of setup.", "Dosya doğrulanamadı. Kurulumu yeniden indirin."); break;
             case Stage.LaunchFailed:
-                heading.Text = Text("Couldn’t open RustyKick", "RustyKick açılamadı");
+                heading.Text = Text("Couldn’t open KickFlex", "KickFlex açılamadı");
                 detail.Text = Text("Try again or open it from the Start menu.", "Yeniden deneyin veya Başlat menüsünden açın.");
                 break;
         }

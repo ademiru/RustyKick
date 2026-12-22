@@ -1,5 +1,5 @@
 Unicode true
-Name "RustyKick"
+Name "KickFlex"
 OutFile "payload.exe"
 Icon "${ICON}"
 UninstallIcon "${ICON}"
@@ -8,10 +8,10 @@ SilentInstall silent
 AutoCloseWindow true
 SetCompressor /SOLID lzma
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "RustyKick"
-VIAddVersionKey "FileDescription" "RustyKick Setup"
+VIAddVersionKey "ProductName" "KickFlex"
+VIAddVersionKey "FileDescription" "KickFlex Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
-VIAddVersionKey "LegalCopyright" "RustyKick"
+VIAddVersionKey "LegalCopyright" "KickFlex"
 
 ; The test binary has no paths to the user's programs, shortcuts or uninstall key.
 !ifdef SANDBOX
@@ -76,17 +76,20 @@ Section
 
     SetErrorLevel 13
     ClearErrors
-    WriteRegStr HKCU "${KEY}" "DisplayName" "RustyKick"
+    WriteRegStr HKCU "${KEY}" "DisplayName" "KickFlex"
     WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
-    WriteRegStr HKCU "${KEY}" "Publisher" "RustyKick"
+    WriteRegStr HKCU "${KEY}" "Publisher" "KickFlex"
     WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
     WriteRegStr HKCU "${KEY}" "DisplayIcon" '"${APP}",0'
     WriteRegStr HKCU "${KEY}" "UninstallString" '"${REMOVE}"'
     WriteRegStr HKCU "${KEY}" "QuietUninstallString" '"${REMOVE}" /S'
     WriteRegDWORD HKCU "${KEY}" "NoModify" 1
     WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
-    CreateShortcut "${START}\RustyKick.lnk" "${APP}"
-    CreateShortcut "${DESK}\RustyKick.lnk" "${APP}"
+    ; Shortcuts from before the rename go; the new ones carry the new name.
+    Delete "${START}\RustyKick.lnk"
+    Delete "${DESK}\RustyKick.lnk"
+    CreateShortcut "${START}\KickFlex.lnk" "${APP}"
+    CreateShortcut "${DESK}\KickFlex.lnk" "${APP}"
     IfErrors fail
     SetErrorLevel 0
     Quit
@@ -113,6 +116,8 @@ Section "Uninstall"
   ClearErrors
   Delete "${APP}"
   IfErrors locked
+  Delete "${START}\KickFlex.lnk"
+  Delete "${DESK}\KickFlex.lnk"
   Delete "${START}\RustyKick.lnk"
   Delete "${DESK}\RustyKick.lnk"
   IfErrors failed
@@ -127,17 +132,17 @@ Section "Uninstall"
     SetErrorLevel 11
     StrCmp $quiet 1 done
     StrCmp $2 31 +3
-    MessageBox MB_ICONSTOP|MB_OK "Close RustyKick before trying to uninstall it again."
+    MessageBox MB_ICONSTOP|MB_OK "Close KickFlex before trying to uninstall it again."
     Quit
-    MessageBox MB_ICONSTOP|MB_OK "Önce RustyKick’i kapatın ve kaldırmayı yeniden deneyin."
+    MessageBox MB_ICONSTOP|MB_OK "Önce KickFlex’i kapatın ve kaldırmayı yeniden deneyin."
     Quit
   failed:
     SetErrorLevel 13
     StrCmp $quiet 1 done
     StrCmp $2 31 +3
-    MessageBox MB_ICONSTOP|MB_OK "Could not uninstall RustyKick. Check folder permissions and try again."
+    MessageBox MB_ICONSTOP|MB_OK "Could not uninstall KickFlex. Check folder permissions and try again."
     Quit
-    MessageBox MB_ICONSTOP|MB_OK "RustyKick kaldırılamadı. Klasör izinlerini kontrol edip yeniden deneyin."
+    MessageBox MB_ICONSTOP|MB_OK "KickFlex kaldırılamadı. Klasör izinlerini kontrol edip yeniden deneyin."
   done:
     Quit
 SectionEnd

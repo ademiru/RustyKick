@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "../lib/i18n";
-import { player, registerSlot, setFullscreen, togglePlay, usePlayer, type SlotName } from "../state/player";
+import { useFrameSamples } from "./FramePreview";
+import { player, playVod, registerSlot, setFullscreen, togglePlay, usePlayer, type SlotName } from "../state/player";
 import { Button } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { StatsOverlay, useAwake, VideoControls, wheelVolume } from "./VideoControls";
@@ -10,7 +11,8 @@ const DBL_MS = 220;
 function StateOverlay({ compact }: { compact?: boolean }) {
   const phase = usePlayer((s) => s.phase);
   const error = usePlayer((s) => s.error);
-  const kind = usePlayer((s) => s.source?.kind);
+  const source = usePlayer((s) => s.source);
+  const recording = usePlayer((s) => s.recording);
   const [slow, setSlow] = useState(false);
 
   // Only mention buffering when it lasts; short stalls stay silent.
@@ -36,8 +38,18 @@ function StateOverlay({ compact }: { compact?: boolean }) {
   if (phase === "ended")
     return (
       <div className="surface-state">
-        {kind === "live" ? (
-          <span>{t("Stream ended", "Yayın sona erdi")}</span>
+        {source?.kind === "live" ? (
+          <>
+            <span>{t("Stream ended", "Yayın sona erdi")}</span>
+            {recording && (
+              <Button variant="primary" icon="play" onClick={(e) => {
+                e.stopPropagation();
+                void playVod(source.channel, recording);
+              }}>
+                {t("Watch recording", "Kaydı izle")}
+              </Button>
+            )}
+          </>
         ) : (
           <Button icon="play" onClick={(e) => (e.stopPropagation(), togglePlay())}>
             {t("Replay", "Tekrar oynat")}
@@ -75,6 +87,8 @@ export function VideoSurface({
   const root = useRef<HTMLDivElement>(null);
   const clickTimer = useRef(0);
   const awake = useAwake(root);
+  const ownsVideo = usePlayer(s => s.slot === slot);
+  useFrameSamples(ownsVideo && !compact);
 
   // Scrolled out of sight, the page's player gives the video up and it moves to the corner.
   const [inView, setInView] = useState(true);

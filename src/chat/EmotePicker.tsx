@@ -15,7 +15,8 @@ const tabs = [
   ["recent", recentLabel],
 ] as const;
 
-export function EmotePicker({ sets, error, onRetry, onPick, onClose, anchor }: {
+export function EmotePicker({ sets, error, onRetry, onPick, onClose, anchor, initialTab }: {
+  initialTab: "all" | "favorites";
   sets: EmoteSet[] | undefined;
   error: ApiError | null;
   onRetry: () => void;
@@ -24,7 +25,7 @@ export function EmotePicker({ sets, error, onRetry, onPick, onClose, anchor }: {
   anchor: HTMLElement | null;
 }) {
   const [q, setQ] = useState("");
-  const [tab, setTab] = useState<typeof tabs[number][0]>("all");
+  const [tab, setTab] = useState<typeof tabs[number][0]>(initialTab);
   const [favorites, setFavorites] = useState(() => load<number[]>("favoriteEmotes", [], arrayOf(isNum)));
   const [recent] = useState(() => load<number[]>("recentEmotes", [], arrayOf(isNum)));
   const ref = useRef<HTMLDivElement>(null);
@@ -58,10 +59,10 @@ export function EmotePicker({ sets, error, onRetry, onPick, onClose, anchor }: {
     const fav = { name: favoritesLabel, emotes: collect(favorites) };
     const sections = tab === "favorites" ? [fav] : tab === "recent"
       ? [{ name: recentLabel, emotes: collect(recent) }]
-      : needle ? all : [fav, ...all];
+      : needle ? all : [fav, { name: recentLabel, emotes: collect(recent).filter(e => !starred.has(e.id)) }, ...all];
     return sections.map(s => ({ ...s, emotes: needle ? s.emotes.filter(e => e.name.toLowerCase().includes(needle)) : s.emotes }))
       .filter(s => s.emotes.length);
-  }, [sets, catalog, favorites, recent, tab, needle]);
+  }, [sets, catalog, favorites, starred, recent, tab, needle]);
 
   function toggle(id: number) {
     const next = starred.has(id) ? favorites.filter(n => n !== id) : [id, ...favorites];

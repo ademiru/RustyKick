@@ -113,7 +113,7 @@ async fn session(kick: &Kick, w: Watching, on_state: &OnState) -> Result<()> {
         .map_err(|e| ApiError::internal(format!("viewer socket: {e}")))?;
     request.headers_mut().insert("Origin", HeaderValue::from_static("https://kick.com"));
     request.headers_mut().insert("User-Agent", HeaderValue::from_static("Mozilla/5.0"));
-    let (ws, _) = timeout(Duration::from_secs(15), tokio_tungstenite::connect_async(request))
+    let (ws, _) = timeout(Duration::from_secs(15), crate::net::websocket(request))
         .await
         .map_err(|_| ApiError::new(ErrorKind::Network, "viewer socket timed out"))?
         .map_err(|e| ApiError::new(ErrorKind::Network, format!("viewer socket: {e}")))?;

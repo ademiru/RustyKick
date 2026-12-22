@@ -1,6 +1,6 @@
-# RustyKick: frontend ↔ backend contract
+# KickFlex: frontend ↔ backend contract
 
-RustyKick is a Windows desktop client for Kick: live video, chat, followed channels, past broadcasts, clips, categories and search, signed in with the user's own kick.com account.
+KickFlex is a Windows desktop client for Kick: live video, chat, followed channels, past broadcasts, clips, categories and search, signed in with the user's own kick.com account.
 
 - **Backend:** `crates/kick-core` is UI-agnostic Rust that talks to Kick. `src-tauri` exposes it as Tauri commands and events.
 - **Frontend:** React and TypeScript in `src/`, rendered in WebView2. All Kick data comes through the commands below.
@@ -80,6 +80,7 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `categories_top` | `{}` | `Category[]` with `viewers`, sorted by viewers |
 | `search` | `{ query }` | `SearchResult` |
 | `chat_history` | `{ channelId }` | `ChatMessage[]`, oldest first. Also emits `chat:pinned` with the chat's current pin (or `null`) |
+| `vod_chat` | `{ channelId, startMs }` | `ChatMessage[]` for the five-second window starting at UTC epoch milliseconds `startMs`, oldest first. No live subscription or writing during replay. |
 | `channel_emotes` | `{ slug }` | `EmoteSet[]` |
 
 ### Session: kick.com account
@@ -90,7 +91,7 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `viewer_level` | `{}` | `{level: number, progressXp: number \| null, xpToNextLevel: number \| null, badge: string \| null}` from Kick |
 | `channel_points` | `{slug}` | `number` — the signed-in viewer's channel balance, not hours watched |
 | `watch_presence` | `{ channelId: number \| null, livestreamId: number \| null }` | `null`. While set, keeps Kick's viewer socket open for that live stream exactly as kick.com's player does (handshake 15 s, ping 30 s, `tracking.user.watch.livestream` every 120 s), so Kick credits watch time. The frontend sets it only while its player plays that stream for the signed-in viewer and clears it otherwise. Emits `presence: boolean` (socket up or not). |
-| `auth_login` | `{ language?: "en" \| "tr" }` | `Me`. Opens RustyKick's own login window on kick.com and resolves once the session is captured; rejects with `invalid` if the user closes the window |
+| `auth_login` | `{ language?: "en" \| "tr" }` | `Me`. Opens KickFlex's own login window on kick.com and resolves once the session is captured; rejects with `invalid` if the user closes the window |
 | `auth_logout` | `{}` | `null`. Clears the session and the login webview's cookies |
 | `followed_list` | `{}` | `FollowedChannel[]`, live first by viewers, then offline by name |
 | `follow_set` | `{ slug, follow }` | `null` on acceptance. No automatic retries. |
@@ -138,6 +139,10 @@ All realtime payloads carry `channelId`.
 | `channel:host` | `{ channelId, target: { slug, name } }`. The watched channel is hosting another channel |
 | `auth:changed` | `Me \| null` |
 
+## Connection checks
+
+`network_status` returns the app's secure DNS preference. `network_dns { enabled }` persists it for new native connections. `network_check` compares system and DNS-over-HTTPS resolution and TCP reachability on port 443 for Kick, its API and the latest allowed media host. It accepts no host input and returns `{ verdict, secureDns, hosts: [{ host, system, secure }] }` with `{ addresses, reachable }` probes. A successful connection does not prove playback. After three consecutive network errors `network:trouble` prompts the viewer to check; the test is opt-in.
+
 ## Live media
 
 `media_stream { id, url, onPiece: Channel }` fetches a live playlist or segment as kick.com's player would and hands over the bytes **as they arrive**; it resolves to `{ status, bytes }` at the end. `media_abort { id }` cancels it. Only `https` URLs on `kick.com`, `*.kick.com`, `*.live-video.net` and `*.ttvnw.net`.
@@ -156,7 +161,7 @@ Delay comes from three places, and the player handles each:
 | `grab_control` | `{ id, action: "stop" \| "pause" \| "resume" }` | `null` |
 | `screenshot_save` | raw PNG body, ASCII `x-name` header | the file's path |
 
-Files are the original stream (`.ts`, or `.mp4` where it has an init map) in Videos\RustyKick and Pictures\RustyKick. A live recording also includes what the playlist still holds from just before.
+Files are the original stream (`.ts`, or `.mp4` where it has an init map) in Videos\KickFlex and Pictures\KickFlex. A live recording also includes what the playlist still holds from just before.
 
 ### Application updates
 

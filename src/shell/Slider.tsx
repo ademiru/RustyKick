@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { FramePreview } from "./FramePreview";
 
 /**
  * Thin 3 px track with a white fill and a knob that appears on hover/drag.
@@ -13,6 +14,7 @@ export function Slider({
   onInput,
   onCommit,
   format,
+  previewTime,
   step = 0.05,
   className,
 }: {
@@ -23,6 +25,7 @@ export function Slider({
   onInput?: (v: number) => void;
   onCommit?: (v: number) => void;
   format?: (v: number) => string;
+  previewTime?: (v: number) => number;
   step?: number;
   className?: string;
 }) {
@@ -110,7 +113,9 @@ export function Slider({
       </div>
       <div className="slider-knob" />
       {format && !disabled && (drag ?? hover) !== null && (
-        <div className="slider-bubble tnum" style={{ left: `${(drag ?? hover)! * 100}%` }}>
+        <div className="slider-bubble tnum" style={{ left: previewTime
+          ? `clamp(40px, ${(drag ?? hover)! * 100}%, 100% - 40px)` : `${(drag ?? hover)! * 100}%` }}>
+          {previewTime && <FramePreview time={previewTime((drag ?? hover)!)} />}
           {format((drag ?? hover)!)}
         </div>
       )}

@@ -52,20 +52,25 @@
 
 .chat-completions small { margin-left: auto; color: var(--t3); }
 
+.msg-activity[data-kind="sub"] { --event: var(--accent); }
+.msg-activity[data-kind="gift"] { --event: #e8bc6a; }
+.msg-activity[data-kind="raid"] { --event: #bda5ff; }
+
 .msg-activity {
   display: flex;
   gap: 10px;
   margin: 4px 8px;
   padding: 7px 10px;
   border-radius: var(--r8);
-  background: var(--s3);
+  background: color-mix(in srgb, var(--event, var(--accent)) 8%, var(--s1));
+  box-shadow: inset 2px 0 var(--event, var(--accent));
   color: var(--t2);
 }
 
 .msg-activity > .icon {
   flex: none;
   margin-top: 2px;
-  color: var(--accent);
+  color: var(--event, var(--accent));
 }
 
 .msg-activity > div { min-width: 0; }

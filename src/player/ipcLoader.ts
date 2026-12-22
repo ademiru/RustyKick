@@ -13,8 +13,8 @@ import { rewriteLivePlaylist, type LivePlaylist } from "./playlist";
 export type FragmentReport = { level: number; duration: number; bytes: number; ms: number };
 
 export type LoaderHooks = {
-  onPlaylist(p: LivePlaylist): void;
-  onFragment(r: FragmentReport): void;
+  onPlaylist?(p: LivePlaylist): void;
+  onFragment?(r: FragmentReport): void;
 };
 
 let nextId = Math.floor(Math.random() * 0x7fffffff);
@@ -67,7 +67,7 @@ export function createIpcLoader(hooks: LoaderHooks): HlsConfig["loader"] {
         if (context.responseType === "arraybuffer") {
           data = callbacks.onProgress ? new ArrayBuffer(0) : join(pieces, stats.loaded);
           if (frag) {
-            hooks.onFragment({
+            hooks.onFragment?.({
               level: frag.level,
               duration: frag.duration,
               bytes: stats.loaded,
@@ -78,7 +78,7 @@ export function createIpcLoader(hooks: LoaderHooks): HlsConfig["loader"] {
           data = new TextDecoder().decode(join(pieces, stats.loaded));
           if (type === "level") {
             const playlist = rewriteLivePlaylist(data);
-            hooks.onPlaylist(playlist);
+            hooks.onPlaylist?.(playlist);
             data = playlist.text;
           }
         }

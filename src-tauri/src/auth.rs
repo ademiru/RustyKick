@@ -143,7 +143,7 @@ pub async fn follow_window(app: &AppHandle, slug: &str, follow: bool, turkish: b
         (false, false) => "Unfollow and close this window",
     };
     let window = WebviewWindowBuilder::new(app, FOLLOW_WINDOW, WebviewUrl::External(blank))
-        .title(format!("RustyKick · {slug} · {prompt}"))
+        .title(format!("KickFlex · {slug} · {prompt}"))
         .inner_size(860.0, 650.0)
         .parent(&main).map_err(error)?
         .center()

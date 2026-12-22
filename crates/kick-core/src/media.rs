@@ -59,6 +59,9 @@ impl Kick {
         if !allowed(&url) {
             return Err(ApiError::new(ErrorKind::Blocked, "host not allowed"));
         }
+        if let Some(host) = url.host_str() {
+            crate::net::note_media_host(host);
+        }
         let request = self
             .http
             .client()
@@ -66,10 +69,12 @@ impl Kick {
             .timeout(TOTAL_TIMEOUT)
             .header(header::ORIGIN, "https://kick.com")
             .header(header::REFERER, "https://kick.com/");
-        let response = match tokio::time::timeout(IDLE_TIMEOUT, request.send()).await {
-            Ok(response) => response?,
-            Err(_) => return Err(ApiError::new(ErrorKind::Network, "media did not answer")),
+        let result = match tokio::time::timeout(IDLE_TIMEOUT, request.send()).await {
+            Ok(response) => response.map_err(ApiError::from),
+            Err(_) => Err(ApiError::network("media did not answer")),
         };
+        crate::net::note(result.as_ref().map(|_| ()));
+        let response = result?;
         let status = response.status().as_u16();
         let content_type =
             response.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map(str::to_owned);

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "RustyKick",
+  "productName": "KickFlex",
   "version": "../package.json",
   "identifier": "com.kicik.app",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "RustyKick",
+        "title": "KickFlex",
         "width": 1440,
         "height": 900,
         "minWidth": 1100,
@@ -33,6 +33,6 @@
     "targets": [
       "nsis"
     ],
-    "icon": ["icons/rustykick.ico", "icons/rustykick.png"]
+    "icon": ["icons/kickflex.ico", "icons/kickflex.png"]
   }
 }

@@ -12,6 +12,7 @@ mod error;
 mod http;
 mod media;
 mod moderation;
+pub mod net;
 mod parse;
 mod presence;
 pub mod rewards;

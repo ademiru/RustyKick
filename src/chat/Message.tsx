@@ -1,7 +1,7 @@
 import { memo, useEffect, useState, type ReactNode } from "react";
 import type { Activity, ChatMessage, SubscriberBadge, Token } from "../api/types";
 import { nameColor } from "../lib/color";
-import { fmtInt } from "../lib/format";
+import { fmtClock, fmtInt } from "../lib/format";
 import { locale, t } from "../lib/i18n";
 import { openUser } from "../shell/panels";
 import { copyText, openExternal } from "../state/actions";
@@ -81,7 +81,8 @@ export type MessageActions = {
   colors: boolean;
   deleted: DeletedStyle;
   onReply: ((m: ChatMessage) => void) | null;
-  onMention: (username: string) => void;
+  onMention: ((username: string) => void) | null;
+  replayStart?: number;
   /** Only for moderators. */
   onDelete: ((m: ChatMessage) => void) | null;
   frames: string[];
@@ -233,7 +234,7 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
     openMenu(anchor, [
       { header: name },
       ...(actions.onReply ? [{ label: replyLabel, icon: "reply" as const, onSelect: () => actions.onReply!(m) }] : []),
-      ...(actions.me ? [{ label: t("Mention", "Bahset"), icon: "chat" as const, onSelect: () => actions.onMention(name) }] : []),
+      ...(actions.me && actions.onMention ? [{ label: t("Mention", "Bahset"), icon: "chat" as const, onSelect: () => actions.onMention!(name) }] : []),
       { label: t("Copy message", "Mesajı kopyala"), icon: "copy", onSelect: () => void copyText(plainText(m.tokens), t("Message copied", "Mesaj kopyalandı")) },
       { label: t("Copy username", "Kullanıcı adını kopyala"), icon: "copy", onSelect: () => void copyText(name, t("Username copied", "Kullanıcı adı kopyalandı")) },
       { sep: true },
@@ -293,18 +294,24 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
       )}
       {always && acts}
       <div className="msg-body">
-        {actions.times && <span className="msg-time tnum">{hm.format(new Date(m.at))}</span>}
+        {actions.times && <span className="msg-time tnum">{actions.replayStart !== undefined
+          ? fmtClock((Date.parse(m.at) - actions.replayStart) / 1000)
+          : hm.format(new Date(m.at))}</span>}
         {actions.badges && m.badges.length > 0 && (
           <BadgeRow badges={m.badges} subscriberBadges={actions.subscriberBadges} />
         )}
-        <button
-          type="button"
-          className="msg-name"
-          style={actions.colors ? { color: nameColor(m.user.color, m.user.username) } : undefined}
-          onClick={(e) => openUser(e.currentTarget, m.user.username, actions.slug)}
-        >
-          {m.user.username}
-        </button>
+        {actions.replayStart !== undefined ? (
+          <span className="msg-name" style={actions.colors ? { color: nameColor(m.user.color, m.user.username) } : undefined}>{m.user.username}</span>
+        ) : (
+          <button
+            type="button"
+            className="msg-name"
+            style={actions.colors ? { color: nameColor(m.user.color, m.user.username) } : undefined}
+            onClick={(e) => openUser(e.currentTarget, m.user.username, actions.slug)}
+          >
+            {m.user.username}
+          </button>
+        )}
         <span className="msg-text">{row.deleted && actions.deleted === "label" ? <em className="msg-gone">{t("message deleted", "mesaj silindi")}</em> : <Tokens tokens={m.tokens} />}</span>
       </div>
       {!always && acts}

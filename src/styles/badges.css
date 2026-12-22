@@ -7,9 +7,9 @@
   max-width: calc(100% - 5px);
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  margin-inline-end: 5px;
-  vertical-align: middle;
+  gap: .18em;
+  margin-inline-end: .38em;
+  vertical-align: calc(.36em - var(--badge-size) / 2);
   user-select: none;
 }
 

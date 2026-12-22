@@ -44,6 +44,8 @@ const isNotes = (v: unknown): v is Record<string, string> => isObj(v) && Object.
 
 export const library = createStore({
   pinned: load("pinned", [] as ChannelRef[], arrayOf(isChannelRef)),
+  /** Custom order is independent of the original pin dates. New pins follow the ordered ones. */
+  pinOrder: load("pinOrder", [] as string[], arrayOf(isStr)),
   bells: load("bells", [] as ChannelRef[], arrayOf(isChannelRef)),
   recent: load("recent", [] as RecentItem[], arrayOf(isRecent)),
   searches: load("searches", [] as string[], arrayOf(isStr)),
@@ -59,10 +61,20 @@ persist(library);
 const ref = (c: ChannelRef): ChannelRef => ({ slug: c.slug, name: c.name, avatar: c.avatar });
 
 export function togglePin(c: ChannelRef): boolean {
-  const { pinned } = library.get();
+  const { pinned, pinOrder } = library.get();
   const on = pinned.some((p) => p.slug === c.slug);
-  library.set({ pinned: on ? pinned.filter((p) => p.slug !== c.slug) : [...pinned, ref(c)] });
+  library.set({
+    pinned: on ? pinned.filter((p) => p.slug !== c.slug) : [...pinned, ref(c)],
+    pinOrder: on && pinOrder.length ? pinOrder.filter((slug) => slug !== c.slug) : pinOrder,
+  });
   return !on;
+}
+
+export function movePin(list: readonly ChannelRef[], from: number, to: number) {
+  if (from === to || !list[from] || !list[to]) return;
+  const pinOrder = list.map((channel) => channel.slug);
+  pinOrder.splice(to, 0, ...pinOrder.splice(from, 1));
+  library.set({ pinOrder });
 }
 
 export function toggleBell(c: ChannelRef): boolean {

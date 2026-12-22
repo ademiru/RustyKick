@@ -1,12 +1,12 @@
-# <img src="src-tauri/icons/rustykick.png" width="40" height="40" align="absmiddle" alt=""> RustyKick
+# <img src="src-tauri/icons/kickflex.png" width="40" height="40" align="absmiddle" alt=""> KickFlex
 
 **English** · [Türkçe](README.tr.md)
 
-RustyKick is an independent Kick desktop client for Windows. Watch live streams, past broadcasts and clips, or read chat without signing in. Sign in with your Kick account to follow channels and send messages. RustyKick is not an official Kick application.
+KickFlex is an independent Kick desktop client for Windows. Watch live streams, past broadcasts and clips, or read chat without signing in. Sign in with your Kick account to follow channels and send messages. KickFlex is not an official Kick application.
 
 ## Installation
 
-RustyKick requires Windows x64 and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Choose one download from the [latest release](https://github.com/ademiru/RustyKick/releases/latest):
+KickFlex requires Windows x64 and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Choose one download from the [latest release](https://github.com/ademiru/RustyKick/releases/latest):
 
 - [Download the installer](https://github.com/ademiru/RustyKick/releases/latest/download/RustyKick-Setup.exe) — `RustyKick-Setup.exe` installs the app for your Windows account under `%LOCALAPPDATA%\Programs\RustyKick` and creates desktop and Start menu shortcuts.
 - [Download the portable app](https://github.com/ademiru/RustyKick/releases/latest/download/RustyKick.exe) — run `RustyKick.exe` from a folder you can write to so the updater can replace it.
@@ -17,18 +17,30 @@ You don't need to download `update.json` or `Kicik.exe`. The former contains upd
 
 Press `Ctrl+K` to search for a channel or category. Filter streams by language, viewer count, time on air or words in the title. When you browse away from a channel, playback continues in a draggable mini player.
 
-**Watch time and rewards:** Signed in, watching a live stream in RustyKick's own player earns [Kick level XP](https://help.kick.com/en/articles/15332522-level-badges) the same way kick.com does: the player reports the stream to Kick while it plays and stops when you pause or leave. The channel page shows **Earning level XP**, and the level chip in the top bar glows and refreshes every two minutes. Kick credits about 4 XP every two minutes. [Channel points](https://help.kick.com/en/articles/10709188-guide-to-channel-points) build up the same way (about 20 every five minutes). The channel page also shows how long you have followed, your subscription and the subs you gifted there. Click your channel points to spend them on the streamer's rewards.
+- **Settings → Appearance:** disable the mini player to stop playback when leaving a channel. Set quiet hours for in-app live alerts and mention sounds. The test notification still works during quiet hours. Equal start and end times mute the whole day.
+- **Settings → Stream → Connection:** compare system and secure DNS for Kick and the last live media host. Testing or enabling secure DNS sends hostnames to Cloudflare, with Google as backup. If neither answers, normal lookups fall back to system DNS. The switch applies to new KickFlex API, chat and live playback connections, not Windows, sign-in pages or direct WebView downloads.
+- When a broadcast ends, **Watch recording** appears if Kick makes the matching replay available during the next five minutes. A missing or inaccessible replay will not be replaced with a different broadcast.
+- When watching a past broadcast, the read-only **Chat replay** follows playback and seeking. Scroll up to read, then choose **Sync with video** to return. Availability depends on Kick’s chat archive.
 
-**Rewards** (in the sidebar) gathers your Kick level with an hourly XP chart RustyKick keeps for you, your watch streak, the daily, weekly and event chests (open them in the app, with Kick's own roulette), drops with their progress and claim buttons, and your collection. The sidebar shows a count when something is ready to claim.
+**Watch time and rewards:** Signed in, watching a live stream in KickFlex's own player earns [Kick level XP](https://help.kick.com/en/articles/15332522-level-badges) the same way kick.com does: the player reports the stream to Kick while it plays and stops when you pause or leave. The channel page shows **Earning level XP**, and the level chip in the top bar glows and refreshes every two minutes. Kick credits about 4 XP every two minutes. [Channel points](https://help.kick.com/en/articles/10709188-guide-to-channel-points) build up the same way (about 20 every five minutes). The channel page also shows how long you have followed, your subscription and the subs you gifted there. Click your channel points to spend them on the streamer's rewards.
+
+**Rewards** (in the sidebar) gathers your Kick level with an hourly XP chart KickFlex keeps for you, your watch streak, the daily, weekly and event chests (open them in the app, with Kick's own roulette), drops with their progress and claim buttons, and your collection. The sidebar shows a count when something is ready to claim.
 
 - **Settings → Appearance** lets you choose Kick green (default), OLED or Rust. To switch from English to Turkish, select **Language → Türkçe → Apply and reload**. This reloads the interface and stops playback. Theme changes take effect immediately without changing video colors.
 - If playback stutters, try **Settings → Stream → Live latency → Balanced** or **Stable**.
 - In theater mode, place chat beside the video or over it. Use **Settings → Filters** to highlight or hide words and users.
-- Resume past broadcasts from your viewing history. Recordings and downloads go to `Videos\RustyKick`; screenshots go to `Pictures\RustyKick`.
+- Resume past broadcasts from your viewing history. Recordings and downloads go to `Videos\KickFlex`; screenshots go to `Pictures\KickFlex`.
+
+Home highlights smaller live channels with up to 100 viewers when they match your filters. Free follows and paid or gifted subscriptions are separate. **Manage subscriptions** opens Kick for paid subscriptions; unfollowing does not cancel billing.
+
+**Layout and previews:** Use Arrange Home to reorder shelves. Drag the handles beside pinned channels to reorder them, or use ↑ and ↓ on a handle. Drag either panel edge to resize; double-click to reset. Appearance includes a compact sidebar and a switch for muted live previews.
+
+Hover over the timeline for a recording or clip preview, or a recently watched frame on live streams. **Stream → Ambient light** samples the video colors and is off by default.
 
 ### Keyboard shortcuts
 
 - `Ctrl+K` or `/` opens search. `Alt+←` and `Alt+→` navigate back and forward. `F5` refreshes the page.
+- `Ctrl+,` opens settings. In the chat input, `Ctrl+E` opens favorite emotes, as does right-clicking the emote button.
 - Middle-click or `Ctrl`+click a channel to open it in a background tab. `Ctrl+T` opens a tab, `Ctrl+W` closes it, `Ctrl+Tab` goes to the next one and `Ctrl+1`–`9` picks one. Only the tab you are on plays.
 - **Multi-view** plays up to six streams at once. Click a picture (or press `1`–`6`) to hear it and open its chat; unmute others from their own bar. `F` is full screen. The split button in the chat header shows a second chat below the first.
 - In multi-view, the **XP** button chooses the stream that earns Kick XP, whichever one you are listening to. Kick counts one stream at a time. If the chosen one goes offline, another stands in until it is back.
@@ -47,18 +59,18 @@ Press `Ctrl+K` to search for a channel or category. Filter streams by language, 
 
 ## Updates
 
-RustyKick checks GitHub on startup and every 15 minutes while running. It downloads new releases in the background. When a verified update is ready, the top bar shows **Update** and the version number.
+KickFlex checks GitHub on startup and every 15 minutes while running. It downloads new releases in the background. When a verified update is ready, the top bar shows **Update** and the version number.
 
 - **Update now:** click the button to install and restart. Finish active recordings and downloads first.
-- **Keep watching:** close RustyKick normally when you're finished. The update installs on exit, and the next launch uses the new version.
+- **Keep watching:** close KickFlex normally when you're finished. The update installs on exit, and the next launch uses the new version.
 
 The in-app updater verifies an Ed25519 signature over the version and SHA-256 digest. It only installs a newer stable release whose executable matches the signed digest. This verification is separate from Windows code signing.
 
 ## Account and privacy
 
-Signing in opens Kick's sign-in page in a private window. RustyKick stores the session token in Windows Credential Manager and removes it when you sign out. Preferences, searches, viewing history and playback positions stay on this device after sign-out. Clear your viewing history from **Recently watched**.
+Signing in opens Kick's sign-in page in a private window. KickFlex stores the session token in Windows Credential Manager and removes it when you sign out. Preferences, searches, viewing history and playback positions stay on this device after sign-out. Clear your viewing history from **Recently watched**.
 
-Playback, chat and account actions depend on Kick's services. Rate limits or service changes may interrupt individual features. If Kick restricts a follow request, RustyKick opens the channel in an in-app window so you can confirm the action.
+Playback, chat and account actions depend on Kick's services. Rate limits or service changes may interrupt individual features. If Kick restricts a follow request, KickFlex opens the channel in an in-app window so you can confirm the action.
 
 ## Development
 

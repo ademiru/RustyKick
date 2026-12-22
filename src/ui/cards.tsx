@@ -1,4 +1,5 @@
-import type { MouseEvent, ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
+import { LivePreview } from "./LivePreview";
 import type { Category, Clip, Vod } from "../api/types";
 import { fmtClock, fmtCompact, fmtDate, fmtInt, uptime } from "../lib/format";
 import { t } from "../lib/i18n";
@@ -71,14 +72,18 @@ export function StreamViewers({ card }: { card: LiveTileData }) {
 }
 
 export function LiveTile({ card, now, showCategory = true }: { card: LiveTileData; now: number; showCategory?: boolean }) {
+  const [hovered, setHovered] = useState(false);
   return (
     <button
       type="button"
       className="tile tile-live"
+      onPointerEnter={e => setHovered(e.pointerType === "mouse")}
+      onPointerLeave={() => setHovered(false)}
       onClick={() => watchLive(card.slug)}
       onContextMenu={channelContext(card)}
     >
       <Thumb src={card.thumbnail} ratio="video">
+        {hovered && <LivePreview slug={card.slug} active />}
         <LiveBadge />
         <span className="stream-stats">
           <StreamViewers card={card} />
@@ -156,7 +161,7 @@ export function VodTile({
           </span>
         )}
         {progress != null && (
-          <span className="stream-progress">
+          <span className="stream-progress" role="progressbar" aria-label={t("Watched", "İzlenen")} aria-valuenow={Math.round(progress * 100)}>
             <span style={{ width: `${progress * 100}%` }} />
           </span>
         )}

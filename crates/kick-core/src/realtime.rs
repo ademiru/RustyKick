@@ -616,7 +616,7 @@ impl Driver {
         // Kick's realtime server refuses any other Origin (403).
         request.headers_mut().insert("Origin", HeaderValue::from_static("https://kick.com"));
         request.headers_mut().insert("User-Agent", HeaderValue::from_static("Mozilla/5.0"));
-        let (ws, _) = timeout(STEP_TIMEOUT, tokio_tungstenite::connect_async(request))
+        let (ws, _) = timeout(STEP_TIMEOUT, crate::net::websocket(request))
             .await
             .map_err(|_| Failure::Retry)?
             .map_err(|err| {

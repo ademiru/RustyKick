@@ -55,12 +55,12 @@ export function UserCard({ username, slug, anchor }: { username: string; slug: s
   return (
     <Popover anchor={anchor} onClose={closePanel} className="usercard" label={username} side="left">
       <header className="usercard-head">
-        <Avatar src={u?.avatar ?? null} name={username} size={44} />
+        <Avatar src={u?.avatar ?? null} name={username} size={48} />
         <div className="field-text">
           <button type="button" className="usercard-name" data-tip={t("Copy username", "Kullanıcı adını kopyala")} onClick={() => void copyText(username, t("Username copied", "Kullanıcı adı kopyalandı"))}>
             {username}
           </button>
-          <span className="field-hint">
+          <span className="usercard-role" data-restricted={u?.banned ? "" : undefined}>
             {u?.banned ? t("Banned or timed out", "Yasaklı veya susturulmuş")
               : u?.owner ? t("Broadcaster", "Yayıncı")
               : u?.moderator ? t("Moderator", "Moderatör")
@@ -73,6 +73,7 @@ export function UserCard({ username, slug, anchor }: { username: string; slug: s
           tip={t("Open on kick.com", "kick.com'da aç")}
           onClick={() => openExternal(kickUrl(u?.slug ?? key))}
         />
+        <IconButton variant="glyph" icon="close" tip={t("Close", "Kapat")} tipKey="Esc" onClick={closePanel} />
       </header>
       <dl className="usercard-facts tnum">
         {user.error ? (

@@ -6,6 +6,7 @@ import { t } from "../lib/i18n";
 import { ulid } from "../lib/ulid";
 import { useQuery } from "../lib/query";
 import { useStanding } from "../chat/role";
+import { openExternal } from "../state/actions";
 import { handleSessionError, signIn, useMe } from "../state/auth";
 import { usePlayer } from "../state/player";
 import { usePresence } from "../state/presence";
@@ -50,18 +51,30 @@ function Standing({ channel }: { channel: Channel }) {
       {data.followingSince && (
         <span className="kick-fact" data-tip={t(`Following since ${fmtDate(data.followingSince)}`, `${fmtDate(data.followingSince)} tarihinden beri takipte`)}>
           <Icon name="heartFill" size={14} />
-          {t(`Following · ${duration(data.followingSince)}`, `Takipte · ${duration(data.followingSince)}`)}
+          {t(`Free follow · ${duration(data.followingSince)}`, `Ücretsiz takip · ${duration(data.followingSince)}`)}
         </span>
       )}
       {(sub || data.subscribedMonths > 0) && (
         <span className="kick-fact" data-on={sub ? "" : undefined}
           data-tip={sub && data.subscriptionEnds ? t(`Ends ${fmtDate(data.subscriptionEnds)}`, `${fmtDate(data.subscriptionEnds)} tarihinde bitiyor`) : undefined}>
           <Icon name="kick" size={14} />
-          {sub
-            ? t(`Subscribed${sub === "gift" ? " (gift)" : ""}`, `Abone${sub === "gift" ? " (hediye)" : ""}`)
+          {sub === "paid" ? t("Paid subscription", "Ücretli abonelik")
+            : sub === "gift" ? t("Gift subscription", "Hediye abonelik")
+            : sub ? t("Subscribed", "Abone")
             : t("Former subscriber", "Eski abone")}
           {data.subscribedMonths > 0 && <b>{t(`${data.subscribedMonths} mo`, `${data.subscribedMonths} ay`)}</b>}
         </span>
+      )}
+      {sub === "paid" && (
+        <button
+          type="button"
+          className="kick-manage"
+          onClick={() => openExternal("https://kick.com/transactions/subscriptions")}
+          data-tip={t("Manage paid subscriptions on kick.com", "Ücretli aboneliklerini kick.com’da yönet")}
+        >
+          {t("Manage subscriptions", "Abonelikleri yönet")}
+          <Icon name="external" size={14} />
+        </button>
       )}
       {data.giftedSubs > 0 && (
         <span className="kick-fact">

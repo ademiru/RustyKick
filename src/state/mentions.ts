@@ -1,4 +1,5 @@
 import type { ChatMessage } from "../api/types";
+ import { notificationsQuiet } from "./notifications";
 import { prefs } from "./prefs";
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -48,7 +49,7 @@ let lastChime = 0;
 
 /** Two short soft notes; at most once every two seconds. */
 export function chime() {
-  if (Date.now() - lastChime < 2000) return;
+   if (Date.now() - lastChime < 2000 || notificationsQuiet()) return;
   lastChime = Date.now();
   audio ??= new AudioContext();
   const start = audio.currentTime;

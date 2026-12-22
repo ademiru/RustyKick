@@ -1,7 +1,23 @@
 .popover.usercard {
+  width: 360px;
+  padding: 16px;
+  background: var(--s0);
+  border-color: var(--line-strong);
+  backdrop-filter: none;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+.usercard .usercard-head { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.usercard .usercard-name { font: 700 17px/1.35 var(--font-display); }
+.usercard-role { font-size: 12px; color: var(--t2); }
+.usercard-role[data-restricted] { color: color-mix(in srgb, var(--live), white 35%); }
+.usercard .usercard-facts { gap: 8px; font-size: 13px; }
+.usercard .usercard-facts dd { font-weight: 600; text-align: right; }
+.usercard .usercard-note { background: var(--s1); }
+.usercard .moderate { padding-top: 14px; border-top: 1px solid var(--line-strong); }
+.usercard .moderate > .field-hint { color: var(--t1); font-size: 13px; font-weight: 650; }
+.usercard .moderate-row .btn { min-height: 32px; }
 
 .usercard > * {
   flex-shrink: 0;
@@ -89,6 +105,16 @@
   opacity: 0;
   pointer-events: none;
 }
+
+.msg-acts:not([data-always]) {
+  max-width: calc(100% - 16px);
+  flex-wrap: wrap;
+  background: var(--s2);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 2px 6px rgb(0 0 0 / .3);
+  transition: opacity var(--fast) var(--ease);
+}
+.msg:has(.msg-acts):is(:hover, :focus-within) { z-index: 1; }
 
 .msg:hover .msg-acts,
 .msg-acts:focus-within {

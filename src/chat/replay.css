@@ -1,0 +1,6 @@
+.chat-replay .chat-identity { margin-left: 6px; }
+.chat-replay .chat-subtitle { gap: 8px; }
+.chat-replay .chat-subtitle > span { white-space: nowrap; }
+.chat-replay .replay-time { color: var(--t1); }
+.chat-replay .msg-name { cursor: text; text-decoration: none; }
+.chat-replay .msg-time { white-space: nowrap; }

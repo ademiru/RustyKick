@@ -2,6 +2,7 @@ mod auth;
 mod commands;
 mod grabs;
 mod media;
+mod network;
 mod updates;
 
 use std::sync::{Arc, Mutex};
@@ -54,6 +55,7 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
+            network::start(app.handle());
             let kick = Arc::new(Kick::new()?);
             let handle = app.handle().clone();
             let (realtime, task) = Realtime::new(
@@ -116,6 +118,10 @@ pub fn run() {
             commands::categories_top,
             commands::search,
             commands::chat_history,
+            commands::vod_chat,
+            network::network_check,
+            network::network_dns,
+            network::network_status,
             commands::channel_emotes,
             commands::channel_user,
             commands::chat_rules,

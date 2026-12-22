@@ -45,7 +45,7 @@ export const ERROR_COPY: Record<ApiErrorKind, { title: string; body: string }> =
   },
   rateLimited: {
     title: t("Too many requests", "Çok fazla istek"),
-    body: t("Kick is limiting requests for a moment. RustyKick keeps trying by itself.", "Kick kısa süreliğine istekleri sınırlıyor. RustyKick kendiliğinden denemeye devam ediyor."),
+    body: t("Kick is limiting requests for a moment. KickFlex keeps trying by itself.", "Kick kısa süreliğine istekleri sınırlıyor. KickFlex kendiliğinden denemeye devam ediyor."),
   },
   invalid: {
     title: t("Invalid request", "İstek geçersiz"),

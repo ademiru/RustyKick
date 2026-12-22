@@ -1,10 +1,10 @@
-# Kick arayüzü: şikâyetler ve RustyKick'in cevabı
+# Kick arayüzü: şikâyetler ve KickFlex'in cevabı
 
-Kullanıcıların Kick'in web arayüzüyle ilgili açıkça yazdığı sorunlar ve RustyKick'te karşılıkları. Her madde bir kaynağa dayanır; "uygulandı" yazanlar uygulamada denendi.
+Kullanıcıların Kick'in web arayüzüyle ilgili açıkça yazdığı sorunlar ve KickFlex'te karşılıkları. Her madde bir kaynağa dayanır; "uygulandı" yazanlar uygulamada denendi.
 
 ## Sohbet
 
-| Şikâyet | Kaynak | RustyKick |
+| Şikâyet | Kaynak | KickFlex |
 |---|---|---|
 | Yukarı kaydırınca sohbet durmuyor, okunan satır kayıyor (Windows 11) | [r/KickStreaming, Mart 2026](https://www.reddit.com/r/KickStreaming/comments/1ruf5xv/kick_chat_wont_pause_when_scrolling_up_windows_11/) | Uygulandı: yukarıdayken gelen mesajlar bekletilir, altta "Yeni mesajlar · N" düğmesiyle en alta dönülür. |
 | Spam, aynı mesajın tekrarı, emote duvarları | [KickSanitizer](https://raw.githubusercontent.com/thened/KickSanitizer/main/README.md), [BetterChat](https://github.com/AnisAbdellatif/BetterChat) | Uygulandı: **Sade sohbet** aynı kişinin 15 sn içindeki tekrarlarını ve 5+ emoteli mesajları gizler; bahsetmeler, yanıtlar, arkadaşlar ve moderatörler her zaman görünür. Gizlenen sayısı ve "Hepsini göster" listede durur. |
@@ -13,7 +13,7 @@ Kullanıcıların Kick'in web arayüzüyle ilgili açıkça yazdığı sorunlar 
 
 ## Keşif
 
-| Şikâyet | Kaynak | RustyKick |
+| Şikâyet | Kaynak | KickFlex |
 |---|---|---|
 | Dil filtresi çalışmıyor, seçili dili sıfırlamak zor | [r/KickStreaming, Haziran 2024](https://www.reddit.com/r/KickStreaming/comments/1ddh57h/problem_with_filter_by_language/) | Uygulandı: ana sayfada kalıcı dil seçimi (Tümü / English / Türkçe / diğerleri); aynı seçim yan menüdeki önerilere de uygulanır. |
 | İstenmeyen yayıncıyı engelleme yok | [r/Kick](https://www.reddit.com/r/Kick/comments/15pciob) | Uygulandı: kanal ve kategori gizleme her listede geçerli. |
@@ -22,7 +22,7 @@ Kullanıcıların Kick'in web arayüzüyle ilgili açıkça yazdığı sorunlar 
 
 ## Oynatıcı ve VOD
 
-| Şikâyet | Kaynak | RustyKick |
+| Şikâyet | Kaynak | KickFlex |
 |---|---|---|
 | Kalite seçimi her yayında Auto'ya dönüyor | [r/KickStreaming](https://www.reddit.com/r/KickStreaming/comments/1p0eauv/theres_so_many_websitefunctionalityuseability/) | Uygulandı: seçilen kalite ve ölçülen bağlantı hızı hatırlanır. |
 | VOD konumu hatırlanmıyor | aynı kaynak | Uygulandı: kaldığın yer kaydedilir, "Son izlenenler"de devam edilir. |
@@ -33,9 +33,9 @@ Kullanıcıların Kick'in web arayüzüyle ilgili açıkça yazdığı sorunlar 
 
 ## Hesap
 
-| Konu | Kaynak | RustyKick |
+| Konu | Kaynak | KickFlex |
 |---|---|---|
-| İzleme süresi (seviye XP'si) | [Kick: seviye rozetleri](https://help.kick.com/en/articles/15332522-level-badges) | Uygulandı: RustyKick oynatıcısı canlı yayın oynarken Kick'e izlendiğini bildirir; ölçümde 2 dakikada +4 XP. |
+| İzleme süresi (seviye XP'si) | [Kick: seviye rozetleri](https://help.kick.com/en/articles/15332522-level-badges) | Uygulandı: KickFlex oynatıcısı canlı yayın oynarken Kick'e izlendiğini bildirir; ölçümde 2 dakikada +4 XP. |
 | Kanal puanı | [Kick: kanal puanları](https://help.kick.com/en/articles/10709188-guide-to-channel-points) | Uygulandı: aynı bildirimle birikir; Kick penceresi kapalıyken 15 dakikada 9.570 → 9.630 (5 dakikada +20) ölçüldü. |
 | Kanaldaki geçmişin | Kick kanal sayfası (`/channels/{id}/me`) | Uygulandı: kanal sayfasında takip süresi, abonelik (ücretli/hediye, toplam ay, bitiş tarihi) ve hediye ettiğin abonelikler. |
 | Yayıncının abone sayısı | [Kick Dev changelog](https://docs.kick.com/llms-full.txt) | Yapılamadı: `active_subscribers_count` yalnızca Kick geliştirici uygulaması (OAuth istemci kimliği ve sırrı) ile okunur; oturum token'ı kabul edilmiyor. En yüksek abone sayısı hiçbir Kick kaynağında yok. |

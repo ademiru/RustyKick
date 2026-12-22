@@ -21,6 +21,14 @@ export function useShortcuts() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
+      if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key === ",") {
+        const settings = document.querySelector<HTMLButtonElement>('.topbar [aria-keyshortcuts="Control+,"]');
+        if (settings && !e.repeat) {
+          e.preventDefault();
+          settings.click();
+        }
+        return;
+      }
       if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         e.preventDefault();
         if (e.key === "ArrowLeft") back();

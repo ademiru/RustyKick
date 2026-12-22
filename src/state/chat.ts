@@ -10,7 +10,7 @@ import { createLog } from "./chatLog";
 import { createTools } from "./chatTools";
 import { chime, isMention } from "./mentions";
 import { multiLatency } from "../multi/state";
-import { liveLatency, player } from "./player";
+import { liveLatency, player, type Source } from "./player";
 import { prefs } from "./prefs";
 
 export type Row =
@@ -62,7 +62,7 @@ export type ChatState = {
 };
 
 /** DOM cap: rendering more than this hurts scroll and insert smoothness at busy chats. */
-const MAX_ROWS = 200;
+export const MAX_ROWS = 200;
 
 let sysSeq = 0;
 const isMe = (username: string) => auth.get().me?.username.toLowerCase() === username.toLowerCase();
@@ -422,7 +422,9 @@ const ROOMS: readonly [Room, Room] = [createRoom(0), createRoom(1)];
 export const chat = ROOMS[0].chat;
 
 /** Which room is the first chat and which the one split off below it. */
-const order = createStore({ first: 0 as 0 | 1 });
+export type ReplaySource = Extract<Source, { kind: "vod" }>;
+const order = createStore({ first: 0 as 0 | 1, replay: null as ReplaySource | null });
+export const useReplaySource = () => useStore(order, (s) => s.replay);
 const placed = (first: 0 | 1) => [ROOMS[first], ROOMS[1 - first]] as const;
 export const useRooms = () => placed(useStore(order, (s) => s.first));
 
@@ -430,7 +432,8 @@ export const useRooms = () => placed(useStore(order, (s) => s.first));
  * Sets the open chat and, when split, the one below it. A chat that only changes places moves with
  * its messages and the words being typed in it.
  */
-export function setChatTargets(first: ChatTarget | null, second: ChatTarget | null) {
+export function setChatTargets(first: ChatTarget | null, second: ChatTarget | null, replay: ReplaySource | null = null) {
+  order.set({ replay });
   const [a, b] = placed(order.get().first);
   const shows = (room: Room, target: ChatTarget | null) => !!target && room.chat.get().target?.channelId === target.channelId;
   const swap = shows(b, first) || shows(a, second);
@@ -444,11 +447,12 @@ export const setChatTarget = (target: ChatTarget | null) => setChatTargets(targe
 /** The room showing a channel; the first one when none does. */
 export const roomOf = (slug: string): Room => ROOMS.find((r) => r.chat.get().target?.slug === slug) ?? placed(order.get().first)[0];
 const open = (r: Room) => r.chat.get().target !== null;
-export const isChatOpen = () => ROOMS.some(open);
+export const isChatOpen = () => order.get().replay !== null || ROOMS.some(open);
 export function useChatOpen() {
   const a = useStore(ROOMS[0].chat, (s) => s.target !== null);
   const b = useStore(ROOMS[1].chat, (s) => s.target !== null);
-  return a || b;
+  const replay = useReplaySource();
+  return replay !== null || a || b;
 }
 
 /** Shows the modes Kick reports, in whichever chat is this channel's. */

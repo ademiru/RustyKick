@@ -156,8 +156,8 @@ function ViewersPanel({ f, result }: { f: StreamFilters; result: Streams }) {
       <Field
         label={t("Use average viewers", "Ortalamaya göre")}
         hint={t(
-          "Kick doesn't provide averages. RustyKick averages the viewer counts it sees, so the estimate improves as you use the app.",
-          "Kick ortalama vermiyor. RustyKick’in gördüğü sayıların ortalaması kullanılır ve uygulamayı kullandıkça netleşir.",
+          "Kick doesn't provide averages. KickFlex averages the viewer counts it sees, so the estimate improves as you use the app.",
+          "Kick ortalama vermiyor. KickFlex’in gördüğü sayıların ortalaması kullanılır ve uygulamayı kullandıkça netleşir.",
         )}
       >
         <Switch label={t("Use average viewers", "Ortalamaya göre")} on={f.average} onChange={(average) => setFilters({ average })} />

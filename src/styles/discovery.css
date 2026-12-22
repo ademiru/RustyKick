@@ -3,7 +3,7 @@
   --hero-height: clamp(300px, 27cqw, 340px);
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: clamp(24px, 2.4vw, 36px);
   min-width: 0;
   container: discovery / inline-size;
 }
@@ -368,9 +368,10 @@
 
 .tile .tile-title,
 .bubble .tile-title {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 20px;
-  font-weight: 700;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .tile .tile-sub,

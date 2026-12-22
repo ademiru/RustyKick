@@ -1,12 +1,14 @@
 import Hls, { ErrorTypes, Events, type ErrorData } from "hls.js";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api, toApiError } from "../api/commands";
+import { on } from "../api/events";
 import type { Channel, Clip, Live, Vod } from "../api/types";
 import { t } from "../lib/i18n";
 import { fetchQuery, updateQueryData } from "../lib/query";
 import { createStore, useStore } from "../lib/store";
 import { createIpcLoader } from "../player/ipcLoader";
 import { LiveSync } from "../player/liveSync";
+import { watchRecording } from "../player/recording";
 import { addRecent, library, setProgress } from "./library";
 import { noteChannel } from "./live";
 import { prefs } from "./prefs";
@@ -41,6 +43,8 @@ const SLOT_ORDER: SlotName[] = ["cinema", "stage", "mini"];
 
 export type PlayerState = {
   source: Source | null;
+  /** Playable archive of this ended live source, never the channel's previous VOD. */
+  recording: Vod | null;
   phase: Phase;
   /** What the user asked for. Controls show this, so they never flicker while media loads or stalls. */
   intent: boolean;
@@ -63,6 +67,7 @@ export type PlayerState = {
 
 export const player = createStore<PlayerState>({
   source: null,
+  recording: null,
   phase: "idle",
   intent: false,
   error: null,
@@ -91,6 +96,7 @@ video.disableRemotePlayback = true;
 video.disablePictureInPicture = true;
 
 let hls: Hls | null = null;
+export const recordingUrl = () => player.get().source?.kind === "live" ? null : hls?.url;
 let loadSeq = 0;
 let sync: LiveSync | null = null;
 /** Consecutive reconnects of the current source; forgotten once playback has been healthy for a while. */
@@ -99,7 +105,9 @@ let retryTimer = 0;
 let healthySince = 0;
 let lastProgressSave = 0;
 
-const toPlayChannel = (c: Channel): PlayChannel => ({
+let disposeLive: (() => void) | undefined;
+
+const toPlayChannel = (c: PlayChannel): PlayChannel => ({
   id: c.id,
   slug: c.slug,
   name: c.name,
@@ -176,6 +184,8 @@ function detach() {
 
 function teardown() {
   saveProgress();
+  disposeLive?.();
+  disposeLive = undefined;
   detach();
   video.removeAttribute("src");
   video.load();
@@ -358,6 +368,7 @@ function begin(source: Source, poster: string | null): number {
   video.poster = poster ?? "";
   player.set({
     source,
+    recording: null,
     phase: "loading",
     intent: true,
     speed: 1,
@@ -377,6 +388,10 @@ export function playLive(channel: Channel) {
   if (!live) return;
   const pc = toPlayChannel(channel);
   const seq = begin({ kind: "live", channel: pc, live }, live.thumbnail);
+  // The player outlives the channel page (mini-player and cinema).
+  disposeLive = on("channel:live", (event) => {
+    if (event.channelId === pc.id && !event.live) endLive();
+  });
   addRecent({ type: "channel", at: Date.now(), slug: pc.slug, name: pc.name, avatar: pc.avatar });
   if (!live.playbackUrl) {
     fail(t("Couldn’t get the stream URL", "Yayın adresi alınamadı"));
@@ -386,7 +401,7 @@ export function playLive(channel: Channel) {
   if (prefs.get().autoTheater) player.set({ theater: true });
 }
 
-export async function playVod(channel: Channel, vod: Vod) {
+export async function playVod(channel: PlayChannel, vod: Vod) {
   const pc = toPlayChannel(channel);
   const seq = begin({ kind: "vod", channel: pc, vod }, vod.thumbnail);
   addRecent({
@@ -450,6 +465,7 @@ export function stop() {
   video.poster = "";
   player.set({
     source: null,
+    recording: null,
     phase: "idle",
     intent: false,
     speed: 1,
@@ -466,14 +482,20 @@ export function stop() {
 }
 
 /** The watched channel's broadcast ended. */
-export function endLive() {
-  const src = player.get().source;
-  if (src?.kind !== "live") return;
+function endLive() {
+  const { source, phase } = player.get();
+  if (source?.kind !== "live" || phase === "ended") return;
   loadSeq++;
   detach();
   video.pause();
-  player.set({ phase: "ended", intent: false, behindLive: false, levels: [] });
-  updateQueryData<Channel>(`channel:${src.channel.slug}`, (c) => ({ ...c, live: null }));
+  disposeLive?.();
+  const { channel, live } = source;
+  disposeLive = watchRecording(channel, live.startedAt, api, (recording, videos) => {
+    player.set({ recording });
+    updateQueryData<Vod[]>(`videos:${channel.slug}`, () => videos);
+  });
+  player.set({ phase: "ended", intent: false, error: null, behindLive: false, levels: [] });
+  updateQueryData<Channel>(`channel:${channel.slug}`, (c) => c.live?.id === live.id ? { ...c, live: null } : c);
 }
 
 // ---------------------------------------------------------------- controls
@@ -487,7 +509,7 @@ export function togglePlay() {
 }
 
 export function pause() {
-  if (!player.get().source) return;
+  if (!player.get().source || player.get().phase === "ended") return;
   player.set({ intent: false, phase: "paused" });
   video.pause();
   saveProgress();
@@ -511,6 +533,7 @@ function replay() {
     return;
   }
   void withChannel(source.channel.slug, (ch) => {
+    if (player.get().source !== source) return;
     if (source.kind === "live") {
       if (ch.live) playLive(ch);
       else toast(t("The channel is offline", "Yayın şu an kapalı"));
@@ -662,7 +685,8 @@ video.addEventListener("waiting", () => {
   if (intent && phase === "playing") player.set({ phase: "waiting" });
 });
 video.addEventListener("ended", () => {
-  const src = player.get().source;
+  const { source: src, phase } = player.get();
+  if (!src || phase === "ended") return;
   if (src?.kind === "vod") setProgress(src.vod.id, player.get().duration, player.get().duration);
   if (src?.kind === "live") {
     // The playlist was closed: the broadcast ended, or it restarted under a new address.

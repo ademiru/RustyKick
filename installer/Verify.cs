@@ -12,8 +12,8 @@ using Microsoft.Win32;
 static class Verify {
     const string Key = @"Software\RustyKick-Setup-Test-" + Package.TestId;
     static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
-    static readonly string Desktop = Path.Combine(Root, "Desktop", "RustyKick.lnk");
-    static readonly string Start = Path.Combine(Root, "Start", "RustyKick.lnk");
+    static readonly string Desktop = Path.Combine(Root, "Desktop", "KickFlex.lnk");
+    static readonly string Start = Path.Combine(Root, "Start", "KickFlex.lnk");
     static readonly string Uninstaller = Path.Combine(Install.Folder, "Uninstall.exe");
 
     [STAThread]

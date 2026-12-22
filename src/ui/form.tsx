@@ -43,6 +43,23 @@ export function Segmented<T extends string | number>({
           type="button"
           role="radio"
           aria-checked={v === value}
+          tabIndex={v === value ? 0 : -1}
+          onKeyDown={(e) => {
+            if (e.altKey || e.ctrlKey || e.metaKey) return;
+            const buttons = e.currentTarget.parentElement!.children;
+            const index = options.findIndex(([id]) => id === v);
+            let next: number;
+            switch (e.key) {
+              case "ArrowRight": case "ArrowDown": next = (index + 1) % options.length; break;
+              case "ArrowLeft": case "ArrowUp": next = (index + options.length - 1) % options.length; break;
+              case "Home": next = 0; break;
+              case "End": next = options.length - 1; break;
+              default: return;
+            }
+            e.preventDefault();
+            (buttons[next] as HTMLButtonElement).focus();
+            onChange(options[next][0]);
+          }}
           data-active={v === value ? "" : undefined}
           onClick={() => onChange(v)}
         >

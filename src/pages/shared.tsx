@@ -56,9 +56,12 @@ export function TileSkeletons({ n, box }: { n: number; box?: boolean }) {
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className={`tile tile-skel ${box ? "tile-box" : ""}`}>
           <Skel h={0} className={box ? "thumb thumb-box" : "thumb thumb-video"} r={8} />
-          <span className="tile-text">
-            <Skel w="70%" h={10} />
-            <Skel w="45%" h={9} />
+          <span className="tile-row">
+            {!box && <Skel w={38} h={38} r={19} />}
+            <span className="tile-text">
+              <Skel w="70%" h={12} />
+              <Skel w="45%" h={10} />
+            </span>
           </span>
         </div>
       ))}

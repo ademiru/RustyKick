@@ -45,7 +45,15 @@ struct Update {
 }
 
 fn folder(base: tauri::Result<PathBuf>) -> Result<PathBuf, ApiError> {
-    let dir = base.map_err(|e| ApiError::internal(format!("user folder: {e}")))?.join("RustyKick");
+    let base = base.map_err(|e| ApiError::internal(format!("user folder: {e}")))?;
+    let dir = base.join("KickFlex");
+    // Files saved before the rename move along with their folder.
+    let old = base.join("RustyKick");
+    if !dir.exists() && old.is_dir() {
+        if let Err(e) = std::fs::rename(&old, &dir) {
+            log::warn!("moving the old folder: {e}");
+        }
+    }
     std::fs::create_dir_all(&dir).map_err(|e| ApiError::internal(format!("creating the folder: {e}")))?;
     Ok(dir)
 }

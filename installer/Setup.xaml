@@ -3,12 +3,12 @@
         WindowStyle="None" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         Width="472" Height="372" FontFamily="Segoe UI"
         AllowsTransparency="True" Background="Transparent" UseLayoutRounding="True"
-        TextOptions.TextFormattingMode="Display" Foreground="#F1DBCA">
+        TextOptions.TextFormattingMode="Display" Foreground="#EEF3EE">
   <Window.Resources>
     <Style TargetType="Button">
       <Setter Property="Height" Value="40"/>
       <Setter Property="Width" Value="40"/>
-      <Setter Property="Foreground" Value="#D1B6A2"/>
+      <Setter Property="Foreground" Value="#B9C4BB"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -27,7 +27,7 @@
                 <Setter TargetName="Face" Property="Opacity" Value="0.78"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Face" Property="BorderBrush" Value="#F0CFB6"/>
+                <Setter TargetName="Face" Property="BorderBrush" Value="#DDE7DE"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Face" Property="Opacity" Value="0.34"/>
@@ -38,24 +38,24 @@
       </Setter>
     </Style>
   </Window.Resources>
-  <Border Background="#120D0B" CornerRadius="15" BorderThickness="1" BorderBrush="#493126">
+  <Border Background="#0A0F0B" CornerRadius="15" BorderThickness="1" BorderBrush="#1D2A20">
     <Grid>
       <Grid Margin="10,8,8,0" Height="40" VerticalAlignment="Top">
         <TextBlock x:Name="Version" Margin="12,0,0,0" FontSize="12" FontWeight="SemiBold"
-                   Foreground="#B99C8A" VerticalAlignment="Center"/>
+                   Foreground="#9AA69C" VerticalAlignment="Center"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button x:Name="LanguageSwitch" Width="92" Tag="#2C1D17" KeyboardNavigation.TabIndex="1">
+          <Button x:Name="LanguageSwitch" Width="92" Tag="#18221A" KeyboardNavigation.TabIndex="1">
             <StackPanel Orientation="Horizontal">
-              <Path Stroke="#D1B6A2" StrokeThickness="1.15" Width="16" Height="16" Margin="0,0,7,0"
+              <Path Stroke="#B9C4BB" StrokeThickness="1.15" Width="16" Height="16" Margin="0,0,7,0"
                     Data="M1 8A7 7 0 1 0 15 8A7 7 0 1 0 1 8M1 8H15M8 1C4 4 4 12 8 15C12 12 12 4 8 1"/>
               <TextBlock x:Name="LanguageName" FontSize="12" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
-          <Button x:Name="Minimize" Tag="#2C1D17" KeyboardNavigation.TabIndex="2">
-            <Path Stroke="#D1B6A2" StrokeThickness="1.4" Data="M2 8H14" Width="16" Height="16"/>
+          <Button x:Name="Minimize" Tag="#18221A" KeyboardNavigation.TabIndex="2">
+            <Path Stroke="#B9C4BB" StrokeThickness="1.4" Data="M2 8H14" Width="16" Height="16"/>
           </Button>
-          <Button x:Name="Dismiss" Tag="#793421" KeyboardNavigation.TabIndex="3">
-            <Path Stroke="#D1B6A2" StrokeThickness="1.4" Data="M3 3L13 13M13 3L3 13" Width="16" Height="16"/>
+          <Button x:Name="Dismiss" Tag="#9E2436" KeyboardNavigation.TabIndex="3">
+            <Path Stroke="#B9C4BB" StrokeThickness="1.4" Data="M3 3L13 13M13 3L3 13" Width="16" Height="16"/>
           </Button>
         </StackPanel>
       </Grid>
@@ -63,16 +63,16 @@
              RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5"/>
       <StackPanel x:Name="Body" Margin="26,164,26,0">
         <TextBlock x:Name="Heading" FontSize="30" FontWeight="SemiBold" TextAlignment="Center"
-                   FontFamily="Segoe UI Variable Display, Segoe UI" Text="RustyKick"/>
+                   FontFamily="Segoe UI Variable Display, Segoe UI" Text="KickFlex"/>
         <TextBlock x:Name="Detail" Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap"
-                   LineHeight="21" Foreground="#C8AE9C" FontSize="14"/>
+                   LineHeight="21" Foreground="#A9B5AB" FontSize="14"/>
       </StackPanel>
       <Grid x:Name="Footer" Margin="40,0,40,38" Height="48" VerticalAlignment="Bottom">
         <Button x:Name="Primary" Width="Auto" Height="48" IsDefault="True" KeyboardNavigation.TabIndex="0"
-                Background="#D88454" Tag="#E69B6C" Foreground="#24110A" FontWeight="SemiBold" FontSize="15"/>
+                Background="#53FC18" Tag="#75FD45" Foreground="#061005" FontWeight="SemiBold" FontSize="15"/>
         <Grid x:Name="Meter" Visibility="Collapsed" Height="6">
-          <Border CornerRadius="3" Background="#38241C"/>
-          <Border x:Name="Fill" Background="#D88454" CornerRadius="3" HorizontalAlignment="Left"/>
+          <Border CornerRadius="3" Background="#1C2A1E"/>
+          <Border x:Name="Fill" Background="#53FC18" CornerRadius="3" HorizontalAlignment="Left"/>
         </Grid>
       </Grid>
     </Grid>

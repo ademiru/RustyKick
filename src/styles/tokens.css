@@ -1,8 +1,8 @@
 :root {
   /* Kick: graphite panels and high-contrast green actions */
-  --bg: #000;
+  --bg: #0b0d10;
   --s0: #15181c;
-  --s1: #0b0d10;
+  --s1: #101317;
   --s2: #1b1f24;
   --s3: #24292f;
   --s4: #30353c;
@@ -53,6 +53,7 @@
 }
 
 :root[data-theme="oled"] {
+  --bg: #000;
   --s0: #080809;
   --s1: #000;
   --s2: #121214;

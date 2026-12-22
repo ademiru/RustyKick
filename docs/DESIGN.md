@@ -1,6 +1,6 @@
-# RustyKick interface
+# KickFlex interface
 
-RustyKick is a live-streaming client. Its visual hierarchy follows the viewer’s task: find a live channel, watch, participate in chat. The interface defaults to English; Turkish is available in Appearance. Use the selected locale for counts and durations.
+KickFlex is a live-streaming client. Its visual hierarchy follows the viewer’s task: find a live channel, watch, participate in chat. The interface defaults to English; Turkish is available in Appearance. Use the selected locale for counts and durations.
 
 ## Discover
 
