@@ -61,6 +61,17 @@ impl Kick {
         Ok(map_videos(&web, &list))
     }
 
+    /// The running broadcast's recording so far. Not found when the streamer keeps none.
+    pub async fn live_recording(&self, channel_id: u64) -> Result<Vod> {
+        let web = self.http.get(&format!("{WEB}/api/v1/channels/{channel_id}/videos"), &[], None).await?;
+        let mut vod = map_videos_where(&web, &Value::Null, true).into_iter().next().ok_or_else(|| ApiError::not_found("no recording yet"))?;
+        // Kick reports no length until the broadcast is over.
+        if let Some(started) = parse_time(&vod.started_at) {
+            vod.duration_ms = (chrono::Utc::now() - started).num_milliseconds().max(0) as u64;
+        }
+        Ok(vod)
+    }
+
     pub async fn vod_source(&self, channel_id: u64, id: &str) -> Result<VodSource> {
         let id = check_segment("video id", id)?;
         let v = self.http.get(&format!("{WEB}/api/v1/channels/{channel_id}/videos/{id}"), &[], None).await?;
@@ -364,6 +375,10 @@ fn map_channel_live(channel_id: u64, live: &Value, channel: &Value) -> Option<Li
 /// `web`: web.kick.com's `/channels/<id>/videos` (`{data: [...]}`); `v2`: kick.com's
 /// `/api/v2/channels/<slug>/videos`. The two lists name the same broadcast by its start second.
 pub(crate) fn map_videos(web: &Value, v2: &Value) -> Vec<Vod> {
+    map_videos_where(web, v2, false)
+}
+
+fn map_videos_where(web: &Value, v2: &Value, live: bool) -> Vec<Vod> {
     let details: HashMap<i64, &Value> = v2
         .as_array()
         .into_iter()
@@ -377,7 +392,7 @@ pub(crate) fn map_videos(web: &Value, v2: &Value) -> Vec<Vod> {
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|v| !bool_at(v, "/is_live"))
+        .filter(|v| bool_at(v, "/is_live") == live)
         .filter_map(|v| {
             let started = str_at(v, "/start_time").and_then(|s| parse_time(&s))?;
             let detail = details.get(&started.timestamp()).copied().unwrap_or(&Value::Null);
@@ -608,6 +623,15 @@ mod tests {
         assert!(vod.duration_ms > 60_000);
         assert!(vod.thumbnail.as_deref().unwrap().contains(&format!("/api/v1/videos/{}/thumbnails/", vod.id)));
         assert!(vods.iter().any(|v| v.views > 0));
+    }
+
+    #[test]
+    fn the_running_broadcast_is_kept_apart_from_finished_ones() {
+        let web = json!({"data": [
+            {"id": "now", "title": "Live", "is_live": true, "duration": 0, "start_time": "2026-12-22T14:46:58Z"},
+            {"id": "old", "title": "Done", "is_live": false, "duration": 60, "start_time": "2026-12-21T14:46:58Z"}]});
+        let ids = |live| map_videos_where(&web, &Value::Null, live).into_iter().map(|v| v.id).collect::<Vec<_>>();
+        assert_eq!((ids(true), ids(false)), (vec!["now".to_owned()], vec!["old".to_owned()]));
     }
 
     #[test]

@@ -17,7 +17,7 @@ import { commandChoices, insertChoice, suggestions, type Choice } from "./comple
 import { isFiltered, isMention } from "../state/mentions";
 import { quietRows } from "./quiet";
 import { prefs, usePref } from "../state/prefs";
-import { toggleChat, useCinema } from "../state/view";
+import { enterStreamer, toggleChat, useCinema } from "../state/view";
 import { player } from "../state/player";
 import { useRoute } from "../state/router";
 import { toast } from "../state/toasts";
@@ -30,6 +30,7 @@ import { ChatTools } from "./ChatTools";
 import { EmotePicker } from "./EmotePicker";
 import { PanelEdge } from "../ui/PanelEdge";
 import { GiftLeaders } from "./GiftLeaders";
+import { PanelGrip } from "./PanelGrip";
 import { MessageRow, plainText, Remaining, Tokens, type MessageActions } from "./Message";
 import { useReplay } from "./useReplay";
 import "./moderate.css";
@@ -133,7 +134,7 @@ function Pinned({ actions }: { actions: MessageActions }) {
       </button>
       {open && (
         <div className="chat-pinned-body">
-          <Tokens tokens={m.tokens} />
+          <Tokens message={m} />
         </div>
       )}
     </div>
@@ -701,7 +702,7 @@ function SplitEdge({ share, onShare }: { share: number; onShare: (v: number) => 
   );
 }
 
-export function ChatPanel({ overlay }: { overlay: boolean }) {
+export function ChatPanel({ overlay, streamer }: { overlay: boolean; streamer: boolean }) {
   const p = useStore(prefs, (s) => s);
   const [first, second] = useRooms();
   const replay = useReplaySource();
@@ -709,7 +710,7 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
   const [share, setShare] = useState(() => load("chatSplit", 0.5, isShare));
   const pane = (room: Room, place: Place) => (
     <RoomContext.Provider key={room.id} value={room}>
-      <ChatPane overlay={overlay} place={place} other={other} />
+      <ChatPane overlay={overlay} place={place} other={other} streamer={streamer} />
     </RoomContext.Provider>
   );
   return (
@@ -717,12 +718,14 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
       className="chat"
       aria-label={t("Chat", "Sohbet")}
       data-density={p.chatDensity}
+      data-cards={streamer && p.streamerCards ? "" : undefined}
       data-stripes={p.chatStripes ? "" : undefined}
       data-overlay={overlay ? "" : undefined}
       data-split={other ? "" : undefined}
       style={
         {
           "--chat-font": `${p.chatFont}px`,
+          "--card-font": `${p.streamerFont}px`,
           ...(p.chatFontFamily ? { "--chat-family": `${JSON.stringify(p.chatFontFamily)}, var(--font)` } : {}),
           "--chat-emote": `${p.chatEmote}px`,
           ...(p.chatWidth ? { "--chat": `${p.chatWidth}px` } : {}),
@@ -731,7 +734,7 @@ export function ChatPanel({ overlay }: { overlay: boolean }) {
         } as React.CSSProperties
       }
     >
-      <PanelEdge panel="chat" side={p.chatSide} />
+      {!streamer && <PanelEdge panel="chat" side={p.chatSide} />}
       {replay ? <ReplayPane key={`${replay.channel.id}:${replay.vod.id}`} source={replay} overlay={overlay} /> : pane(first, other ? "top" : "only")}
       {other && (
         <SplitEdge
@@ -785,11 +788,40 @@ function ReplayPane({ source, overlay }: { source: ReplaySource; overlay: boolea
 
 type Place = "only" | "top" | "bottom";
 
-function ChatPane({ overlay, place, other }: { overlay: boolean; place: Place; other: string | null }) {
+function ReadingControls() {
+  const cards = usePref("streamerCards");
+  const size = usePref("streamerFont");
+  const paused = useChat((s) => s.paused);
+  const { setPaused } = useRoom();
+  const title = t("Message cards", "Kutucuklu mesajlar");
+  return (
+    <div className="reading-controls">
+      <Button className="reading-cards" variant="quiet" icon="list" aria-label={title} aria-pressed={cards}
+        data-tip={title} onClick={() => prefs.set({ streamerCards: !cards })}>
+        <span>{title}</span>
+      </Button>
+      {cards && (
+        <div className="reading-size tnum" role="group" aria-label={t("Card text size", "Kutucuk yazı boyutu")}>
+          <IconButton variant="glyph" tip={t("Smaller text", "Yazıyı küçült")} disabled={size <= 14}
+            onClick={() => prefs.set({ streamerFont: size - 1 })}>A−</IconButton>
+          <output>{size} px</output>
+          <IconButton variant="glyph" tip={t("Larger text", "Yazıyı büyüt")} disabled={size >= 30}
+            onClick={() => prefs.set({ streamerFont: size + 1 })}>A+</IconButton>
+        </div>
+      )}
+      <IconButton variant="glyph" icon={paused ? "play" : "pause"} active={paused}
+        tip={paused ? t("Resume live chat", "Canlı sohbete dön") : t("Pause chat to read", "Okumak için sohbeti duraklat")}
+        onClick={() => setPaused(!paused)} />
+    </div>
+  );
+}
+
+function ChatPane({ overlay, place, other, streamer }: { overlay: boolean; place: Place; other: string | null; streamer: boolean }) {
   const { tools, applyOwnBan, markDeleted } = useRoom();
   const multi = useRoute().name === "multi";
   const bottom = place === "bottom";
   const target = useChat((s) => s.target);
+  const clip = useStore(player, (s) => s.source?.kind === "clip" && s.source.channel.slug === target?.slug);
   const modes = useChat((s) => s.modes);
   const status = useChat((s) => s.status);
   const me = useMe();
@@ -852,6 +884,7 @@ function ChatPane({ overlay, place, other }: { overlay: boolean; place: Place; o
   return (
     <section className="chat-pane" data-place={place} aria-label={target.name}>
       <header className="chat-head">
+        {streamer && <PanelGrip id="chat" name={t("Chat", "Sohbet")} />}
         <div className="chat-portrait" data-state={status} data-tip={STATUS_TEXT[status] ?? t("Connected", "Bağlı")}>
           <Avatar src={channel?.avatar ?? null} name={target.name} size={34} />
         </div>
@@ -863,6 +896,7 @@ function ChatPane({ overlay, place, other }: { overlay: boolean; place: Place; o
             <ModeIcons modes={modes} />
           </div>
         </div>
+        {streamer && !tool && <ReadingControls />}
         {!tool && !bottom && (
           <IconButton
             variant="glyph"
@@ -880,7 +914,16 @@ function ChatPane({ overlay, place, other }: { overlay: boolean; place: Place; o
           onClick={() => tools.set({ tab: tool ? null : "log", user: null })}
         />
         {multi && !bottom && <SplitButton other={other} />}
-        <PanelButtons overlay={overlay} bottom={bottom} />
+        {!streamer && !multi && !clip && place === "only" && (
+          <IconButton
+            className="streamer-enter"
+            variant="glyph"
+            icon="fullscreen"
+            tip={t("Streamer mode · Full chat and links without video", "Yayıncı modu · Video olmadan tam sohbet ve bağlantılar")}
+            onClick={() => enterStreamer(target.slug)}
+          />
+        )}
+        <PanelButtons overlay={overlay} bottom={bottom} streamer={streamer} />
       </header>
       {p.chatGifters && !tool && place === "only" && <GiftLeaders slug={target.slug} />}
       {p.chatPinned && !tool && <Pinned actions={actions} />}
@@ -902,7 +945,7 @@ function ChatPane({ overlay, place, other }: { overlay: boolean; place: Place; o
   );
 }
 
-function PanelButtons({ overlay, bottom }: { overlay: boolean; bottom: boolean }) {
+function PanelButtons({ overlay, bottom, streamer = false }: { overlay: boolean; bottom: boolean; streamer?: boolean }) {
   const cinema = useCinema();
   const side = usePref("chatSide");
   return (
@@ -923,16 +966,19 @@ function PanelButtons({ overlay, bottom }: { overlay: boolean; bottom: boolean }
             variant="glyph"
             icon="settings"
             tip={t("Chat settings", "Sohbet ayarları")}
+            aria-keyshortcuts={streamer ? "Control+," : undefined}
             data-popover-anchor=""
             onClick={(e) => openSettings(e.currentTarget, "chat")}
           />
-          <IconButton
-            variant="glyph"
-            icon={side === "left" ? "back" : "forward"}
-            tip={t("Hide chat", "Sohbeti gizle")}
-            tipKey="C"
-            onClick={toggleChat}
-          />
+          {!streamer && (
+            <IconButton
+              variant="glyph"
+              icon={side === "left" ? "back" : "forward"}
+              tip={t("Hide chat", "Sohbeti gizle")}
+              tipKey="C"
+              onClick={toggleChat}
+            />
+          )}
         </>
       )}
     </>

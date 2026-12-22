@@ -22,13 +22,18 @@ Press `Ctrl+K` to search for a channel or category. Filter streams by language, 
 - When a broadcast ends, **Watch recording** appears if Kick makes the matching replay available during the next five minutes. A missing or inaccessible replay will not be replaced with a different broadcast.
 - When watching a past broadcast, the read-only **Chat replay** follows playback and seeking. Scroll up to read, then choose **Sync with video** to return. Availability depends on Kick’s chat archive.
 
-**Watch time and rewards:** Signed in, watching a live stream in KickFlex's own player earns [Kick level XP](https://help.kick.com/en/articles/15332522-level-badges) the same way kick.com does: the player reports the stream to Kick while it plays and stops when you pause or leave. The channel page shows **Earning level XP**, and the level chip in the top bar glows and refreshes every two minutes. Kick credits about 4 XP every two minutes. [Channel points](https://help.kick.com/en/articles/10709188-guide-to-channel-points) build up the same way (about 20 every five minutes). The channel page also shows how long you have followed, your subscription and the subs you gifted there. Click your channel points to spend them on the streamer's rewards.
+**Watch time and rewards:** When you’re signed in, KickFlex reports live playback to Kick. A connected player or a local timer does not prove credit. Check the change in [Kick level XP](https://help.kick.com/en/articles/15332522-level-badges) and progress on eligible watch-time challenges. Kick determines eligibility and may update these at different times. The channel page also shows your follow date, subscription and gifted subscriptions. Click your [channel points](https://help.kick.com/en/articles/10709188-guide-to-channel-points) to spend them on the streamer's rewards.
 
 **Rewards** (in the sidebar) gathers your Kick level with an hourly XP chart KickFlex keeps for you, your watch streak, the daily, weekly and event chests (open them in the app, with Kick's own roulette), drops with their progress and claim buttons, and your collection. The sidebar shows a count when something is ready to claim.
 
 - **Settings → Appearance** lets you choose Kick green (default), OLED or Rust. To switch from English to Turkish, select **Language → Türkçe → Apply and reload**. This reloads the interface and stops playback. Theme changes take effect immediately without changing video colors.
 - If playback stutters, try **Settings → Stream → Live latency → Balanced** or **Stable**.
 - In theater mode, place chat beside the video or over it. Use **Settings → Filters** to highlight or hide words and users.
+- Opening a channel plays the live moment. **From the start** plays the running broadcast from its beginning, if the streamer keeps recordings; **Watch live** returns.
+- The strip at the top of **Streamer mode** floats follows, subs, renewals, gifted subs, KICKs and raids across the window as they happen, for 10, 20 or 40 seconds. Pointing at it holds them still. Click it for the full list with filters, messages and gift recipients; click a name for that viewer’s card. Kick names new followers only to the channel’s owner and moderators, so sign in to see who followed. On other channels the strip shows how many followers were gained, checked every 20 seconds. The list starts when you open the chat and keeps the last 200 events.
+- In **Streamer mode**, turn on **Message cards** in the chat header. Use A− / A+ to adjust the text (14–30 px) without changing regular chat. Pause to read at your own pace; resume to catch up. Links and requests still arrive while chat is paused.
+- Viewers redeeming a song request reward (e.g. **İstek şarkı**) can submit a song title or link without a command. Both appear in **Song requests**.
+- **Streamer mode** on the channel page stops video and gives the window to chat. **Panels** picks what you see: song requests, links, channel events, the stream, moderation, message search, people and chat stats, or one of three ready layouts. Drag a panel by its header to move it and the lines between panels to resize; the layout is remembered. **Links** keeps the latest 200 web links in arrival order, with sender and time. **Song requests** shows music and video links plus up to 200 text requests such as `!sr artist – song` or `!istek artist – song`. Click a text request to search YouTube. **Opened** means the link or search was sent to your browser, not that a song played. Links never open automatically. Removing or clearing a music link affects both lists; leaving the channel clears them. Press `Esc` outside the message field to return.
 - Resume past broadcasts from your viewing history. Recordings and downloads go to `Videos\KickFlex`; screenshots go to `Pictures\KickFlex`.
 
 Home highlights smaller live channels with up to 100 viewers when they match your filters. Free follows and paid or gifted subscriptions are separate. **Manage subscriptions** opens Kick for paid subscriptions; unfollowing does not cancel billing.
@@ -43,7 +48,7 @@ Hover over the timeline for a recording or clip preview, or a recently watched f
 - `Ctrl+,` opens settings. In the chat input, `Ctrl+E` opens favorite emotes, as does right-clicking the emote button.
 - Middle-click or `Ctrl`+click a channel to open it in a background tab. `Ctrl+T` opens a tab, `Ctrl+W` closes it, `Ctrl+Tab` goes to the next one and `Ctrl+1`–`9` picks one. Only the tab you are on plays.
 - **Multi-view** plays up to six streams at once. Click a picture (or press `1`–`6`) to hear it and open its chat; unmute others from their own bar. `F` is full screen. The split button in the chat header shows a second chat below the first.
-- In multi-view, the **XP** button chooses the stream that earns Kick XP, whichever one you are listening to. Kick counts one stream at a time. If the chosen one goes offline, another stands in until it is back.
+- In multi-view, **XP** selects the one stream reported to Kick, independently of audio. If it goes offline, another playing stream stands in until it returns.
 - `Space` or `K` plays or pauses. `M` toggles mute.
 - `←` and `→` seek ten seconds, one second with `Shift`. Scrolling over a video's progress bar moves five seconds (one with `Shift`). Live streams can only seek within the available playback window.
 - `T` toggles theater mode and `F` toggles full screen. In either mode, `↑` and `↓` adjust volume. `Esc` exits the current mode.
@@ -55,7 +60,7 @@ Hover over the timeline for a recording or clip preview, or a recently watched f
 - Settings → **Chat** → **Badge frames** puts messages from subscribers, VIPs, moderators or other badges in their own frame. Off by default.
 - Redeemed rewards (with the viewer's text), new and gifted subs, KICKs and raids appear in chat.
 - If you are banned, timed out or can't write because of a chat mode, the message field says so as soon as you enter the channel.
-- Finished reward chests open by themselves. The prize appears in the top right corner, then flies to the emote button. Turn this off on the **Rewards** page.
+- Finished reward chests open automatically unless you turn this off in **Rewards**. Click the result to see **Chest history**. KickFlex keeps the last 60 results per account on this device. If Kick hasn't reported the prize, choose **Check results**.
 
 ## Updates
 
@@ -68,7 +73,7 @@ The in-app updater verifies an Ed25519 signature over the version and SHA-256 di
 
 ## Account and privacy
 
-Signing in opens Kick's sign-in page in a private window. KickFlex stores the session token in Windows Credential Manager and removes it when you sign out. Preferences, searches, viewing history and playback positions stay on this device after sign-out. Clear your viewing history from **Recently watched**.
+Choose **Sign in → Continue with Google** or **Sign in with Kick**. KickFlex keeps sign-in cookies in a dedicated WebView2 profile on this device, separate from your browser. The profile may also remember your Google sign-in. The Kick session is stored in Windows Credential Manager across updates. **Sign out** clears both the credential and the sign-in profile. Kick can still expire a session. Preferences, searches, viewing history and playback positions stay on this device after sign-out. Clear your viewing history from **Recently watched**.
 
 Playback, chat and account actions depend on Kick's services. Rate limits or service changes may interrupt individual features. If Kick restricts a follow request, KickFlex opens the channel in an in-app window so you can confirm the action.
 

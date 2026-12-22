@@ -71,6 +71,7 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 |---|---|---|
 | `channel_get` | `{ slug }` | `Channel` |
 | `channel_videos` | `{ slug }` | `Vod[]` (newest first; finished broadcasts only) |
+| `live_recording` | `{ channelId }` | `Vod`: the running broadcast from its start, `notFound` when the streamer keeps no recording. Its playlist is a snapshot, so the player asks for it again at the end |
 | `vod_source` | `{ channelId, id }` | `VodSource`. Kick serves a VOD's playlist per channel, so the channel id is required |
 | `channel_clips` | `{ slug, sort: "view" \| "date", time: "day" \| "week" \| "month" \| "all" }` | `Clip[]` |
 | `clip_source` | `{ id }` | `ClipSource` |
@@ -90,8 +91,8 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `auth_status` | `{}` | `Me \| null` |
 | `viewer_level` | `{}` | `{level: number, progressXp: number \| null, xpToNextLevel: number \| null, badge: string \| null}` from Kick |
 | `channel_points` | `{slug}` | `number` — the signed-in viewer's channel balance, not hours watched |
-| `watch_presence` | `{ channelId: number \| null, livestreamId: number \| null }` | `null`. While set, keeps Kick's viewer socket open for that live stream exactly as kick.com's player does (handshake 15 s, ping 30 s, `tracking.user.watch.livestream` every 120 s), so Kick credits watch time. The frontend sets it only while its player plays that stream for the signed-in viewer and clears it otherwise. Emits `presence: boolean` (socket up or not). |
-| `auth_login` | `{ language?: "en" \| "tr" }` | `Me`. Opens KickFlex's own login window on kick.com and resolves once the session is captured; rejects with `invalid` if the user closes the window |
+| `watch_presence` | `{ channelId: number \| null, livestreamId: number \| null }` | `null`. While set, reports live playback on Kick's viewer socket (handshake 15 s, ping 30 s, `tracking.user.watch.livestream` every 120 s). The frontend sets it only while its player plays that stream for the signed-in viewer and clears it otherwise. `presence: boolean` describes the connection, not an acknowledgment of XP or watch time. |
+| `auth_login` | `{ language?: "en" \| "tr", google?: boolean }` | `Me`. Opens Kick's sign-in page, optionally selecting Google. Resolves after the session is validated and saved; rejects with `invalid` if the user closes the window |
 | `auth_logout` | `{}` | `null`. Clears the session and the login webview's cookies |
 | `followed_list` | `{}` | `FollowedChannel[]`, live first by viewers, then offline by name |
 | `follow_set` | `{ slug, follow }` | `null` on acceptance. No automatic retries. |
@@ -131,7 +132,7 @@ All realtime payloads carry `channelId`.
 | `chat:userBanned` | `{ channelId, username, permanent, expiresAt: string \| null, minutes: number \| null, moderator: string \| null, reason: string \| null }`. Chat and the session log show the action, available details and countdown. A lift or replacement stops the previous countdown. |
 | `chat:userUnbanned` | `{ channelId, username, moderator: string \| null }` |
 | `chat:cleared` | `{ channelId }` |
-| `chat:activity` | `{ channelId, activity: { kind: "reward" \| "sub" \| "gift" \| "kicks" \| "raid", user, title, text, amount, names } }`: redeemed rewards, new and gifted subs, KICKs and raids |
+| `chat:activity` | `{ channelId, activity: { kind: "follow" \| "reward" \| "sub" \| "resub" \| "gift" \| "kicks" \| "raid", user, title, text, amount, names } }`: follows, redeemed rewards, new, renewed (`amount` is months) and gifted subs, KICKs and raids. `follow` comes from `private-channel_{id}`, which Kick opens only to the channel's owner and moderators |
 | `chat:pinned` | `{ channelId, message: ChatMessage \| null, finishAt: string \| null }` |
 | `chat:modes` | `{ channelId, chatModes: ChatModes }` |
 | `chat:status` | `{ channelId, state: "connecting" \| "connected" \| "reconnecting" \| "offline" }` |

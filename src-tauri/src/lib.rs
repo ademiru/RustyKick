@@ -21,6 +21,9 @@ pub struct AppState {
     pub presence: Presence,
     pub media: media::Downloads,
     pub grabs: grabs::Grabs,
+    /// Serialize changes to the native credential and its in-memory copy.
+    pub session_lock: tokio::sync::Mutex<()>,
+    pub login_epoch: std::sync::atomic::AtomicU64,
     /// Pending `auth_login` calls, resolved together when the sign-in window finishes.
     pub login_waiters: Mutex<Vec<tokio::sync::oneshot::Sender<Result<Me, ApiError>>>>,
 }
@@ -77,9 +80,11 @@ pub fn run() {
                 presence,
                 media: media::Downloads::default(),
                 grabs: grabs::Grabs::default(),
+                session_lock: tokio::sync::Mutex::new(()),
+                login_epoch: std::sync::atomic::AtomicU64::new(0),
                 login_waiters: Mutex::new(Vec::new()),
             };
-            auth::restore(&state);
+            auth::restore(&state, &app.config().identifier);
             app.manage(state);
             app.manage(updates::Updates::default());
             if !cfg!(debug_assertions) {
@@ -111,6 +116,7 @@ pub fn run() {
             commands::channel_get,
             commands::channel_about,
             commands::channel_videos,
+            commands::live_recording,
             commands::vod_source,
             commands::channel_clips,
             commands::clip_source,

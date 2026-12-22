@@ -17,13 +17,13 @@ export async function copyText(text: string, done = t("Link copied", "Bağlantı
   }
 }
 
-export function openExternal(url: string) {
+export function openExternal(url: string, onOpened?: () => void) {
   const link = URL.parse(url);
   if (!link || !["https:", "http:"].includes(link.protocol) || link.username || link.password) {
     toast(t("Invalid or unsafe link", "Geçersiz veya güvenli olmayan bağlantı"));
     return;
   }
-  openUrl(link.href).catch(() => toast(t("Couldn’t open the browser", "Tarayıcı açılamadı")));
+  void openUrl(link.href).then(onOpened, () => toast(t("Couldn’t open the browser", "Tarayıcı açılamadı")));
 }
 
 /** Shared ⋯ / context menu for anything that is a channel. */

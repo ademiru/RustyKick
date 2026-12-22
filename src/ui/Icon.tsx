@@ -77,6 +77,18 @@ const kickIcons = {
 // Desktop-only actions use the client's 16px outline grid.
 const S = (d: string) => <path d={d} />;
 const desktopIcons = {
+  grip: (
+    <g fill="currentColor" stroke="none">
+      {[4, 8, 12].flatMap((y) => [6, 10].map((x) => <circle key={`${x}:${y}`} cx={x} cy={y} r="1.1" />))}
+    </g>
+  ),
+  music: (
+    <>
+      {S("M6 11.5V4l7-1.75v7.5M6 6.5l7-1.75")}
+      <ellipse cx="4" cy="11.5" rx="2" ry="1.75" />
+      <ellipse cx="11" cy="9.75" rx="2" ry="1.75" />
+    </>
+  ),
   maximize: <rect x="3.5" y="3.5" width="9" height="9" rx="1" />,
   restore: (
     <>

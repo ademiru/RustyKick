@@ -3,7 +3,7 @@ import { closeMenu } from "../ui/Menu";
 import { player, seekBy, setFullscreen, setTheater, setVolume, toggleMute, togglePlay } from "../state/player";
 import { prefs } from "../state/prefs";
 import { saveScreenshot } from "../state/grabs";
-import { toggleChat } from "../state/view";
+import { exitStreamer, toggleChat } from "../state/view";
 import { multi, setMain, setMultiFull, toggleMainSound } from "../multi/state";
 import { back, forward, navigate, refresh, router, selectTab, stepTab } from "../state/router";
 import { openInTab, shutTab } from "../state/tabs";
@@ -17,12 +17,12 @@ function typing(t: EventTarget | null) {
  * Ctrl+T/W new and close tab, Ctrl+Tab next tab, Ctrl+1–9 a tab, 1–6 the main stream of the multi view,
  * Esc leaves fullscreen/theater, Alt+←/→ and mouse back/forward navigate, Ctrl+K / "/" search, F5 refresh.
  */
-export function useShortcuts() {
+export function useShortcuts(streamer: boolean) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
       if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key === ",") {
-        const settings = document.querySelector<HTMLButtonElement>('.topbar [aria-keyshortcuts="Control+,"]');
+        const settings = document.querySelector<HTMLButtonElement>('[aria-keyshortcuts="Control+,"]');
         if (settings && !e.repeat) {
           e.preventDefault();
           settings.click();
@@ -58,6 +58,10 @@ export function useShortcuts() {
         else if (k === "w") shutTab(active);
         // 9 is the last tab, as in browsers.
         else selectTab((k === "9" ? tabs[tabs.length - 1] : tabs[Number(k) - 1])?.id ?? active);
+        return;
+      }
+      if (streamer) {
+        if (e.key === "Escape" && !typing(e.target) && !e.repeat) exitStreamer();
         return;
       }
       if (e.key === "Escape" && multi.get().full) {
@@ -119,5 +123,5 @@ export function useShortcuts() {
       window.removeEventListener("keydown", key);
       window.removeEventListener("mouseup", mouse);
     };
-  }, []);
+  }, [streamer]);
 }

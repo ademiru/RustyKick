@@ -67,7 +67,7 @@ function XpChoice() {
     : !active
       ? t("Connecting to Kick for XP", "XP için Kick'e bağlanılıyor")
       : standIn
-        ? t(`${name(xp)} is not on air; its turn comes back when it is`, `${name(xp)} yayında değil; yayına dönünce XP yine ondan kazanılır`)
+        ? t(`${name(xp)} is offline. Reports switch back when it returns.`, `${name(xp)} yayında değil. Yayın başlayınca tekrar Kick’e bildirilir.`)
         : xpTip(total);
   const choose = (el: HTMLElement) =>
     openMenu(

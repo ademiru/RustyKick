@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api/commands";
-import type { Challenge, DropCampaign, InventoryItem, Streak } from "../api/types";
+import type { Challenge, DropCampaign, InventoryItem, Prize, Streak } from "../api/types";
 import { fmtDate, fmtInt, fmtSpan } from "../lib/format";
-import { t } from "../lib/i18n";
+import { locale, t } from "../lib/i18n";
+import { useStore } from "../lib/store";
 import { invalidate, useQuery } from "../lib/query";
 import { openExternal } from "../state/actions";
 import { handleSessionError, signIn, useMe } from "../state/auth";
-import { openChest, refreshRewards } from "../state/chests";
+import { openChest, refreshRewards, reveals } from "../state/chests";
+import { chestKey, type ChestResult } from "../state/chestHistory";
 import { prefs, usePref } from "../state/prefs";
 import { navigate } from "../state/router";
 import { toast } from "../state/toasts";
@@ -28,16 +30,30 @@ const RARITY: Record<string, () => string> = {
 };
 export const rarity = (r: string | null | undefined) => (r && RARITY[r]?.()) ?? r ?? "";
 
+export function prizeLabel(p: Prize) {
+  const kind = p.kind === "emote" ? t("Emote", "İfade") : p.kind === "badge" ? t("Badge", "Rozet") : p.kind;
+  return p.name || `${kind || t("Reward", "Ödül")} #${p.id.slice(-8)}`;
+}
+
+const recorded = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+const empty: ChestResult[] = [];
+
 /** Everything the reward surfaces read, keyed per account so a sign-out never shows another's. */
 export function useRewards() {
   const me = useMe();
   const id = me?.id;
   const challenges = useQuery(id ? `challenges:${id}` : null, api.challenges, 2 * 60_000);
   const drops = useQuery(id ? `drops:${id}` : null, api.drops, 5 * 60_000);
-  const claimable =
-    (challenges.data?.filter((c) => c.status === "claimable").length ?? 0) +
+  const history = useStore(reveals, (s) => s.id === id ? s.history : empty);
+  let ready = 0;
+  for (const c of challenges.data ?? []) {
+    if (c.status !== "claimable") continue;
+    const key = chestKey(c);
+    if (!history.some((r) => r.key === key)) ready++;
+  }
+  const claimable = ready +
     (drops.data?.reduce((n, c) => n + c.rewards.filter((r) => r.progress >= 1 && !r.claimed).length, 0) ?? 0);
-  return { me, challenges, drops, claimable };
+  return { me, challenges, drops, claimable, ready, history };
 }
 
 // ---------------------------------------------------------------- level
@@ -132,13 +148,15 @@ function Countdown({ to }: { to: string }) {
   return <>{ms > 0 ? t(`resets in ${fmtSpan(ms)}`, `${fmtSpan(ms)} sonra yenilenir`) : t("resetting", "yenileniyor")}</>;
 }
 
-function ChallengeCard({ c, onOpen, busy }: { c: Challenge; onOpen: (c: Challenge) => void; busy: boolean }) {
+function ChallengeCard({ c, result, onOpen, busy }: { c: Challenge; result?: ChestResult; onOpen: (c: Challenge) => void; busy: boolean }) {
+  const status = result ? "claimed" : c.status;
+  const won = result?.winner ?? c.won;
   const pct = c.threshold ? Math.min(100, (100 * c.progress) / c.threshold) : 0;
   return (
-    <article className="rw-chest" data-status={c.status} data-featured={c.featured ? "" : undefined}>
+    <article className="rw-chest" data-status={status} data-featured={c.featured ? "" : undefined}>
       <div className="rw-chest-art">
-        {c.status === "claimed" && c.won?.card ? (
-          <Img src={c.won.card} />
+        {status === "claimed" ? (
+          <Img src={won?.card ?? won?.thumbnail ?? null} fallback={<Icon name="check" size={32} />} />
         ) : c.animation ? (
           <video src={c.animation} autoPlay loop muted playsInline aria-hidden="true" />
         ) : (
@@ -155,14 +173,14 @@ function ChallengeCard({ c, onOpen, busy }: { c: Challenge; onOpen: (c: Challeng
         <span className="rw-chest-meta tnum">
           {fmtInt(Math.min(c.progress, c.threshold))} / {fmtInt(c.threshold)} {t("min watched", "dk izlendi")}
         </span>
-        {c.status === "claimable" ? (
+        {status === "claimable" ? (
           <Button variant="primary" icon="gift" disabled={busy} onClick={() => onOpen(c)}>
             {t("Open chest", "Sandığı aç")}
           </Button>
-        ) : c.status === "claimed" ? (
-          <span className="rw-chest-done">
+        ) : status === "claimed" ? (
+          <span className="rw-chest-done" data-rarity={won?.rarity ?? undefined}>
             <Icon name="check" size={14} />
-            {c.won ? `${t("Won", "Kazanıldı")} · ${rarity(c.won.rarity)}` : t("Opened", "Açıldı")}
+            {won ? [prizeLabel(won), rarity(won.rarity)].filter(Boolean).join(" · ") : t("Opened · Result unavailable", "Açıldı · Sonuç bilinmiyor")}
           </span>
         ) : (
           <span className="rw-chest-left">
@@ -174,8 +192,45 @@ function ChallengeCard({ c, onOpen, busy }: { c: Challenge; onOpen: (c: Challeng
   );
 }
 
+function ChestHistory({ history, reload }: { history: ChestResult[]; reload: () => void }) {
+  const [all, setAll] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  const focusHistory = useStore(reveals, (s) => s.focusHistory);
+  useEffect(() => {
+    if (!focusHistory) return;
+    section.current?.focus({ preventScroll: true });
+    section.current?.scrollIntoView({ block: "center" });
+    reveals.set({ focusHistory: false });
+  }, [focusHistory]);
+  return (
+    <section className="rw-history" tabIndex={-1} ref={section}>
+      <header>
+        <h3>{t("Chest history", "Sandık geçmişi")}</h3>
+        {history.some((r) => !r.winner) && <Button variant="quiet" onClick={reload}>{t("Check results", "Sonuçları kontrol et")}</Button>}
+      </header>
+      {history.length ? (
+        <ol>
+          {(all ? history : history.slice(0, 4)).map(({ key, chest, winner, at }) => (
+            <li key={key} data-result={winner ? "won" : "unknown"} data-rarity={winner?.rarity ?? undefined}>
+              <Img src={winner?.thumbnail ?? winner?.card ?? null} fallback={<Icon name={winner ? "gift" : "clock"} size={22} />} />
+              <div>
+                <strong>{winner ? prizeLabel(winner) : t("Kick hasn’t reported the prize", "Kick ödülü bildirmedi")}</strong>
+                <small>{chest || t("Chest", "Sandık")} · {recorded.format(at)}</small>
+              </div>
+              {winner?.rarity && <b>{rarity(winner.rarity)}</b>}
+            </li>
+          ))}
+        </ol>
+      ) : <p className="rw-note">{t("Chests opened on this device will appear here.", "Bu cihazda açtığın sandıklar burada görünür.")}</p>}
+      {history.length > 4 && <Button variant="quiet" onClick={() => setAll(!all)}>
+        {all ? t("Show less", "Daha az göster") : t(`Show all (${history.length})`, `Tümünü göster (${history.length})`)}
+      </Button>}
+    </section>
+  );
+}
+
 function Challenges() {
-  const { me, challenges } = useRewards();
+  const { me, challenges, history } = useRewards();
   const [busy, setBusy] = useState(false);
   const auto = usePref("autoChests");
   const autoLabel = t("Open chests automatically", "Sandıkları kendiliğinden aç");
@@ -204,10 +259,14 @@ function Challenges() {
       ) : (
         <div className="rw-chests">
           {challenges.data
-            ? challenges.data.map((c) => <ChallengeCard key={c.id} c={c} onOpen={open} busy={busy} />)
+            ? challenges.data.map((c) => {
+                const key = chestKey(c);
+                return <ChallengeCard key={key} c={c} result={history.find((r) => r.key === key)} onOpen={open} busy={busy} />;
+              })
             : [0, 1, 2].map((i) => <Skel key={i} w="100%" h={150} r={14} />)}
         </div>
       )}
+      <ChestHistory history={history} reload={challenges.reload} />
     </Section>
   );
 }
@@ -341,13 +400,13 @@ export function Rewards() {
     <Page>
       <header className="rw-head">
         <h1>{t("Rewards", "Ödüller")}</h1>
-        <p>{t("Watching in KickFlex counts on Kick: level XP, chests, streak, drops and channel points.", "KickFlex'te izlemek Kick'te sayılır: seviye XP'si, sandıklar, seri, drop'lar ve kanal puanı.")}</p>
+        <p>{t("Check your Kick level, watch progress and chest results. Kick may update them at different times.", "Kick seviyeni, izleme görevlerini ve sandık sonuçlarını burada takip et. Kick bunları farklı zamanlarda güncelleyebilir.")}</p>
       </header>
       <div className="rw-hero">
         <LevelCard />
         <StreakCard />
       </div>
-      <Challenges />
+      <Challenges key={me.id} />
       <Drops />
       <Inventory />
     </Page>

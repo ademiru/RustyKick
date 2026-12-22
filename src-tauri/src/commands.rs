@@ -25,6 +25,11 @@ pub async fn channel_videos(state: State<'_, AppState>, slug: String) -> Res<Vec
 }
 
 #[tauri::command]
+pub async fn live_recording(state: State<'_, AppState>, channel_id: u64) -> Res<kick_core::types::Vod> {
+    state.kick.live_recording(channel_id).await
+}
+
+#[tauri::command]
 pub async fn vod_source(state: State<'_, AppState>, channel_id: u64, id: String) -> Res<VodSource> {
     state.kick.vod_source(channel_id, &id).await
 }
@@ -96,8 +101,8 @@ pub async fn auth_status(app: AppHandle) -> Res<Option<Me>> {
 }
 
 #[tauri::command]
-pub async fn auth_login(app: AppHandle, language: Option<String>) -> Res<Me> {
-    auth::login(&app, language.as_deref() == Some("tr")).await
+pub async fn auth_login(app: AppHandle, language: Option<String>, google: Option<bool>) -> Res<Me> {
+    auth::login(&app, language.as_deref() == Some("tr"), google.unwrap_or(false)).await
 }
 
 #[tauri::command]
@@ -124,7 +129,9 @@ pub async fn follow_confirm(app: AppHandle, slug: String, follow: bool, language
 
 #[tauri::command]
 pub async fn channel_standing(app: AppHandle, state: State<'_, AppState>, channel_id: u64, slug: String, username: String) -> Res<kick_core::ChannelStanding> {
-    auth::check_unauthorized(&app, state.kick.channel_standing(channel_id, &slug, &username).await).await
+    let standing = auth::check_unauthorized(&app, state.kick.channel_standing(channel_id, &slug, &username).await).await?;
+    state.realtime.staff(channel_id, standing.is_staff());
+    Ok(standing)
 }
 
 // ---------------------------------------------------------------- rewards

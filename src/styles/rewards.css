@@ -334,7 +334,71 @@
 }
 
 .rw-chest-done {
-  color: var(--accent);
+  color: var(--rarity, var(--accent));
+  overflow-wrap: anywhere;
+}
+
+.rw-history {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--s1);
+}
+
+.rw-history header,
+.rw-history li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.rw-history h3 {
+  font-size: 15px;
+}
+
+.rw-history ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 8px 20px;
+  margin-block: 10px 4px;
+}
+
+.rw-history li {
+  padding-block: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.rw-history .img {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  color: var(--rarity, var(--t2));
+  background: var(--s2);
+  border-radius: 10px;
+}
+
+.rw-history img {
+  object-fit: contain;
+}
+
+.rw-history li > div {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.rw-history small {
+  color: var(--t2);
+  font-size: 12px;
+}
+
+.rw-history b {
+  color: var(--rarity, var(--t2));
+  font-size: 12px;
 }
 
 .rw-bar[data-done] > span {

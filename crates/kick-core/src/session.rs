@@ -60,6 +60,12 @@ pub struct OwnBan {
     until: Option<String>,
 }
 
+impl ChannelStanding {
+    pub fn is_staff(&self) -> bool {
+        self.broadcaster || self.moderator
+    }
+}
+
 fn map_standing(me: &Value, identity: Option<&Value>) -> ChannelStanding {
     let data = at(me, "/data");
     let sub = at(data, "/subscription");
@@ -125,7 +131,7 @@ impl Kick {
     /// The viewer a session token belongs to. kick.com answers `{}` (200) without a valid session.
     pub async fn me_with(&self, token: &str) -> Result<Me> {
         let v = self.http.get(&format!("{KICK}/api/v1/user"), &[], Some(token)).await?;
-        map_me(&v).ok_or_else(|| ApiError::unauthorized("the session is not signed in"))
+        account_response(&v)
     }
 
     /// Followed channels: live ones first by viewers, then the rest by name.
@@ -147,6 +153,13 @@ impl Kick {
         }
         Ok(map_followed(&pages, &live))
     }
+}
+
+fn account_response(v: &Value) -> Result<Me> {
+    if v.as_object().is_some_and(|o| o.is_empty()) {
+        return Err(ApiError::unauthorized("the session is not signed in"));
+    }
+    map_me(v).ok_or_else(|| ApiError::internal("unexpected account response"))
 }
 
 pub(crate) fn map_me(v: &Value) -> Option<Me> {
@@ -235,6 +248,8 @@ mod tests {
 
     #[test]
     fn me_shapes() {
+        assert_eq!(account_response(&json!({})).unwrap_err().kind, crate::ErrorKind::Unauthorized);
+        assert_eq!(account_response(&json!({"error":"temporarily unavailable"})).unwrap_err().kind, crate::ErrorKind::Internal);
         assert_eq!(map_me(&json!({})), None);
         let me = map_me(&json!({"id": 5, "username": "Ada", "profile_pic": "https://files.kick.com/a.webp", "streamer_channel": {"slug": "ada"}})).unwrap();
         assert_eq!(me, Me { id: 5, username: "Ada".into(), slug: "ada".into(), avatar: Some("https://files.kick.com/a.webp".into()) });

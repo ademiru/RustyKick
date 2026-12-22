@@ -1,49 +1,93 @@
 import { api, toApiError } from "../api/commands";
-import type { Challenge, Reveal } from "../api/types";
+import type { Challenge, InventoryItem, Prize } from "../api/types";
 import { invalidate } from "../lib/query";
 import { createStore } from "../lib/store";
+import { auth } from "./auth";
+import { chestKey, readHistory, recordResult, withInventory, writeHistory, type ChestResult } from "./chestHistory";
 
-/** Opened chests waiting to be shown in the corner, one after another. */
-export const reveals = createStore<{ queue: Reveal[]; shown: number }>({ queue: [], shown: 0 });
-export const nextReveal = () => reveals.set((s) => ({ queue: s.queue.slice(1), shown: s.shown + 1 }));
+type Queued = { result: ChestResult; roulette: Prize[] };
+function account(id?: number) {
+  return { id, history: id ? readHistory(id) : [], queue: [] as Queued[], refused: new Set<string>(), focusHistory: false };
+}
+
+export const reveals = createStore(account(auth.get().me?.id));
+auth.subscribe(() => {
+  const id = auth.get().me?.id;
+  if (id !== reveals.get().id) reveals.set(account(id));
+});
+
+export function nextReveal(entry: Queued) {
+  const { queue } = reveals.get();
+  if (queue[0] === entry) reveals.set({ queue: queue.slice(1) });
+}
 
 export const refreshRewards = (id: number) =>
   ["challenges", "drops", "streak", "inventory", "level"].forEach((k) => invalidate(`${k}:${id}`));
 
+/** Backfill already opened chests without replaying them. Kick can report the winner after the POST. */
+export function syncResults(userId: number, list: Challenge[]) {
+  const state = reveals.get();
+  if (state.id !== userId) return;
+  let history = state.history;
+  for (const c of list) {
+    if (c.status === "claimed") history = recordResult(history, c, c.won, Date.now());
+  }
+  if (history === state.history) return;
+  writeHistory(userId, history);
+  reveals.set({ history });
+}
+
+export function matchInventory(userId: number, inventory: InventoryItem[]) {
+  const state = reveals.get();
+  if (state.id !== userId) return;
+  const history = withInventory(state.history, inventory);
+  if (history === state.history) return;
+  writeHistory(userId, history);
+  reveals.set({ history });
+}
+
 const opening = new Set<string>();
 
-/** Opens one finished chest and lines up its prize. The same chest is never asked for twice at once. */
+/** Both manual and automatic claims take the same lock and consult the persisted receipt. */
 export async function openChest(c: Challenge, userId: number) {
-  if (opening.has(c.id)) return;
-  opening.add(c.id);
+  const key = chestKey(c);
+  const lock = `${userId}:${key}`;
+  const state = reveals.get();
+  if (state.id !== userId || c.status !== "claimable" || opening.has(lock) || state.history.some((r) => r.key === key)) return;
+  opening.add(lock);
   try {
-    const reveal = await api.claimChallenge(c.id);
-    if (reveal.winner) reveals.set({ queue: [...reveals.get().queue, reveal] });
+    const { winner, roulette } = await api.claimChallenge(c.id);
+    const current = reveals.get();
+    if (current.id !== userId) return;
+    const history = recordResult(current.history, c, winner, Date.now());
+    const result = history.find((r) => r.key === key);
+    writeHistory(userId, history);
+    reveals.set({ history, queue: result ? [...current.queue, { result, roulette }] : current.queue });
     refreshRewards(userId);
+    invalidate("emotes:");
+  } catch (e) {
+    if (reveals.get().id === userId) throw e;
   } finally {
-    opening.delete(c.id);
+    opening.delete(lock);
   }
 }
 
-/** Chests already opened or refused; a new window (a new day's chest) is a new chance. */
-const settled = new Set<string>();
-
-/** Opens every finished chest quietly. Returns whether one was refused and now needs a person. */
+/** A refusal pauses only automatic attempts. A person may still retry. */
 export async function openReadyChests(list: Challenge[], userId: number): Promise<boolean> {
+  const { refused } = reveals.get();
   let stuck = false;
   for (const c of list) {
-    const key = `${userId}:${c.id}:${c.endsAt}`;
-    if (c.status !== "claimable" || settled.has(key)) continue;
+    if (reveals.get().id !== userId || reveals.get().refused !== refused) return false;
+    const key = chestKey(c);
+    if (c.status !== "claimable" || refused.has(key)) continue;
     try {
       await openChest(c, userId);
-      settled.add(key);
     } catch (e) {
       const { kind } = toApiError(e);
-      // Connection trouble and limits pass; the next check tries again.
-      if (kind === "network" || kind === "rateLimited" || kind === "internal") return stuck;
-      settled.add(key);
+      if (kind === "network" || kind === "rateLimited" || kind === "internal") break;
+      refused.add(key);
       stuck = true;
     }
   }
-  return stuck;
+  return stuck && reveals.get().refused === refused;
 }

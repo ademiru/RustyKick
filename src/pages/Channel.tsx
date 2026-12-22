@@ -13,8 +13,9 @@ import { addToMulti, openMulti, useMulti } from "../multi/state";
 import { library, refreshRef, toggleBell, useVisible } from "../state/library";
 import { noteChannel } from "../state/live";
 import { notificationsQuiet } from "../state/notifications";
-import { playClip, playLive, playVod, player, sourceTitle, usePlayer, type Source } from "../state/player";
+import { playClip, playFromStart, playLive, playVod, player, sourceTitle, usePlayer, type Source } from "../state/player";
 import { navigate, scrollToTop } from "../state/router";
+import { enterStreamer } from "../state/view";
 import { toast } from "../state/toasts";
 import { KickProgress } from "../shell/KickProgress";
 import { VideoSurface } from "../shell/VideoSurface";
@@ -242,6 +243,12 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
           <span className="live-dot" /> {t("Watch live", "Canlı izle")}
         </Button>
       )}
+      {ch.live && source?.kind === "live" && (
+        <Button className="watch-switch" icon="history" data-tip={t("Watch this broadcast from its beginning", "Bu yayını başlangıcından itibaren izle")}
+          onClick={() => void playFromStart(ch)}>
+          {t("From the start", "Baştan izle")}
+        </Button>
+      )}
       {!ch.live && source?.kind === "clip" && latest && (
         <Button className="watch-switch" icon="play" onClick={() => void playVod(ch, latest)}>
           {t("Latest broadcast", "Son yayın")}
@@ -263,6 +270,17 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
           onClick={() => openExternal(kickUrl(encodeURIComponent(ch.slug)))}>
           {standing?.subscription ? t("Subscribed", "Abonesin") : t("Subscribe", "Abone ol")}
           <Icon name="external" size={14} />
+        </Button>
+      )}
+      {(!source || source.kind === "live") && (
+        <Button
+          className="watch-streamer"
+          icon="chat"
+          aria-label={t("Streamer mode", "Yayıncı modu")}
+          data-tip={t("Streamer mode · Full chat and links without video", "Yayıncı modu · Video olmadan tam sohbet ve bağlantılar")}
+          onClick={() => enterStreamer(ch.slug)}
+        >
+          <span>{t("Streamer mode", "Yayıncı modu")}</span>
         </Button>
       )}
       <IconButton

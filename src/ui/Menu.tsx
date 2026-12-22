@@ -59,8 +59,12 @@ export function MenuHost() {
     let x = open.align === "end" ? r.right - w : r.left;
     x = Math.min(Math.max(8, x), window.innerWidth - w - 8);
     setPos({ x: Math.round(x), y: Math.round(Math.max(8, y)) });
-    el.focus({ preventScroll: true });
   }, [open]);
+
+  // Hidden until it is placed, and a hidden menu cannot take the focus its keys need.
+  useLayoutEffect(() => {
+    if (pos) ref.current?.focus({ preventScroll: true });
+  }, [pos]);
 
   useEffect(() => {
     if (!open) return;

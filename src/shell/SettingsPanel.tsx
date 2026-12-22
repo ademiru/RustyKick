@@ -241,6 +241,12 @@ function ChatTab() {
       <Field label={t("Width", "Genişlik")} hint={t("You can also drag the edge of the chat panel.", "Sohbetin kenarını sürükleyerek de ayarlanır.")}>
         <Range label={t("Width", "Genişlik")} value={p.chatWidth || 320} min={260} max={640} step={10} format={px} onChange={(chatWidth) => prefs.set({ chatWidth })} />
       </Field>
+      <h3>{t("Streamer mode", "Yayıncı modu")}</h3>
+      <Toggle k="streamerCards" label={t("Message cards", "Kutucuklu mesajlar")}
+        hint={t("Separate messages and align names for reading at a distance. Regular chat stays unchanged.", "Uzaktan okumak için mesajları ayırır ve isimleri hizalar. Normal sohbet değişmez.")} />
+      <Field label={t("Card text size", "Kutucuk yazı boyutu")}>
+        <Range label={t("Card text size", "Kutucuk yazı boyutu")} value={p.streamerFont} min={14} max={30} step={1} format={px} onChange={(streamerFont) => prefs.set({ streamerFont })} />
+      </Field>
       <h3>{t("Messages", "Mesajlar")}</h3>
       <Toggle k="chatSync" label={t("Sync chat to video", "Sohbeti videoyla eşitle")} hint={t("Show each message when playback reaches that moment.", "Mesajlar, görüntüde o ana gelindiğinde görünür.")} />
       <Toggle k="chatTimes" label={t("Timestamps", "Saat")} />

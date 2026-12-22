@@ -427,6 +427,48 @@ export async function playVod(channel: PlayChannel, vod: Vod) {
   }
 }
 
+/** The recording of a broadcast that is still on, and how long it was when it last ran out. */
+let running: { id: string; end: number } | null = null;
+
+/** Plays a live broadcast from its beginning; opening a channel always starts at the live moment. */
+export async function playFromStart(channel: Channel) {
+  const before = player.get().source;
+  try {
+    const vod = await api.liveRecording(channel.id);
+    if (player.get().source !== before) return;
+    running = { id: vod.id, end: 0 };
+    await playVod(channel, vod);
+  } catch (e) {
+    if (player.get().source !== before) return;
+    toast(toApiError(e).kind === "notFound"
+      ? t("This broadcast has no recording to watch from the start.", "Bu yayının baştan izlenebilecek bir kaydı yok.")
+      : t("Couldn’t open the broadcast from the start", "Yayın baştan açılamadı"));
+  }
+}
+
+/** The recording so far ran out: continue with what was added since, or with the live stream. */
+function continueRunning(source: Extract<Source, { kind: "vod" }>, end: number) {
+  const seq = loadSeq;
+  // The recording trails the stream a little. That close to it, there is nothing new to load yet.
+  const missed = Date.now() - Date.parse(source.vod.startedAt) - end * 1000;
+  const more = missed > 90_000 && !!running && end - running.end > 20;
+  running = running && { ...running, end };
+  player.set({ phase: "waiting" });
+  void withChannel(source.channel.slug, (ch) => {
+    if (seq !== loadSeq) return;
+    if (ch.live && !more) playLive(ch);
+    else if (ch.live) {
+      detach();
+      loadSeq++;
+      const next = loadSeq;
+      return load(source, next, end).catch(() => reconnect(next, false));
+    } else {
+      running = null;
+      player.set({ phase: "ended", intent: false });
+    }
+  });
+}
+
 export async function playClip(channel: Channel, clip: Clip) {
   const pc = toPlayChannel(channel);
   const seq = begin({ kind: "clip", channel: pc, clip }, clip.thumbnail);
@@ -687,6 +729,10 @@ video.addEventListener("waiting", () => {
 video.addEventListener("ended", () => {
   const { source: src, phase } = player.get();
   if (!src || phase === "ended") return;
+  if (src.kind === "vod" && src.vod.id === running?.id) {
+    continueRunning(src, video.currentTime);
+    return;
+  }
   if (src?.kind === "vod") setProgress(src.vod.id, player.get().duration, player.get().duration);
   if (src?.kind === "live") {
     // The playlist was closed: the broadcast ended, or it restarted under a new address.

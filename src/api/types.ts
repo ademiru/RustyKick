@@ -117,7 +117,14 @@ export type ChannelStanding = {
   /** Your own ban or timeout in this channel's chat. */
   ban: { permanent: boolean; since: string | null; until: string | null } | null;
 };
-export type Prize = { id: string; rarity: string; card: string | null; thumbnail: string | null };
+export type Prize = {
+  id: string;
+  name: string | null;
+  kind: string | null;
+  rarity: string | null;
+  card: string | null;
+  thumbnail: string | null;
+};
 export type Challenge = {
   id: string;
   name: string;
@@ -149,9 +156,9 @@ export type DropCampaign = {
   rewards: DropReward[];
 };
 export type InventoryItem = { id: string; name: string; kind: string; rarity: string | null; thumbnail: string | null; source: string | null; new: boolean };
-/** What a viewer did for the channel; `user` is null for an anonymous gifter. */
+/** What a viewer did for the channel; `user` is null for an anonymous gifter. `amount` is months for `resub`. */
 export type Activity = {
-  kind: "reward" | "sub" | "gift" | "kicks" | "raid";
+  kind: "follow" | "reward" | "sub" | "resub" | "gift" | "kicks" | "raid";
   user: string | null;
   title: string | null;
   text: string | null;

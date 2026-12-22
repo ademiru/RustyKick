@@ -8,10 +8,8 @@ import { useQuery } from "../lib/query";
 import { useStanding } from "../chat/role";
 import { openExternal } from "../state/actions";
 import { handleSessionError, signIn, useMe } from "../state/auth";
-import { usePlayer } from "../state/player";
-import { usePresence } from "../state/presence";
-import { useXpSession } from "../state/xpSession";
-import { XpFlash, XpMeter, xpTip } from "./XpMeter";
+import { useWatch } from "../state/presence";
+import { XpFlash, XpMeter } from "./XpMeter";
 import { toast } from "../state/toasts";
 import { Button, IconButton, Skel } from "../ui/common";
 import { Icon } from "../ui/Icon";
@@ -193,9 +191,8 @@ function RewardsShelf({ channel, points, onSpent, onClose }: {
 /** Channel points, the viewer's standing, and whether watching here is earning Kick level XP. */
 export function KickProgress({ channel, live }: { channel: Channel; live: boolean }) {
   const me = useMe();
-  const earning = usePresence();
-  const { total } = useXpSession();
-  const here = usePlayer((s) => s.source?.kind === "live" && s.source.channel.slug === channel.slug);
+  const watch = useWatch();
+  const here = watch.channel === channel.id && watch.live === channel.live?.id;
   const { data, error, reload, loading } = useQuery(me ? `points:${channel.slug}:${me.id}` : null,
     () => api.channelPoints(channel.slug), 60_000);
   const [shelf, setShelf] = useState(false);
@@ -219,11 +216,10 @@ export function KickProgress({ channel, live }: { channel: Channel; live: boolea
             {t("Sign in to earn level XP", "Seviye XP'si için giriş yap")}
           </button>
         ) : (
-          <span className="kick-xp" data-on={earning && here ? "" : undefined}
-            data-tip={earning && here ? xpTip(total) : t("Kick credits watch time while this player plays the stream.", "Bu oynatıcı yayını oynattıkça Kick izleme süresini sayar.")}>
-            <XpMeter on={earning && here} />
-            {earning && here ? t("is being earned here", "bu yayından kazanılıyor") : t("is earned while it plays", "yayın oynadıkça kazanılır")}
-            <XpFlash on={earning && here} />
+          <span className="kick-xp" data-playing={here && watch.playing ? "" : undefined}
+            data-connected={here && watch.active ? "" : undefined}>
+            <XpMeter on={here} detailed />
+            <XpFlash on={here && watch.playing} />
           </span>
         )}
         {me && <Standing channel={channel} />}

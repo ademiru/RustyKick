@@ -40,7 +40,9 @@ pub struct Challenge {
 #[serde(rename_all = "camelCase")]
 pub struct Prize {
     pub id: String,
-    pub rarity: String,
+    pub name: Option<String>,
+    pub kind: Option<String>,
+    pub rarity: Option<String>,
     /// The collectible's card (name and art in one image) and its small thumbnail.
     pub card: Option<String>,
     pub thumbnail: Option<String>,
@@ -132,7 +134,9 @@ pub struct ChannelReward {
 fn prize_of(v: &Value) -> Option<Prize> {
     Some(Prize {
         id: str_at(v, "/id")?,
-        rarity: str_at(v, "/rarity").unwrap_or_else(|| "common".into()),
+        name: str_at(v, "/display_label").or_else(|| str_at(v, "/name")),
+        kind: str_at(v, "/type"),
+        rarity: str_at(v, "/rarity"),
         card: image_at(v, "/card_url").or_else(|| image_at(v, "/item_url")),
         thumbnail: image_at(v, "/thumbnail_url"),
     })
@@ -452,6 +456,15 @@ mod tests {
         ]}));
         assert_eq!(r.iter().map(|x| x.id.as_str()).collect::<Vec<_>>(), ["a", "b"]);
         assert!(r[0].input_required);
+    }
+
+    #[test]
+    fn reveal_keeps_reported_details_without_guessing_a_winner_or_rarity() {
+        let r = map_reveal(&json!({"data":{"winner":{"id":"123","display_label":"Wave","type":"emote"}}}));
+        let prize = r.winner.unwrap();
+        assert_eq!((prize.name.as_deref(), prize.kind.as_deref(), prize.rarity), (Some("Wave"), Some("emote"), None));
+        let empty = map_reveal(&json!({"data":{"winner":{"id":"0000-0000"},"roulette":[{"id":"123"}]}}));
+        assert!(empty.winner.is_none());
     }
 
     #[test]

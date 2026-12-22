@@ -1,0 +1,102 @@
+.deck { position: relative; flex: 1; min-width: 0; background: var(--bg); }
+.deck[data-carrying], .deck[data-carrying] * { cursor: grabbing !important; }
+
+.deck-panel { position: absolute; padding: 3px; }
+.deck-panel > section,
+.deck-panel > .chat {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r8);
+  background: var(--s1);
+  box-shadow: none;
+}
+.deck-panel > section { --chat-font: 14px; --chat-emote: 24px; }
+.deck-panel[data-carried] { opacity: .45; }
+.deck-panel > section > :last-child:not(header) { flex: 1; min-height: 0; }
+
+.deck-panel > section > header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 6px 0 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--t3);
+  cursor: grab;
+  touch-action: none;
+}
+.deck-panel h2 { font-size: 13.5px; font-weight: 650; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deck-panel > section > header > h2 { min-width: 0; }
+.deck-panel > section > header > .ibtn:last-child { margin-left: auto; }
+.deck-panel > section > header > .queue-clear { margin-left: auto; }
+.deck-panel > section > header > .queue-clear + .ibtn:last-child { margin-left: 0; }
+.ibtn.panel-grip { width: 22px; color: var(--t4); cursor: grab; touch-action: none; }
+.ibtn.panel-grip:hover { color: var(--t1); }
+.app[data-streamer] .chat-head > .ibtn.panel-grip { width: 20px; background: none; }
+.panel-count { color: var(--t3); font-size: 12.5px; }
+
+.deck-landing {
+  position: absolute;
+  z-index: 5;
+  inset: 3px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r8);
+  background: var(--accent-soft);
+  pointer-events: none;
+}
+.deck-landing[data-side="left"] { right: 50%; }
+.deck-landing[data-side="right"] { left: 50%; }
+.deck-landing[data-side="top"] { bottom: 50%; }
+.deck-landing[data-side="bottom"] { top: 50%; }
+
+.deck-edge { position: absolute; z-index: 4; height: 8px; margin-top: -4px; cursor: row-resize; touch-action: none; }
+.deck-edge[data-upright] { width: 8px; height: auto; margin: 0 0 0 -4px; cursor: col-resize; }
+.deck-edge::after { content: ""; position: absolute; inset: 3px 8px; border-radius: 2px; }
+.deck-edge[data-upright]::after { inset: 8px 3px; }
+.deck-edge:is(:hover, :active, :focus-visible)::after { background: var(--accent); }
+.deck-edge:focus-visible { outline: none; }
+
+.surface.deck-video { position: relative; width: 100%; background: #000; }
+.deck-idle { display: grid; place-items: center; color: var(--t3); }
+
+.popover.deck-picker {
+  width: 380px;
+  padding: 14px 16px;
+  background: var(--s0);
+  border-color: var(--line-strong);
+  backdrop-filter: none;
+  overflow-y: auto;
+}
+.deck-layouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.deck-layouts button {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 9px 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r8);
+  color: var(--t2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.deck-layouts button:hover { border-color: var(--t4); color: var(--t1); }
+.deck-mini { display: flex; gap: 2px; width: 76px; height: 44px; }
+.deck-mini > span { display: flex; flex-direction: column; gap: 2px; flex-basis: 0; }
+.deck-mini i { flex-basis: 0; border-radius: 2px; background: var(--s4); }
+.deck-mini i[data-chat] { background: var(--t4); }
+.deck-picker ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.deck-picker li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 0; color: var(--t3); }
+.deck-picker li + li { border-top: 1px solid var(--line); }
+.deck-picker li b { display: block; color: var(--t1); font-size: 13.5px; font-weight: 600; }
+.deck-picker li span { font-size: 12.5px; }
+.deck-picker > p { margin: 8px 0 0; color: var(--t3); font-size: 12.5px; line-height: 1.45; }
+.popover.deck-picker { max-height: calc(100vh - 60px); }
+.deck-panel > section > .chat-tools { padding-top: 10px; }

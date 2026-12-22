@@ -3,7 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { SearchHeader } from "../pages/Search";
-import { auth, signIn, signOut, useAuthReady, useMe } from "../state/auth";
+import { auth, retrySession, signIn, signOut, useAuthReady, useMe } from "../state/auth";
 import { prefs } from "../state/prefs";
 import { updates, updateNow } from "../state/updates";
 import { back, forward, navigate, refresh, useNav } from "../state/router";
@@ -34,13 +34,7 @@ function Wordmark() {
   );
 }
 
-export function TopBar() {
-  const nav = useNav();
-  const update = useStore(updates, (s) => s);
-  const me = useMe();
-  const ready = useAuthReady();
-  const signingIn = useStore(auth, (s) => s.signingIn);
-  const sidebarOpen = useStore(prefs, (s) => s.sidebarOpen);
+export function WindowControls() {
   const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {
@@ -62,9 +56,48 @@ export function TopBar() {
     };
   }, []);
 
+  return (
+    <div className="wincontrols">
+      <button type="button" className="winbtn" aria-label={t("Minimize", "Simge durumuna küçült")} onClick={() => void win.minimize()}>
+        <Icon name="minimize" size={15} />
+      </button>
+      <button
+        type="button"
+        className="winbtn"
+        aria-label={maximized ? t("Restore", "Önceki boyut") : t("Maximize", "Ekranı kapla")}
+        onClick={() => void win.toggleMaximize()}
+      >
+        <Icon name={maximized ? "restore" : "maximize"} size={15} />
+      </button>
+      <button type="button" className="winbtn winbtn-close" aria-label={t("Close", "Kapat")} onClick={() => void win.close()}>
+        <Icon name="close" size={15} />
+      </button>
+    </div>
+  );
+}
+
+export function TopBar() {
+  const nav = useNav();
+  const update = useStore(updates, (s) => s);
+  const me = useMe();
+  const ready = useAuthReady();
+  const signingIn = useStore(auth, (s) => s.signingIn);
+  const reconnecting = useStore(auth, (s) => s.reconnecting);
+  const sidebarOpen = useStore(prefs, (s) => s.sidebarOpen);
+
   const account = (el: HTMLElement) => {
     if (!me) {
-      void signIn();
+      openMenu(el, [
+        ...(reconnecting ? [
+          { header: t("Checking your saved session", "Kayıtlı oturum kontrol ediliyor") },
+          { label: t("Retry now", "Şimdi tekrar dene"), icon: "refresh" as const, onSelect: retrySession },
+          { sep: true as const },
+        ] : []),
+        { label: t("Continue with Google", "Google ile devam et"), icon: "globe", onSelect: () => void signIn(true) },
+        { label: t("Sign in with Kick", "Kick ile giriş yap"), icon: "kick", onSelect: () => void signIn() },
+        { sep: true },
+        { label: reconnecting ? t("Sign out", "Çıkış yap") : t("Clear saved sign-in", "Kayıtlı girişi temizle"), icon: "logout", onSelect: () => void signOut() },
+      ], { align: "end" });
       return;
     }
     openMenu(
@@ -133,32 +166,18 @@ export function TopBar() {
               <Icon name="chevronDown" size={14} />
             </button>
           </>
-        ) : ready ? (
+        ) : ready || reconnecting ? (
           <button
             type="button"
             className="rk-login"
+            aria-haspopup="menu"
             disabled={signingIn}
             onClick={(e) => account(e.currentTarget)}
           >
-            {signingIn ? t("Signing in…", "Giriş yapılıyor…") : t("Sign in", "Giriş yap")}
+            {signingIn ? t("Signing in…", "Giriş yapılıyor…") : reconnecting ? t("Reconnecting…", "Bağlanılıyor…") : t("Sign in", "Giriş yap")}
           </button>
         ) : null}
-        <div className="wincontrols">
-          <button type="button" className="winbtn" aria-label={t("Minimize", "Simge durumuna küçült")} onClick={() => void win.minimize()}>
-            <Icon name="minimize" size={15} />
-          </button>
-          <button
-            type="button"
-            className="winbtn"
-            aria-label={maximized ? t("Restore", "Önceki boyut") : t("Maximize", "Ekranı kapla")}
-            onClick={() => void win.toggleMaximize()}
-          >
-            <Icon name={maximized ? "restore" : "maximize"} size={15} />
-          </button>
-          <button type="button" className="winbtn winbtn-close" aria-label={t("Close", "Kapat")} onClick={() => void win.close()}>
-            <Icon name="close" size={15} />
-          </button>
-        </div>
+        <WindowControls />
       </div>
     </header>
   );

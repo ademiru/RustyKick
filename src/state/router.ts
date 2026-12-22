@@ -1,4 +1,7 @@
 import { createStore, useStore } from "../lib/store";
+import { forget, isObj, load } from "../lib/storage";
+import { version } from "../../package.json";
+import { readHandoff } from "./updateTabs";
 
 export type Route =
   | { name: "home" }
@@ -22,9 +25,15 @@ const MAX_TABS = 12;
 let seq = 0;
 const entry = (route: Route): Entry => ({ route, key: ++seq, scroll: 0 });
 const newTab = (route: Route): Tab => ({ id: ++seq, stack: [entry(route)], index: 0 });
-const first = newTab({ name: "home" });
+function initialTabs(): State {
+  const saved = load<Record<string, unknown> | null>("updateTabs", null, isObj);
+  const handoff = readHandoff(saved, version, MAX_TABS);
+  if (saved) forget("updateTabs");
+  const tabs = handoff ? handoff.routes.map(newTab) : [newTab({ name: "home" })];
+  return { tabs, active: tabs[handoff?.active ?? 0].id };
+}
 
-export const router = createStore<State>({ tabs: [first], active: first.id });
+export const router = createStore<State>(initialTabs());
 
 const activeOf = (s: State) => s.tabs.find((tab) => tab.id === s.active)!;
 const current = () => activeOf(router.get());

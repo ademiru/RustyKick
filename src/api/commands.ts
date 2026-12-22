@@ -86,6 +86,7 @@ export const api = {
   channelGet: (slug: string) => call<Channel>("channel_get", { slug }),
   channelVideos: (slug: string) => call<Vod[]>("channel_videos", { slug }),
   channelAbout: (slug: string) => call<ChannelAbout>("channel_about", { slug }),
+  liveRecording: (channelId: number) => call<Vod>("live_recording", { channelId }),
   vodSource: (channelId: number, id: string) => call<VodSource>("vod_source", { channelId, id }),
   vodChat: (channelId: number, startMs: number) => call<ChatMessage[]>("vod_chat", { channelId, startMs }),
   channelClips: (slug: string, sort: ClipSort, time: ClipTime) =>
@@ -112,7 +113,7 @@ export const api = {
     }),
 
   authStatus: () => call<Me | null>("auth_status", {}),
-  authLogin: () => call<Me>("auth_login", { language }),
+  authLogin: (google: boolean) => call<Me>("auth_login", { language, google }),
   authLogout: () => call<null>("auth_logout", {}),
   followedList: () => call<FollowedChannel[]>("followed_list", {}),
   followSet: (slug: string, follow: boolean) => call<null>("follow_set", { slug, follow }),

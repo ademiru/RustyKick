@@ -617,6 +617,8 @@ button.panel:hover .panel-host {
 }
 
 @container island (max-width: 940px) {
+  .watch-actions .watch-streamer { width: 36px; padding: 0; }
+  .watch-actions .watch-streamer span { display: none; }
   .watch-channel:has(.watch-switch):has(.watch-subscribe) .watch-followers { display: none; }
 }
 

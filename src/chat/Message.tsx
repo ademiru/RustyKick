@@ -1,7 +1,7 @@
 import { memo, useEffect, useState, type ReactNode } from "react";
-import type { Activity, ChatMessage, SubscriberBadge, Token } from "../api/types";
+import type { ChatMessage, SubscriberBadge, Token } from "../api/types";
 import { nameColor } from "../lib/color";
-import { fmtClock, fmtInt } from "../lib/format";
+import { fmtClock } from "../lib/format";
 import { locale, t } from "../lib/i18n";
 import { openUser } from "../shell/panels";
 import { copyText, openExternal } from "../state/actions";
@@ -9,7 +9,10 @@ import { isMention } from "../state/mentions";
 import type { DeletedStyle } from "../state/prefs";
 import { navigate } from "../state/router";
 import { toast } from "../state/toasts";
-import type { ModRow, Row } from "../state/chat";
+import { useRoom, type ActivityRow, type ModRow, type Row } from "../state/chat";
+import { chatLinkId, isSongReward } from "../state/chatLinks";
+import { ACTIVITY_ICON, activityText, someone, withoutEmoteCodes } from "./activity";
+import { ActivityTarget } from "./RequestTarget";
 import { Icon, type IconName } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 import { BadgeRow } from "./Badges";
@@ -19,33 +22,37 @@ import { toggleUser } from "./UserCard";
 
 const SPLIT = /(@[\p{L}\p{N}_]{2,25}|https?:\/\/[^\s]+)/gu;
 
-function Text({ text }: { text: string }) {
+function ChatAnchor({ url, id }: { url: string; id?: string }) {
+  const room = useRoom();
+  return (
+    <a className="msg-link" href={url} onClick={(e) => {
+      e.preventDefault();
+      const entry = id && room.links.get().entries.find((item) => item.id === id);
+      if (entry && entry.url) openExternal(entry.url, () => room.markOpened(entry));
+      else openExternal(url);
+    }}>{url}</a>
+  );
+}
+
+function Text({ text, messageId, token = 0 }: { text: string; messageId?: string; token?: number }) {
   if (!text.includes("@") && !text.includes("http")) return <>{text}</>;
   const parts = text.split(SPLIT);
+  let offset = 0;
   return (
     <>
       {parts.map((p, i) => {
+        const start = offset;
+        offset += p.length;
         if (i % 2 === 0) return p;
         if (p.startsWith("@")) return <span key={i} className="msg-at">{p}</span>;
-        return (
-          <a
-            key={i}
-            className="msg-link"
-            href={p}
-            onClick={(e) => {
-              e.preventDefault();
-              openExternal(p);
-            }}
-          >
-            {p}
-          </a>
-        );
+        return <ChatAnchor key={i} url={p} id={messageId && chatLinkId(messageId, token, start)} />;
       })}
     </>
   );
 }
 
-export function Tokens({ tokens }: { tokens: Token[] }): ReactNode {
+export function Tokens({ message }: { message: ChatMessage }): ReactNode {
+  const { tokens, id } = message;
   return tokens.map((t, i) =>
     "emote" in t ? (
       <img
@@ -58,7 +65,7 @@ export function Tokens({ tokens }: { tokens: Token[] }): ReactNode {
         decoding="async"
       />
     ) : (
-      <Text key={i} text={t.text} />
+      <Text key={i} text={t.text} messageId={id} token={i} />
     ),
   );
 }
@@ -165,31 +172,34 @@ export function ModLine({ row, slug, detailed = false }: { row: ModRow; slug: st
   );
 }
 
-const ACTIVITY_ICON: Record<Activity["kind"], IconName> = { reward: "trophy", sub: "star", gift: "gift", kicks: "kick", raid: "users" };
-
-function activityText(a: Activity): ReactNode {
-  const n = fmtInt(a.amount ?? 0);
-  switch (a.kind) {
-    case "reward": return <>{t("redeemed ", "ödül aldı: ")}<b>{a.title}</b></>;
-    case "sub": return t("subscribed to the channel", "kanala abone oldu");
-    case "gift": return a.names.length === 1 && a.amount === 1
-      ? <>{t("gifted a sub to ", "abonelik hediye etti: ")}<b>{a.names[0]}</b></>
-      : t(`gifted ${n} subs`, `${n} abonelik hediye etti`);
-    case "kicks": return <>{t(`sent ${n} KICKs`, `${n} KICKs gönderdi`)}{a.title && <> · <b>{a.title}</b></>}</>;
-    case "raid": return a.amount ? t(`is raiding with ${n} viewers`, `${n} izleyiciyle baskın yaptı`) : t("is raiding the channel", "kanala baskın yaptı");
+function ActivityLine({ row, slug }: { row: ActivityRow; slug: string }) {
+  const { a, parts } = row;
+  const sender = a.user
+    ? <button type="button" className="activity-user" onClick={(e) => openUser(e.currentTarget, a.user!, slug)}>{a.user}</button>
+    : <span className="activity-user">{someone}</span>;
+  const content = parts?.map((part, i) => typeof part === "string"
+    ? <p key={i} dir="auto">{part}</p>
+    : <ActivityTarget key={part.id} entry={part} />);
+  if (a.kind === "reward") {
+    const song = isSongReward(a.title);
+    return (
+      <div className="msg msg-reward">
+        <div className="reward-heading">
+          <Icon name={song ? "music" : "gift"} size={16} />
+          {sender}
+          <span>{a.title}</span>
+          <time className="tnum">{hm.format(row.at)}</time>
+        </div>
+        {content}
+      </div>
+    );
   }
-}
-
-function ActivityLine({ a, slug }: { a: Activity; slug: string }) {
   return (
     <div className="msg msg-activity" data-kind={a.kind}>
       <Icon name={ACTIVITY_ICON[a.kind]} size={16} />
       <div>
-        {a.user
-          ? <button type="button" className="activity-user" onClick={(e) => openUser(e.currentTarget, a.user!, slug)}>{a.user}</button>
-          : <span className="activity-user">{t("Someone", "Adını gizleyen biri")}</span>}{" "}
-        {activityText(a)}
-        {a.text && <p><Text text={a.text.replace(/\[emote:\d+:([^\]]*)\]/g, "$1")} /></p>}
+        {sender} {activityText(a)}
+        {content ?? (a.text && <p><Text text={withoutEmoteCodes(a.text)} /></p>)}
       </div>
     </div>
   );
@@ -207,7 +217,7 @@ function Act({ icon, tip, run, cls = "" }: { icon: IconName; tip: string; run: (
 
 export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row; actions: MessageActions }) {
   if (row.kind === "mod") return <ModLine row={row} slug={actions.slug} />;
-  if (row.kind === "activity") return <ActivityLine a={row.a} slug={actions.slug} />;
+  if (row.kind === "activity") return <ActivityLine row={row} slug={actions.slug} />;
   if (row.kind === "sys")
     return (
       <div className="msg msg-sys">
@@ -294,25 +304,27 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
       )}
       {always && acts}
       <div className="msg-body">
-        {actions.times && <span className="msg-time tnum">{actions.replayStart !== undefined
-          ? fmtClock((Date.parse(m.at) - actions.replayStart) / 1000)
-          : hm.format(new Date(m.at))}</span>}
-        {actions.badges && m.badges.length > 0 && (
-          <BadgeRow badges={m.badges} subscriberBadges={actions.subscriberBadges} />
-        )}
-        {actions.replayStart !== undefined ? (
-          <span className="msg-name" style={actions.colors ? { color: nameColor(m.user.color, m.user.username) } : undefined}>{m.user.username}</span>
-        ) : (
-          <button
-            type="button"
-            className="msg-name"
-            style={actions.colors ? { color: nameColor(m.user.color, m.user.username) } : undefined}
-            onClick={(e) => openUser(e.currentTarget, m.user.username, actions.slug)}
-          >
-            {m.user.username}
-          </button>
-        )}
-        <span className="msg-text">{row.deleted && actions.deleted === "label" ? <em className="msg-gone">{t("message deleted", "mesaj silindi")}</em> : <Tokens tokens={m.tokens} />}</span>
+        <span className="msg-author">
+          {actions.times && <span className="msg-time tnum">{actions.replayStart !== undefined
+            ? fmtClock((Date.parse(m.at) - actions.replayStart) / 1000)
+            : hm.format(new Date(m.at))}</span>}
+          {actions.badges && m.badges.length > 0 && (
+            <BadgeRow badges={m.badges} subscriberBadges={actions.subscriberBadges} />
+          )}
+          {actions.replayStart !== undefined ? (
+            <span className="msg-name" style={actions.colors ? { color: nameColor(m.user.color, m.user.username) } : undefined}>{m.user.username}</span>
+          ) : (
+            <button
+              type="button"
+              className="msg-name"
+              style={actions.colors ? { color: nameColor(m.user.color, m.user.username) } : undefined}
+              onClick={(e) => openUser(e.currentTarget, m.user.username, actions.slug)}
+            >
+              {m.user.username}
+            </button>
+          )}
+        </span>
+        <span className="msg-text">{row.deleted && actions.deleted === "label" ? <em className="msg-gone">{t("message deleted", "mesaj silindi")}</em> : <Tokens message={m} />}</span>
       </div>
       {!always && acts}
     </div>

@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import type { Prize, Reveal } from "../api/types";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "../api/commands";
+import type { Prize } from "../api/types";
 import { t } from "../lib/i18n";
-import { invalidate } from "../lib/query";
+import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import "../styles/chest.css";
-import { rarity, useRewards } from "../pages/Rewards";
-import { nextReveal, openReadyChests, reveals } from "../state/chests";
+import { prizeLabel, rarity, useRewards } from "../pages/Rewards";
+import { matchInventory, nextReveal, openReadyChests, reveals, syncResults } from "../state/chests";
+import type { ChestResult } from "../state/chestHistory";
+import { Icon } from "../ui/Icon";
 import { usePref } from "../state/prefs";
 import { usePresence } from "../state/presence";
 import { navigate } from "../state/router";
@@ -27,9 +30,10 @@ function homeOf(p: Prize): Element | null {
 }
 
 /** The prize leaves the card, arcs over to its place and lands there. */
-async function fly(from: HTMLElement, p: Prize) {
+async function fly(from: HTMLElement, p: Prize, signal: AbortSignal) {
   const home = homeOf(p);
-  if (!home || calm()) return;
+  const src = p.thumbnail ?? p.card;
+  if (!home || !src || calm()) return;
   const a = from.getBoundingClientRect();
   const b = home.getBoundingClientRect();
   const dx = b.x + b.width / 2 - (a.x + a.width / 2);
@@ -39,10 +43,11 @@ async function fly(from: HTMLElement, p: Prize) {
   slide.className = "chest-fly";
   slide.style.cssText = `left:${a.x}px;top:${a.y}px;width:${a.width}px;height:${a.height}px`;
   const img = document.createElement("img");
-  img.src = p.thumbnail ?? p.card ?? "";
+  img.src = src;
   img.alt = "";
   slide.append(img);
   document.body.append(slide);
+  signal.addEventListener("abort", () => slide.remove(), { once: true });
   from.style.visibility = "hidden";
   const time = { duration: 900, fill: "forwards" as const };
   try {
@@ -58,20 +63,23 @@ async function fly(from: HTMLElement, p: Prize) {
   } finally {
     slide.remove();
   }
+  if (signal.aborted) return;
   home.animate([{ transform: "none" }, { transform: "scale(1.45)", offset: 0.3 }, { transform: "scale(0.92)", offset: 0.65 }, { transform: "none" }], {
     duration: 460,
     easing: "ease-out",
   });
 }
 
-function Card({ reveal, onDone }: { reveal: Reveal; onDone: () => void }) {
-  const winner = reveal.winner!;
-  const [stage, setStage] = useState<"unbox" | "spin" | "won" | "leave">(calm() ? "won" : "unbox");
+function Card({ result, roulette, onDone }: { result: ChestResult; roulette: Prize[]; onDone: () => void }) {
+  const { winner } = result;
+  const [stage, setStage] = useState<"unbox" | "spin" | "won" | "leave">(calm() || !winner ? "won" : "unbox");
   const reel = useRef<HTMLDivElement>(null);
   const prize = useRef<HTMLDivElement>(null);
-  const others = reveal.roulette.filter((p) => p.id !== winner.id);
-  // A short run of what could have been, ending on the prize.
-  const [items] = useState(() => (others.length ? [...Array.from({ length: 14 }, (_, i) => others[i % others.length]), winner] : [winner]));
+  const [items] = useState(() => {
+    if (!winner || calm() || !(winner.thumbnail || winner.card)) return [];
+    const others = roulette.filter((p) => p.id !== winner.id && (p.thumbnail || p.card));
+    return others.length ? [...Array.from({ length: 14 }, (_, i) => others[i % others.length]), winner] : [];
+  });
 
   useEffect(() => {
     let alive = true;
@@ -93,17 +101,25 @@ function Card({ reveal, onDone }: { reveal: Reveal; onDone: () => void }) {
         run.cancel();
       };
     }
-    if (stage === "won") return after(2800, () => setStage("leave"));
-    void fly(prize.current!, winner).catch(() => {}).then(() => alive && onDone());
+    if (stage === "won") return after(6000, () => setStage("leave"));
+    if (!winner) return after(260, onDone);
+    const controller = new AbortController();
+    void fly(prize.current!, winner, controller.signal).catch(() => {}).then(() => alive && onDone());
     return () => {
       alive = false;
+      controller.abort();
     };
   }, [stage, items, winner, onDone]);
 
   return (
-    <button type="button" className="chest-drop" data-stage={stage} data-rarity={winner.rarity}
-      aria-label={t("Reward from your chest", "Sandığından çıkan ödül")}
-      onClick={() => (stage === "won" ? setStage("leave") : stage !== "leave" && setStage("won"))}>
+    <button type="button" className="chest-drop" data-stage={stage === "won" && !winner ? "unknown" : stage} data-rarity={winner?.rarity ?? undefined}
+      onClick={() => {
+        if (stage === "leave") return;
+        if (stage !== "won") return setStage("won");
+        setStage("leave");
+        navigate({ name: "rewards" });
+        reveals.set({ focusHistory: true });
+      }}>
       <div className="chest-window">
         {stage === "unbox" ? (
           <video src={UNBOX} autoPlay muted playsInline onEnded={() => setStage("spin")} onError={() => setStage("spin")} />
@@ -114,16 +130,20 @@ function Card({ reveal, onDone }: { reveal: Reveal; onDone: () => void }) {
             ))}
           </div>
         ) : (
-          <div ref={prize} className="chest-cell chest-prize"><Img src={winner.thumbnail ?? winner.card} /></div>
+          <div ref={prize} className="chest-cell chest-prize">
+            <Img src={winner?.thumbnail ?? winner?.card ?? null} fallback={<Icon name={winner ? "gift" : "clock"} size={36} />} />
+          </div>
         )}
       </div>
       <div className="chest-text" role="status">
+        <small>{result.chest || t("Reward chest", "Ödül sandığı")}</small>
         {stage === "unbox" || stage === "spin" ? (
           <strong>{t("Opening your chest", "Sandığın açılıyor")}</strong>
         ) : (
           <>
-            <strong>{t("You won a reward", "Ödül kazandın")}</strong>
-            <span className="chest-rarity">{rarity(winner.rarity)}</span>
+            <strong>{winner ? prizeLabel(winner) : t("Kick hasn’t reported the prize", "Kick ödülü bildirmedi")}</strong>
+            {winner && <span className="chest-rarity">{[t("You won", "Kazandın"), rarity(winner.rarity)].filter(Boolean).join(" · ")}</span>}
+            <small>{t("View chest history", "Sandık geçmişine bak")} →</small>
           </>
         )}
       </div>
@@ -131,19 +151,16 @@ function Card({ reveal, onDone }: { reveal: Reveal; onDone: () => void }) {
   );
 }
 
-const landed = () => {
-  invalidate("emotes:");
-  nextReveal();
-};
-
 /** Watches the chests, opens finished ones by itself and shows each prize in the top right corner. */
 export function ChestDrop() {
-  const { me, challenges, drops, claimable } = useRewards();
+  const { me, challenges, drops, claimable, ready, history } = useRewards();
   const auto = usePref("autoChests");
-  const reveal = useStore(reveals, (s) => s.queue[0]);
-  const shown = useStore(reveals, (s) => s.shown);
   const list = challenges.data;
   const id = me?.id;
+  const entry = useStore(reveals, (s) => s.id === id ? s.queue[0] : undefined);
+  const landed = useCallback(() => { if (entry) nextReveal(entry); }, [entry]);
+  const needsNames = history.some(({ winner }) => winner && !winner.name);
+  const inventory = useQuery(id && needsNames ? `inventory:${id}` : null, api.inventory, 5 * 60_000);
   const [visible, setVisible] = useState(!document.hidden);
 
   useEffect(() => {
@@ -151,7 +168,12 @@ export function ChestDrop() {
     document.addEventListener("visibilitychange", on);
     return () => document.removeEventListener("visibilitychange", on);
   }, []);
-  useEffect(() => reveals.set({ queue: [] }), [id]);
+  useEffect(() => {
+    if (id && list) syncResults(id, list);
+  }, [id, list]);
+  useEffect(() => {
+    if (id && inventory.data) matchInventory(id, inventory.data);
+  }, [id, history, inventory.data]);
 
   // Look again every five minutes; while watching, right when the closest chest should be full.
   const recheck = challenges.reload;
@@ -179,13 +201,14 @@ export function ChestDrop() {
   }, [auto, id, list]);
 
   // What KickFlex does not open by itself is announced once.
-  const waiting = claimable - (auto ? (list?.filter((c) => c.status === "claimable").length ?? 0) : 0);
+  const waiting = claimable - (auto ? ready : 0);
   const announced = useRef(waiting);
   useEffect(() => {
     if (waiting > announced.current) notify();
     announced.current = waiting;
   }, [waiting]);
 
-  if (!reveal?.winner || !visible) return null;
-  return <Card key={shown} reveal={reveal} onDone={landed} />;
+  if (!entry || !visible) return null;
+  const result = history.find((r) => r.key === entry.result.key) ?? entry.result;
+  return <Card key={`${id}:${result.key}`} result={result} roulette={entry.roulette} onDone={landed} />;
 }

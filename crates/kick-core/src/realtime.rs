@@ -56,7 +56,7 @@ pub enum ChatState {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Activity {
-    /// `reward` | `sub` | `gift` | `kicks` | `raid`
+    /// `follow` | `reward` | `sub` | `resub` | `gift` | `kicks` | `raid`
     pub kind: &'static str,
     /// `None` when the gifter stays anonymous.
     pub user: Option<String>,
@@ -64,7 +64,7 @@ pub struct Activity {
     pub title: Option<String>,
     /// What the viewer wrote with it.
     pub text: Option<String>,
-    /// Gifted subs, KICKs or viewers brought along.
+    /// Gifted subs, KICKs, viewers brought along or months subscribed.
     pub amount: Option<u64>,
     /// Who received a gifted sub, as far as the first event names them.
     pub names: Vec<String>,
@@ -78,10 +78,15 @@ fn map_activity(event: &str, feed: &str, data: &Value) -> Option<Activity> {
         "RewardRedeemedEvent" if room => Activity {
             kind: "reward", user: Some(text("/username")?), title: Some(text("/reward_title")?), text: text("/user_input"), ..Default::default()
         },
-        // Renewals arrive as their own chat message; kick.com skips them here too.
-        "SubscriptionEvent" if feed.ends_with(".v2") && u64_at(data, "/months").unwrap_or(1) <= 1 => Activity {
-            kind: "sub", user: Some(text("/username")?), text: text("/custom_message"), ..Default::default()
-        },
+        "FollowerAdded" if feed.starts_with("private-") => Activity { kind: "follow", user: Some(text("/user/username")?), ..Default::default() },
+        // Renewals also arrive as their own chat message; the chat leaves `resub` out.
+        "SubscriptionEvent" if feed.ends_with(".v2") => {
+            let months = u64_at(data, "/months").filter(|m| *m > 1);
+            Activity {
+                kind: if months.is_some() { "resub" } else { "sub" }, user: Some(text("/username")?),
+                text: text("/custom_message"), amount: months, ..Default::default()
+            }
+        }
         // A large gift arrives in pieces; the first carries the total.
         "GiftedSubscriptionsEvent" if room && u64_at(data, "/chunk_details/chunk_index").unwrap_or(0) == 0 => {
             let names: Vec<String> = at(data, "/gifted_usernames").as_array().into_iter().flatten()
@@ -181,6 +186,7 @@ enum Command {
     Join { channel_id: u64, chatroom_id: u64 },
     Leave { channel_id: u64 },
     LeaveAll,
+    Staff { channel_id: u64, staff: bool },
     SessionChanged,
 }
 
@@ -199,6 +205,7 @@ impl Realtime {
             sink,
             commands: receiver,
             chats: BTreeMap::new(),
+            staff: HashSet::new(),
             states: HashMap::new(),
             client_id: new_client_id(),
             failures: 0,
@@ -215,6 +222,11 @@ impl Realtime {
 
     pub fn leave(&self, channel_id: u64) {
         let _ = self.commands.send(Command::Leave { channel_id });
+    }
+
+    /// Whether the viewer runs or moderates a channel. Kick names new followers only to them.
+    pub fn staff(&self, channel_id: u64, staff: bool) {
+        let _ = self.commands.send(Command::Staff { channel_id, staff });
     }
 
     /// Leaves every chat (the UI that joined them is gone, e.g. the page reloaded).
@@ -243,6 +255,11 @@ fn feeds(channel_id: u64, chatroom_id: u64) -> [String; 5] {
     ]
 }
 
+/// The channel's own events; Kick signs a token for it only for the channel's staff.
+fn staff_feed(channel_id: u64) -> String {
+    format!("private-channel_{channel_id}")
+}
+
 /// Centrifugo's disconnect codes 3500–3999 and 4500–4999 mean "don't reconnect as before".
 fn is_terminal(code: u16) -> bool {
     (3500..=3999).contains(&code) || (4500..=4999).contains(&code)
@@ -267,6 +284,7 @@ enum Outcome {
 
 enum Pending {
     Subscribe { feed: String },
+    StaffRefresh { channel_id: u64 },
     Refresh,
     Unsubscribe,
 }
@@ -284,6 +302,7 @@ struct Conn {
     last_frame: Instant,
     refresh_at: Option<Instant>,
     refreshing: bool,
+    staff_tokens: mpsc::UnboundedSender<(u64, String)>,
 }
 
 impl Conn {
@@ -348,6 +367,8 @@ struct Driver {
     commands: mpsc::UnboundedReceiver<Command>,
     /// Joined chats: channel id → chatroom id.
     chats: BTreeMap<u64, u64>,
+    /// Channels the viewer runs or moderates, joined or not.
+    staff: HashSet<u64>,
     /// Last state announced per chat.
     states: HashMap<u64, ChatState>,
     client_id: String,
@@ -455,8 +476,41 @@ impl Driver {
                 self.states.clear();
                 None
             }
+            Command::Staff { channel_id, staff } => {
+                self.set_staff(channel_id, staff);
+                None
+            }
             Command::SessionChanged => None,
         }
+    }
+
+    fn set_staff(&mut self, channel_id: u64, staff: bool) {
+        if staff {
+            self.staff.insert(channel_id);
+        } else {
+            self.staff.remove(&channel_id);
+        }
+    }
+
+    /// Asks for the token of a channel's staff feed; `connection` subscribes, or renews, once it is here.
+    fn request_staff_token(&self, conn: &Conn, channel_id: u64, after: Duration) {
+        if !self.staff.contains(&channel_id) || !self.chats.contains_key(&channel_id) {
+            return;
+        }
+        let kick = self.kick.clone();
+        let tx = conn.staff_tokens.clone();
+        tokio::spawn(async move {
+            tokio::select! {
+                _ = tx.closed() => return,
+                _ = tokio::time::sleep(after) => {}
+            }
+            match staff_token(&kick, channel_id).await {
+                Ok(token) => {
+                    let _ = tx.send((channel_id, token));
+                }
+                Err(err) => log::info!("no staff feed for channel {channel_id}: {err}"),
+            }
+        });
     }
 
     fn emit(&self, event: RealtimeEvent) {
@@ -477,7 +531,8 @@ impl Driver {
     }
 
     async fn connection(&mut self) -> Outcome {
-        let mut conn = match self.connect().await {
+        let (staff_tx, mut staff_rx) = mpsc::unbounded_channel();
+        let mut conn = match self.connect(staff_tx).await {
             Ok(conn) => conn,
             Err(failure) => return Outcome::Failed(failure),
         };
@@ -485,6 +540,7 @@ impl Driver {
         let mut subscribe = Vec::new();
         for (channel_id, chatroom_id) in chats {
             subscribe.extend(conn.subscribe_commands(channel_id, chatroom_id));
+            self.request_staff_token(&conn, channel_id, Duration::ZERO);
         }
         if let Err(failure) = conn.send(&subscribe).await {
             return Outcome::Failed(failure);
@@ -549,6 +605,13 @@ impl Driver {
                         if let Err(failure) = conn.send(&commands).await {
                             return Outcome::Failed(failure);
                         }
+                        self.request_staff_token(&conn, channel_id, Duration::ZERO);
+                    }
+                    Some(Command::Staff { channel_id, staff }) => {
+                        self.set_staff(channel_id, staff);
+                        if !conn.feeds.contains_key(&staff_feed(channel_id)) {
+                            self.request_staff_token(&conn, channel_id, Duration::ZERO);
+                        }
                     }
                     Some(Command::Leave { channel_id }) => {
                         if self.chats.remove(&channel_id).is_none() {
@@ -565,6 +628,22 @@ impl Driver {
                         }
                     }
                 },
+                Some((channel_id, token)) = staff_rx.recv() => {
+                    if !self.chats.contains_key(&channel_id) {
+                        continue;
+                    }
+                    let feed = staff_feed(channel_id);
+                    let command = if conn.feeds.insert(feed.clone(), channel_id).is_some() {
+                        let body = json!({ "sub_refresh": { "channel": feed, "token": token } });
+                        conn.command(Pending::StaffRefresh { channel_id }, body)
+                    } else {
+                        let body = json!({ "subscribe": { "channel": feed, "token": token } });
+                        conn.command(Pending::Subscribe { feed }, body)
+                    };
+                    if let Err(failure) = conn.send(&[command]).await {
+                        return Outcome::Failed(failure);
+                    }
+                }
                 _ = sleep_until(refresh_due.unwrap_or_else(Instant::now)), if refresh_due.is_some() => {
                     conn.refreshing = true;
                     let kick = self.kick.clone();
@@ -601,7 +680,7 @@ impl Driver {
         }
     }
 
-    async fn connect(&mut self) -> std::result::Result<Conn, Failure> {
+    async fn connect(&mut self, staff_tokens: mpsc::UnboundedSender<(u64, String)>) -> std::result::Result<Conn, Failure> {
         let channel_id = *self.chats.keys().next().ok_or(Failure::Retry)?;
         let url = connection_url(&self.kick, channel_id, &self.client_id).await.map_err(|err| {
             log::warn!("realtime connection request failed: {err}");
@@ -635,6 +714,7 @@ impl Driver {
             last_frame: Instant::now(),
             refresh_at: None,
             refreshing: false,
+            staff_tokens,
         };
         conn.send(&[json!({ "id": 1, "connect": { "token": token, "name": "js" } })]).await?;
 
@@ -672,6 +752,12 @@ impl Driver {
         }
     }
 
+    fn renew_staff_token(&self, conn: &Conn, channel_id: u64, granted: &Value) {
+        if let (true, Some(ttl)) = (bool_at(granted, "/expires"), u64_at(granted, "/ttl")) {
+            self.request_staff_token(conn, channel_id, Duration::from_secs(ttl).saturating_sub(REFRESH_MARGIN).max(Duration::from_secs(5)));
+        }
+    }
+
     async fn handle_line(&mut self, conn: &mut Conn, line: &str) -> std::result::Result<(), Failure> {
         let Ok(frame) = serde_json::from_str::<Value>(line) else {
             log::warn!("realtime frame is not JSON");
@@ -702,6 +788,14 @@ impl Driver {
         } else if let Some(unsub) = push.get("unsub") {
             let code = u64_at(unsub, "/code").unwrap_or(0);
             if let Some(&channel_id) = conn.feeds.get(&feed) {
+                if feed.starts_with("private-") {
+                    // Its token is spent; a new one also says whether the viewer is still staff.
+                    conn.feeds.remove(&feed);
+                    if (2500..=2999).contains(&code) && conn.resubscribed.insert(feed) {
+                        self.request_staff_token(conn, channel_id, Duration::from_secs(1));
+                    }
+                    return Ok(());
+                }
                 // 2500–2999: the server asks us to subscribe again. Do it once; a second ask reconnects.
                 if (2500..=2999).contains(&code) {
                     if !conn.resubscribed.insert(feed.clone()) {
@@ -725,7 +819,7 @@ impl Driver {
             Pending::Subscribe { feed } => {
                 let Some(&channel_id) = conn.feeds.get(&feed) else { return Ok(()) };
                 if let Some(error) = error {
-                    if is_retryable(error) {
+                    if is_retryable(error) && !feed.starts_with("private-") {
                         return Err(Failure::Retry);
                     }
                     // A refused feed (e.g. 103 permission denied) leaves the others running.
@@ -733,10 +827,21 @@ impl Driver {
                     conn.feeds.remove(&feed);
                     return Ok(());
                 }
+                if feed.starts_with("private-") {
+                    self.renew_staff_token(conn, channel_id, at(reply, "/subscribe"));
+                }
                 if feed.ends_with(".v2") {
                     self.failures = 0;
                     self.terminal_streak = 0;
                     self.announce(channel_id, ChatState::Connected);
+                }
+            }
+            Pending::StaffRefresh { channel_id } => {
+                if let Some(error) = error {
+                    log::info!("staff feed of channel {channel_id} not renewed: {error}");
+                    conn.feeds.remove(&staff_feed(channel_id));
+                } else {
+                    self.renew_staff_token(conn, channel_id, at(reply, "/sub_refresh"));
                 }
             }
             Pending::Refresh => {
@@ -821,6 +926,13 @@ async fn connection_token(kick: &Kick, client_id: &str) -> Result<String> {
         other => other?,
     };
     str_at(&v, "/data/token").ok_or_else(|| ApiError::internal("no realtime token"))
+}
+
+async fn staff_token(kick: &Kick, channel_id: u64) -> Result<String> {
+    let session = kick.require_session()?;
+    let body = json!({ "channel": staff_feed(channel_id) });
+    let v = kick.http.send(Method::POST, &format!("{WEB}/api/v1/realtime/auth/channel"), Some(&body), Some(&session)).await?;
+    str_at(&v, "/data/token").ok_or_else(|| ApiError::internal("no channel token"))
 }
 
 /// Maps one publication to contract events. Kick's envelope is `{event, data}` with `data` a JSON string.
@@ -936,7 +1048,13 @@ mod tests {
 
         let sub = |months: u64| json!({"username":"Ada","months":months});
         assert_eq!(seen("chatrooms.1.v2", "App\\Events\\SubscriptionEvent", &sub(1)).len(), 1);
-        assert!(seen("chatrooms.1.v2", "App\\Events\\SubscriptionEvent", &sub(5)).is_empty());
+        assert_eq!(seen("chatrooms.1.v2", "App\\Events\\SubscriptionEvent", &sub(1))[0].payload()["activity"]["kind"], "sub");
+        let renewed = &seen("chatrooms.1.v2", "App\\Events\\SubscriptionEvent", &sub(5))[0].payload()["activity"];
+        assert_eq!((&renewed["kind"], &renewed["amount"]), (&json!("resub"), &json!(5)));
+
+        let follow = json!({"user":{"id":4,"username":"Ada"},"created_at":"2026-12-22T16:00:00Z"});
+        assert_eq!(seen(&staff_feed(7), "FollowerAdded", &follow)[0].payload()["activity"]["kind"], "follow");
+        assert!(seen("channel_7", "FollowerAdded", &follow).is_empty());
 
         let raid = json!({"user":{"username":"Ada"},"message":{"numberOfViewers":120}});
         assert_eq!(seen("chatrooms.1", "App\\Events\\StreamHostedEvent", &raid)[0].payload()["activity"]["amount"], 120);

@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { ChatPanel, useChatTargetSync } from "./chat/ChatPanel";
+import { EventStrip } from "./chat/EventStrip";
+import { Deck, StreamerBar } from "./chat/Deck";
 import { useStore } from "./lib/store";
 import { CategoryPage, Categories } from "./pages/Categories";
 import { ChannelPage } from "./pages/Channel";
@@ -29,7 +31,7 @@ import { useShortcuts } from "./shell/shortcuts";
 import { VideoSurface } from "./shell/VideoSurface";
 import { Sidebar } from "./shell/Sidebar";
 import { TopBar } from "./shell/TopBar";
-import { useChatShown, useCinema, useWide, useZoom } from "./state/view";
+import { useChatShown, useCinema, useStreamer, useWide, useZoom } from "./state/view";
 import { MenuHost } from "./ui/Menu";
 import { ToastHost } from "./ui/Toasts";
 import { TooltipHost } from "./ui/Tooltip";
@@ -98,9 +100,10 @@ export default function App() {
   const sidebarWidth = useStore(prefs, (s) => s.sidebarWidth);
   const cinema = useCinema();
   const wide = useWide();
-  const tabs = useStore(router, (s) => s.tabs.length > 1) && !wide;
+  const streamer = useStreamer();
+  const tabs = useStore(router, (s) => s.tabs.length > 1) && !wide && !streamer;
   const showChat = useChatShown();
-  const overlay = usePref("theaterChat") === "overlay" && cinema;
+  const overlay = usePref("theaterChat") === "overlay" && cinema && !streamer;
   const side = usePref("chatSide");
   const fit = usePref("fit");
   const stage = usePref("stageSize");
@@ -117,27 +120,29 @@ export default function App() {
 
   useChatTargetSync();
   useNetworkWarnings();
-  useShortcuts();
+  useShortcuts(streamer);
   useZoom();
 
   return (
     <div
       className="app"
       style={{ "--sidebar": `${sidebarWidth}px` } as CSSProperties}
-      data-cinema={wide ? "" : undefined}
+      data-cinema={wide && !streamer ? "" : undefined}
+      data-streamer={streamer ? "" : undefined}
       data-tabs={tabs ? "" : undefined}
-      data-chat-side={side}
+      data-chat-side={streamer ? "right" : side}
       data-fit={fit}
       data-stage={stage}
     >
-      {!wide && <TopBar />}
+      {streamer ? <StreamerBar /> : !wide && <TopBar />}
+      {streamer && <EventStrip />}
       {tabs && <TabStrip />}
       <div className="body">
-        {sidebarOpen && !wide && <Sidebar />}
-        <Island />
-        {showChat && <ChatPanel overlay={overlay} />}
+        {sidebarOpen && !wide && !streamer && <Sidebar />}
+        {streamer ? <Deck /> : <Island />}
+        {!streamer && showChat && <ChatPanel overlay={overlay} streamer={false} />}
       </div>
-      {!cinema && <MiniPlayer />}
+      {!cinema && !streamer && <MiniPlayer />}
       <PanelHost />
       <MenuHost />
       <TooltipHost />

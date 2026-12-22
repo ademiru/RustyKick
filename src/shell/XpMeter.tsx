@@ -1,17 +1,33 @@
 import { useEffect, useState } from "react";
 import { t } from "../lib/i18n";
-import { useXpSession, XP_STEP_MS } from "../state/xpSession";
+import { fmtClock } from "../lib/format";
+import { usePlayedMs, useWatch } from "../state/presence";
+import { useXpSession } from "../state/xpSession";
 
-/** "XP" filling up towards the next time Kick counts, and what this stream has brought so far. */
-export function XpMeter({ on }: { on: boolean }) {
-  const { since, total } = useXpSession();
-  // Picks the step up where it is, wherever this appears.
-  const [delay, setDelay] = useState(0);
-  useEffect(() => setDelay(since ? -((Date.now() - since) % XP_STEP_MS) : 0), [since]);
+function LocalClock() {
+  const elapsed = usePlayedMs();
+  return <span className="xp-local tnum">{t("Local", "Yerel")} {fmtClock(elapsed / 1000)}</span>;
+}
+
+export function XpMeter({ on, detailed = false }: { on: boolean; detailed?: boolean }) {
+  const { playing, active } = useWatch();
+  const { total, minutes, xp, watch } = useXpSession();
+  if (!on) return <b>{detailed ? t("XP · No playback", "XP · Oynatılmıyor") : "XP"}</b>;
+  const status = (state: string) => state === "error" ? t("check failed", "okunamadı")
+    : state === "unavailable" ? t("unavailable", "veri yok") : t("unconfirmed", "doğrulanmadı");
   return (
     <>
-      <b key={since} className="xp-fill" data-on={on && since ? "" : undefined} style={{ animationDuration: `${XP_STEP_MS}ms`, animationDelay: `${delay}ms` }}>XP</b>
-      {on && total > 0 && <span key={total} className="xp-total tnum">+{total}</span>}
+      {detailed && <LocalClock />}
+      {detailed && (!playing ? <span>{t("Stopped", "Durdu")}</span> : !active && <span>{t("Not connected", "Bağlı değil")}</span>)}
+      <span className="xp-account tnum" data-xp={total ? "confirmed" : xp} data-tip={xpTip(total)}>
+        {total ? <b className="xp-total" key={total}>Kick +{total} XP</b> : detailed ? `XP ${status(xp)}` : "XP —"}
+      </span>
+      {detailed && <span className="xp-watch tnum" data-watch={minutes ? "confirmed" : watch}
+        data-tip={t("Daily or weekly watch minutes on your Kick account, not a per-stream total. Local time measures playback only.",
+          "Kick hesabının günlük veya haftalık izleme görevindeki artış. Yayına özel değildir. Yerel süre yalnızca oynatmayı ölçer.")}>
+        {minutes ? <b>{t(`Kick challenge +${minutes} min`, `Kick görevi +${minutes} dk`)}</b>
+          : t(`Watch time ${status(watch)}`, `İzleme süresi ${status(watch)}`)}
+      </span>}
     </>
   );
 }
@@ -35,5 +51,5 @@ export function XpFlash({ on }: { on: boolean }) {
 
 export const xpTip = (total: number) =>
   total
-    ? t(`+${total} XP from this stream so far. Kick counts every two minutes.`, `Bu yayından şu ana dek +${total} XP. Kick iki dakikada bir sayar.`)
-    : t("Earning. Kick counts every two minutes; the letters fill until then.", "Kazanılıyor. Kick iki dakikada bir sayar; harfler o ana dek dolar.");
+    ? t(`Kick account XP increased by ${total} during playback. Kick does not identify the source.`, `Oynatma sırasında Kick hesabında +${total} XP görüldü. Kick kaynağı belirtmiyor.`)
+    : t("No XP increase confirmed on your Kick account. Click your level to check again.", "Kick hesabında henüz XP artışı doğrulanmadı. Yeniden kontrol için seviyene tıkla.");

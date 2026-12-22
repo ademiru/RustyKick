@@ -39,18 +39,18 @@ const percent = new Intl.NumberFormat(locale, { style: "percent", minimumFractio
 export const clockTime = (at: string | number) => hm.format(new Date(at));
 const fold = (s: string) => s.toLocaleLowerCase(locale);
 
-function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+function SearchBox({ value, onChange, placeholder, focus }: { value: string; onChange: (v: string) => void; placeholder: string; focus?: boolean }) {
   return (
     <label className="tool-search">
       <Icon name="search" size={14} />
-      <input autoFocus value={value} placeholder={placeholder} spellCheck={false} onChange={(e) => onChange(e.target.value)} />
+      <input autoFocus={focus} value={value} placeholder={placeholder} spellCheck={false} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }
 
 const SHOWN = 200;
 
-function Log({ slug }: { slug: string }) {
+export function Log({ slug, focus }: { slug: string; focus?: boolean }) {
   const { log, logVersion, tools } = useRoom();
   const version = useStore(logVersion, (s) => s.v);
   const { query, user } = useStore(tools, (s) => s);
@@ -72,7 +72,7 @@ function Log({ slug }: { slug: string }) {
 
   return (
     <>
-      <SearchBox value={query} placeholder={t("Search messages or users", "Mesaj ya da kullanıcı ara")} onChange={(q) => tools.set({ query: q })} />
+      <SearchBox focus={focus} value={query} placeholder={t("Search messages or users", "Mesaj ya da kullanıcı ara")} onChange={(q) => tools.set({ query: q })} />
       <div className="tool-filter">
         {user && (
           <span className="word">
@@ -111,7 +111,7 @@ function Log({ slug }: { slug: string }) {
               {m.user.username}
             </button>
             <span className="msg-text">
-              <Tokens tokens={m.tokens} />
+              <Tokens message={m} />
             </span>
           </div>
         ))}
@@ -122,7 +122,7 @@ function Log({ slug }: { slug: string }) {
 
 const ACTIVE_MS = 5 * 60_000;
 
-function People({ slug }: { slug: string }) {
+export function People({ slug, focus }: { slug: string; focus?: boolean }) {
   const { log, logVersion } = useRoom();
   useStore(logVersion, (s) => s.v);
   const [q, setQ] = useState("");
@@ -132,7 +132,7 @@ function People({ slug }: { slug: string }) {
   const all = needle ? people.filter((p) => fold(p.username).includes(needle)) : people;
   return (
     <>
-      <SearchBox value={q} placeholder={t("Find a user", "Kullanıcı bul")} onChange={setQ} />
+      <SearchBox focus={focus} value={q} placeholder={t("Find a user", "Kullanıcı bul")} onChange={setQ} />
       <div className="tool-list">
         {all.length === 0 && <p className="chat-empty">{needle
           ? t("No matching users", "Bu adla yazan yok")
@@ -163,7 +163,7 @@ function People({ slug }: { slug: string }) {
   );
 }
 
-function Stats({ slug }: { slug: string }) {
+export function Stats({ slug }: { slug: string }) {
   const { log, logVersion } = useRoom();
   useStore(logVersion, (s) => s.v);
   const now = useNow(1000);
@@ -241,7 +241,7 @@ function Stats({ slug }: { slug: string }) {
   );
 }
 
-function Moderation({ slug }: { slug: string }) {
+export function Moderation({ slug }: { slug: string }) {
   const { log, logVersion } = useRoom();
   useStore(logVersion, (s) => s.v);
   const rules = useQuery<string>(`rules:${slug}`, () => api.chatRules(slug), 10 * 60_000);
@@ -281,8 +281,8 @@ export function ChatTools({ slug }: { slug: string }) {
   return (
     <div className="chat-tools">
       <Segmented label={t("Chat tools", "Sohbet araçları")} value={tab} options={TABS} onChange={(next) => tools.set({ tab: next })} />
-      {tab === "log" && <Log slug={slug} />}
-      {tab === "people" && <People slug={slug} />}
+      {tab === "log" && <Log slug={slug} focus />}
+      {tab === "people" && <People slug={slug} focus />}
       {tab === "stats" && <Stats slug={slug} />}
       {tab === "mod" && <Moderation slug={slug} />}
     </div>

@@ -1,5 +1,6 @@
 import { createStore, useStore } from "../lib/store";
 import { arrayOf, isBool, isNum, isStr, load, persist, save } from "../lib/storage";
+import { isDeck, PRESETS, type Deck } from "./deckLayout";
 import type { LatencyMode } from "../player/liveSync";
 
 export type PinSort = "added" | "live" | "name" | "manual";
@@ -55,6 +56,10 @@ export const CHAT_DEFAULTS = {
   chatBadges: true,
   chatColors: true,
   chatStripes: false,
+  streamerCards: false,
+  streamerFont: 18,
+  /** Seconds an event floats across the streamer strip. */
+  streamerEventTime: 20,
   chatDeleted: "label" as DeletedStyle,
   chatNotices: true,
   chatPinned: true,
@@ -135,6 +140,11 @@ export const prefs = createStore({
   chatBadges: load("chatBadges", CHAT_DEFAULTS.chatBadges, isBool),
   chatColors: load("chatColors", CHAT_DEFAULTS.chatColors, isBool),
   chatStripes: load("chatStripes", CHAT_DEFAULTS.chatStripes, isBool),
+  streamerCards: load("streamerCards", CHAT_DEFAULTS.streamerCards, isBool),
+  streamerFont: load("streamerFont", CHAT_DEFAULTS.streamerFont, between(14, 30)),
+  /** Panels of streamer mode and where they are. */
+  deck: load<Deck>("deck", PRESETS.streamer, isDeck),
+  streamerEventTime: load("streamerEventTime", CHAT_DEFAULTS.streamerEventTime, between(5, 60)),
   chatDeleted: load("chatDeleted", CHAT_DEFAULTS.chatDeleted, oneOf<DeletedStyle>("label", "dim", "hide")),
   chatNotices: load("chatNotices", CHAT_DEFAULTS.chatNotices, isBool),
   chatPinned: load("chatPinned", CHAT_DEFAULTS.chatPinned, isBool),

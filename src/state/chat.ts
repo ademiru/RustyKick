@@ -6,6 +6,8 @@ import { t } from "../lib/i18n";
 import { invalidate } from "../lib/query";
 import { createStore, useStore } from "../lib/store";
 import { auth } from "./auth";
+import { createChatLinks, type ActivityPart } from "./chatLinks";
+import { createEvents } from "./chatEvents";
 import { createLog } from "./chatLog";
 import { createTools } from "./chatTools";
 import { chime, isMention } from "./mentions";
@@ -19,7 +21,7 @@ export type Row =
   | ActivityRow
   | ModRow;
 
-export type ActivityRow = { kind: "activity"; id: string; a: Activity; at: number };
+export type ActivityRow = { kind: "activity"; id: string; a: Activity; at: number; parts?: ActivityPart[] };
 
 /** A ban, timeout or lift as it happened in chat; `until` is when a timeout runs out (ms). */
 export type ModRow = {
@@ -84,6 +86,8 @@ function modesText(prev: ChatModes | null, next: ChatModes): string[] {
 /** One open chat: its messages, log and tools, whatever other chat is open next to it. */
 function createRoom(id: number) {
   const { log, logVersion, resetLog, logMessage, logDeleted, logAction } = createLog();
+  const feed = createChatLinks();
+  const strip = createEvents();
   const tools = createTools();
 
   const chat = createStore<ChatState>({
@@ -142,29 +146,36 @@ function createRoom(id: number) {
       own();
       if (op.t === "add") {
         if (rows.some((r) => r.id === op.row.id) || pending.some((r) => r.id === op.row.id)) continue;
-        (s.paused ? pending : rows).push(op.row);
+        const row = op.row;
+        if (row.kind === "msg") feed.capture(row.m);
+        if (row.kind === "activity") row.parts = feed.captureActivity(row.id, row.a, row.at);
+        (s.paused ? pending : rows).push(row);
       } else if (op.t === "retire") {
         for (const list of [rows, pending]) {
           const index = list.findIndex((r) => r.id === op.row.id);
           if (index >= 0) list[index] = op.row;
         }
       } else if (op.t === "delete") {
+        feed.deleted(op.id);
         const mark = (r: Row): Row => (r.kind === "msg" && r.id === op.id ? { ...r, deleted: true } : r);
         rows = rows.map(mark);
         pending = pending.map(mark);
       } else if (op.t === "ban") {
         const name = op.username.toLowerCase();
+        feed.banned(name);
         const mark = (r: Row): Row =>
           r.kind === "msg" && r.m.user.username.toLowerCase() === name ? { ...r, deleted: true } : r;
         rows = rows.map(mark);
         pending = pending.map(mark);
       } else {
+        feed.clear();
         rows = [];
         pending = [];
       }
     }
     if (rows.length > MAX_ROWS) rows = rows.slice(-MAX_ROWS);
     if (pending.length > MAX_ROWS) pending = pending.slice(-MAX_ROWS);
+    feed.publish();
     chat.set({ rows, pending });
   }
 
@@ -244,6 +255,8 @@ function createRoom(id: number) {
     queue = [];
     dropWaiting();
     resetLog(t?.channelId ?? null);
+    feed.reset();
+    strip.reset();
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     historyDone = false;
@@ -264,6 +277,8 @@ function createRoom(id: number) {
       .chatHistory(t.channelId)
       .then((msgs) => {
         if (my !== seq) return;
+        for (const m of msgs) feed.capture(m);
+        feed.publish();
         chat.set({
           rows: msgs.slice(-MAX_ROWS).map(msgRow),
           history: "ready",
@@ -393,6 +408,9 @@ function createRoom(id: number) {
       }),
       on("chat:activity", (p) => {
         if (!mine(p.channelId)) return;
+        strip.add(p.activity, Date.now());
+        // Kick doesn't announce follows in chat, and renewals already have their own message.
+        if (p.activity.kind === "follow" || p.activity.kind === "resub") return;
         const add = () => enqueue({ t: "add", row: { kind: "activity", id: `act-${++sysSeq}`, a: p.activity, at: Date.now() } });
         if (p.activity.user && isMe(p.activity.user)) add();
         else atVideoTime(add);
@@ -413,7 +431,11 @@ function createRoom(id: number) {
     ];
   }
 
-  return { id, chat, log, logVersion, tools, setTarget, setPaused, retryChat, applyModes, applyOwnBan, markDeleted, listen };
+  return {
+    id, chat, log, logVersion, tools, setTarget, setPaused, retryChat, applyModes, applyOwnBan, markDeleted, listen,
+    links: feed.links, dismissLink: feed.dismissLink, clearLinks: feed.clearLinks, markOpened: feed.markOpened,
+    events: strip.events, countFollowers: strip.countFollowers, onEvent: strip.onEvent,
+  };
 }
 
 export type Room = ReturnType<typeof createRoom>;

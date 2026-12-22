@@ -26,12 +26,17 @@ Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan 
 - Yayın bittiğinde Kick aynı yayının kaydını yaklaşık beş dakika içinde erişime açarsa **Kaydı izle** görünür. Kayıt bulunamazsa başka bir yayın açılmaz.
 - Geçmiş yayınlarda **Sohbet tekrarı** oynatma ve sarma konumunu izler. Yukarı kaydırıp okuduktan sonra **Videoyla eşitle** ile geri dönün. Bu görünüm salt okunurdur ve Kick’in arşivlediği mesajlarla sınırlıdır.
 
-**İzleme süresi ve ödüller:** Giriş yaptıysanız KickFlex'in kendi oynatıcısında canlı yayın izlemek, kick.com'daki gibi [Kick seviye XP'si](https://help.kick.com/en/articles/15332522-level-badges) kazandırır: oynatıcı, yayın oynarken bunu Kick'e bildirir; duraklattığınızda veya çıktığınızda bildirim durur. Kanal sayfasında **Seviye XP'si kazanılıyor** yazar, üst çubuktaki seviye rozeti parlar ve iki dakikada bir yenilenir. Kick yaklaşık iki dakikada 4 XP verir. [Kanal puanı](https://help.kick.com/en/articles/10709188-guide-to-channel-points) da aynı şekilde birikir (beş dakikada yaklaşık 20). Kanal sayfası ayrıca ne zamandır takip ettiğini, aboneliğini ve o kanalda hediye ettiğin abonelikleri gösterir. Kanal puanına tıklayıp yayıncının ödüllerini alabilirsin.
+**İzleme süresi ve ödüller:** Giriş yaptığınızda KickFlex canlı yayını izlediğinizi Kick’e bildirir. Bağlantının açık olması veya yerel sayacın ilerlemesi tek başına kazanç kanıtı değildir. [Kick seviye XP’sindeki](https://help.kick.com/en/articles/15332522-level-badges) değişimi ve uygun izleme görevlerindeki ilerlemeyi kontrol edin. Kazanım koşullarını Kick belirler ve sayaçları farklı zamanlarda güncelleyebilir. Kanal sayfasında takip tarihinizi, aboneliğinizi ve hediye ettiğiniz abonelikleri de görebilirsiniz. Yayıncının ödülleri için [kanal puanınıza](https://help.kick.com/en/articles/10709188-guide-to-channel-points) tıklayın.
 
 **Ödüller** (yan menüde) Kick seviyeni ve KickFlex'in senin için tuttuğu saatlik XP grafiğini, izleme serini, günlük, haftalık ve etkinlik sandıklarını (uygulamada, Kick'in kendi çarkıyla açılır), drop'ları ilerlemeleri ve alma düğmeleriyle, ve koleksiyonunu tek sayfada toplar. Alınacak bir şey olduğunda yan menüde sayı çıkar.
 
 - Yayın takılıyorsa **Ayarlar → Yayın → Canlı gecikmesi** altında **Dengeli** veya **Kararlı** seçeneğini deneyin.
 - Sinema modunda sohbeti videonun yanında ya da üzerinde gösterebilirsiniz. **Ayarlar → Filtreler** bölümünden belirli kelimeleri ve kullanıcıları vurgulayabilir veya gizleyebilirsiniz.
+- Kanal açılınca canlı an oynar. **Baştan izle**, yayıncı kayıt tutuyorsa süren yayını en başından açar; **Canlı izle** ile geri dönersiniz.
+- **Yayıncı modunun** üstündeki şerit; takip, abonelik, yenileme, hediye abonelik, KICKs ve baskınları olduğu anda ekranda yüzdürür; 10, 20 veya 40 saniye kalırlar. Fareyle üzerine gelince dururlar. Tıklayınca filtreleri, mesajları ve hediye alanları içeren tam liste açılır; isme tıklayınca o izleyicinin kartı gelir. Kick yeni takipçilerin adını yalnızca kanal sahibine ve moderatörlere verir. Kimin takip ettiğini görmek için giriş yapın. Diğer kanallarda şerit, 20 saniyede bir bakarak kaç yeni takipçi geldiğini gösterir. Liste sohbeti açtığınızda başlar ve son 200 olayı tutar.
+- **Yayıncı modu** açıkken sohbet başlığından **Kutucuklu mesajlar** seçeneğini açabilirsiniz. A− / A+ ile yazıyı 14–30 px arasında ayarlayın. Normal sohbetin boyutu değişmez. Okumak için sohbeti duraklatıp ardından canlı akışa dönebilirsiniz. Bu sırada bağlantılar ve istekler toplanmaya devam eder.
+- **İstek şarkı** gibi bir kanal ödülü kullanan izleyicinin komut yazmasına gerek yok. Ödüle yazdığı şarkı adı veya bağlantı **Şarkı istekleri** bölümüne düşer.
+- Kanal sayfasındaki **Yayıncı modu** videoyu durdurur ve sohbeti tüm pencereye yayar. **Paneller** düğmesinden ne göreceğinizi seçersiniz: şarkı istekleri, bağlantılar, kanal etkinlikleri, yayın görüntüsü, moderasyon, mesaj arama, topluluk, sohbet istatistikleri veya üç hazır düzenden biri. Paneli başlığından sürükleyerek taşıyın, aradaki çizgilerden boyutlandırın; düzen hatırlanır. **Bağlantılar** son 200 web bağlantısını gönderen kişi ve saatle birlikte geliş sırasına göre gösterir. **Şarkı istekleri** müzik ve video bağlantılarının yanında `!istek sanatçı – şarkı`, `!sr sanatçı – şarkı` veya `Şarkı isteği: sanatçı – şarkı` biçimindeki son 200 yazılı isteği gösterir. Yazılı isteğe tıklayınca YouTube araması açılır. **Açıldı** işareti bağlantının veya aramanın tarayıcıya gönderildiğini belirtir; şarkının çaldığı anlamına gelmez. Bağlantılar kendiliğinden açılmaz. Sıradan kaldırdığınız bağlantı iki listeden de silinir; kanaldan ayrılınca listeler temizlenir. Geri dönmek için mesaj kutusunun dışındayken `Esc` tuşuna basın.
 - **Son izlenenler** bölümünden geçmiş yayınlara kaldığınız yerden devam edebilirsiniz.
 - Canlı yayın kayıtları, indirilen geçmiş yayınlar ve klipler `Videolar\KickFlex` klasörüne, ekran görüntüleri ise `Resimler\KickFlex` klasörüne kaydedilir.
 
@@ -47,7 +52,7 @@ Zaman çubuğunun üzerine gelince kayıtlarda ve kliplerde ilgili kare, canlı 
 - `Ctrl+,` ayarları açar. Sohbet kutusunda `Ctrl+E` favori emote’ları açar. Emote düğmesine sağ tıklamak da aynı işi yapar.
 - Bir kanala orta tıklayın ya da `Ctrl` ile tıklayın; arka planda yeni sekmede açılır. `Ctrl+T` sekme açar, `Ctrl+W` kapatır, `Ctrl+Tab` sonrakine geçer, `Ctrl+1`–`9` seçer. Yalnızca bulunduğunuz sekme oynar.
 - **Çoklu izleme** altı yayına kadar aynı anda oynatır. Görüntüye tıklayınca (ya da `1`–`6`) ses ve sohbet ona geçer; diğerlerinin sesini kendi çubuğundan açabilirsiniz. `F` tam ekran yapar. Sohbet başlığındaki bölme düğmesi ilkinin altında ikinci bir sohbet açar.
-- Çoklu izlemede **XP** düğmesi, hangisini dinlerseniz dinleyin Kick XP'sinin kazanılacağı yayını seçer. Kick aynı anda tek yayını sayar. Seçtiğiniz yayın kapanırsa dönene kadar yerine bir başkası geçer.
+- Çoklu izlemede **XP** düğmesi, sesten bağımsız olarak Kick’e bildirilecek tek yayını seçer. Seçilen yayın kapanırsa geri dönene kadar oynayan başka bir yayın bildirilir.
 - `Boşluk` veya `K` oynatır ya da duraklatır. `M` sesi kapatır veya açar.
 - `←` ve `→` 10 saniye, `Shift` ile 1 saniye geri veya ileri sarar. Videonun ilerleme çubuğu üzerinde tekerlek 5 saniye (`Shift` ile 1 saniye) sarar. Canlı yayında yalnızca oynatıcıda hâlâ erişilebilen bölüme dönebilirsiniz.
 - `T` sinema modunu, `F` tam ekranı açıp kapatır. Bu modlarda `↑` ve `↓` sesi ayarlar. `Esc` geçerli moddan çıkar.
@@ -59,7 +64,7 @@ Zaman çubuğunun üzerine gelince kayıtlarda ve kliplerde ilgili kare, canlı 
 - Ayarlar → **Sohbet** → **Rozet çerçeveleri** ile abone, VIP, moderatör ve diğer rozetlerin mesajları ayrı çerçevede gösterilir. Başlangıçta kapalıdır.
 - Alınan ödüller (izleyicinin yazdığı metinle), yeni ve hediye abonelikler, KICKs ve baskınlar sohbette görünür.
 - Yasaklıysanız, susturulduysanız ya da sohbet modu yüzünden yazamıyorsanız mesaj kutusu bunu kanala girer girmez söyler.
-- Dolan ödül sandıkları kendiliğinden açılır. Ödül sağ üstte görünür, sonra emote düğmesine uçar. **Ödüller** sayfasından kapatabilirsiniz.
+- Dolan sandıklar otomatik açılır. Bu özelliği **Ödüller** sayfasından kapatabilirsiniz. Sonuca tıklayarak **Sandık geçmişi** bölümüne gidin. KickFlex her hesap için son 60 sonucu bu cihazda saklar. Kick ödülü henüz bildirmediyse **Sonuçları kontrol et** düğmesini kullanın.
 
 ## Güncellemeler
 
@@ -72,7 +77,7 @@ KickFlex, `update.json` içindeki sürüm ve dosya özetine ait Ed25519 imzasın
 
 ## Hesap ve gizlilik
 
-Üst çubuktan **Giriş yap** seçeneğini seçtiğinizde Kick’in giriş sayfası ayrı bir pencerede açılır. KickFlex oturum anahtarını Windows Kimlik Bilgisi Yöneticisi’nde saklar. Hesap menüsünden **Çıkış yap** dediğinizde bu anahtar silinir.
+Üst çubuktan **Giriş yap → Google ile devam et** veya **Kick ile giriş yap** seçeneğini kullanın. KickFlex giriş çerezlerini bu cihazda, tarayıcınızdan ayrı bir WebView2 profilinde tutar. Bu profil Google girişinizi de hatırlayabilir. Kick oturum anahtarı güncellemeler arasında Windows Kimlik Bilgisi Yöneticisi’nde saklanır. **Çıkış yap** hem anahtarı hem giriş profilini temizler. Kick oturumun süresini sonlandırırsa yeniden giriş gerekir.
 
 Ayarlar, aramalar, izleme geçmişi ve videolarda kaldığınız yer bu cihazda saklanır. Hesaptan çıkmak bu verileri silmez. İzleme geçmişinizi temizlemek için **Son izlenenler → Geçmişi temizle** seçeneğini kullanın.
 

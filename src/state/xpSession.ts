@@ -3,78 +3,98 @@ import { fetchQuery } from "../lib/query";
 import { createStore, useStore } from "../lib/store";
 import { auth } from "./auth";
 import { presence } from "./presence";
-import { recordXp, xpHistory } from "./xpHistory";
-import { gains } from "./xpMath";
+import { recordXp, selectXpViewer } from "./xpHistory";
+import { watchEvidence, xpEvidence, type XpGain } from "./xpMath";
 
-/** Kick counts watch time in steps of two minutes from the moment it hears about the stream. */
-export const XP_STEP_MS = 120_000;
-/** A step shows on the account a moment later; look again once if it did not yet. */
-const LOOK_MS = [8_000, 40_000];
-
-export type XpGain = { amount: number; at: number; /** The level just reached, if this reached one. */ level: number | null };
-
-/** XP that arrived on the account while this stream was earning: always read from Kick, never estimated. */
-export const xpSession = createStore({ since: 0, total: 0, last: null as XpGain | null });
+type Check = "pending" | "unavailable" | "error";
+const empty = {
+  total: 0, minutes: 0, last: null as XpGain | null,
+  xp: "pending" as Check, watch: "pending" as Check,
+};
+const xpSession = createStore(empty);
 export const useXpSession = () => useStore(xpSession, (s) => s);
 
-export function initXpSession(): () => void {
-  let from: string | null = null;
-  /** The level was read since earning began, so what comes on top of it is from now. */
-  let based = false;
-  let timers: number[] = [];
+let check: (() => void) | undefined;
+export function refreshProgress() {
+  check?.();
+}
 
-  const read = async () => {
-    const me = auth.get().me;
-    if (!me) return;
-    const level = await fetchQuery(`level:${me.id}`, api.viewerLevel);
-    recordXp(level.level, level.progressXp, level.xpToNextLevel);
-  };
+/** Only compare fresh account readings within one uninterrupted playback interval.
+ * The viewer socket can reconnect independently; it proves neither XP nor minutes. */
+export function initXpSession(): () => void {
+  let key = "";
+  let segment = 0;
+  let levelGain = xpEvidence();
+  let watchGain = watchEvidence();
+  let timer: number | undefined;
+  const viewer = () => selectXpViewer(auth.get().me?.id ?? null);
   const stop = () => {
-    timers.forEach((id) => window.clearTimeout(id));
-    timers = [];
-  };
-  const step = (since: number, n: number) => {
-    const due = since + n * XP_STEP_MS;
-    const before = xpSession.get().last?.at;
-    timers = LOOK_MS.map((after, i) =>
-      window.setTimeout(() => {
-        if (i === 0 || xpSession.get().last?.at === before) void read().catch(() => {});
-        if (i === LOOK_MS.length - 1) step(since, n + 1);
-      }, Math.max(0, due + after - Date.now())),
-    );
+    window.clearInterval(timer);
+    check = undefined;
   };
   const follow = () => {
     const now = presence.get();
-    const { since } = xpSession.get();
-    if (now.active === !!since && (!now.active || now.from === from)) return;
+    if (key === now.key && now.playing === !!check) return;
     stop();
-    if (!now.active) {
-      xpSession.set({ since: 0 });
-      return;
+    if (key !== now.key) {
+      xpSession.set(empty);
+      levelGain = xpEvidence();
+      watchGain = watchEvidence();
     }
-    const start = Date.now();
-    // A dropped connection goes on with its total; another stream starts its own.
-    xpSession.set(now.from === from ? { since: start } : { since: start, total: 0, last: null });
-    from = now.from;
-    based = false;
-    void read().then(() => (based = true), () => {});
-    step(start, 1);
+    key = now.key;
+    const id = auth.get().me?.id;
+    if (!now.playing || id == null) return;
+    segment++;
+    let baseline = true;
+    xpSession.set({ xp: "pending", watch: "pending" });
+    // A shared in-flight request might predate this segment. Do not use it as
+    // the baseline for a new stream or include changes made while paused.
+    let first = true;
+    const fresh = async <T,>(key: string, fetch: () => Promise<T>): Promise<T> => {
+      if (!first) return fetchQuery(key, fetch);
+      let started = false;
+      const request = fetchQuery(key, () => {
+        started = true;
+        return fetch();
+      });
+      if (started) return request;
+      const result = await request;
+      return check === poll ? fetchQuery(key, fetch) : result;
+    };
+    const poll = () => {
+      void fresh(`level:${id}`, api.viewerLevel).then(({ level, progressXp, xpToNextLevel }) => {
+        if (check !== poll) return;
+        if (progressXp == null || xpToNextLevel == null) {
+          xpSession.set({ xp: "unavailable" });
+          return;
+        }
+        recordXp(id, level, progressXp, xpToNextLevel);
+        const last = levelGain([Date.now(), level, progressXp, xpToNextLevel], baseline);
+        baseline = false;
+        xpSession.set(last ? { xp: "pending", last, total: xpSession.get().total + last.amount } : { xp: "pending" });
+      }, () => {
+        if (check === poll) xpSession.set({ xp: "error" });
+      });
+      void fresh(`challenges:${id}`, api.challenges).then((list) => {
+        if (check !== poll) return;
+        const minutes = watchGain(list, segment);
+        xpSession.set({ watch: minutes == null ? "unavailable" : "pending", minutes: minutes ?? 0 });
+      }, () => {
+        if (check === poll) xpSession.set({ watch: "error" });
+      });
+      first = false;
+    };
+    check = poll;
+    poll();
+    // Check shortly after each two-minute watch report without replaying missed ticks after sleep.
+    timer = window.setInterval(poll, 65_000);
   };
-
-  let seen = xpHistory.get().samples;
-  const gained = () => {
-    const { samples } = xpHistory.get();
-    if (samples === seen) return;
-    seen = samples;
-    const [gain] = gains(samples.slice(-2));
-    if (!based || !gain || !xpSession.get().since) return;
-    const [a, b] = samples.slice(-2);
-    xpSession.set((s) => ({ total: s.total + gain[1], last: { amount: gain[1], at: gain[0], level: b[1] > a[1] ? b[1] : null } }));
-  };
-  const offs = [presence.subscribe(follow), xpHistory.subscribe(gained)];
+  const offs = [presence.subscribe(follow), auth.subscribe(viewer)];
+  viewer();
   follow();
   return () => {
     stop();
     offs.forEach((off) => off());
+    xpSession.set(empty);
   };
 }

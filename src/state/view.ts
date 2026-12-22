@@ -1,10 +1,39 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { isChatOpen, useChatOpen } from "./chat";
 import { multi, useMulti } from "../multi/state";
-import { player, usePlayer } from "./player";
+import { player, stop, usePlayer } from "./player";
 import { prefs, usePref } from "./prefs";
+import { createStore, useStore } from "../lib/store";
+import { navigate, useRoute } from "./router";
+
+// A temporary view of this channel, never a preference for the next one.
+const streamer = createStore({ slug: null as string | null });
+
+export function enterStreamer(slug: string) {
+  // Chat may be following the mini-player on a different page.
+  navigate({ name: "channel", slug });
+  streamer.set({ slug });
+}
+
+export const exitStreamer = () => streamer.set({ slug: null });
+
+export function useStreamer() {
+  const route = useRoute();
+  const slug = useStore(streamer, (s) => s.slug);
+  const active = route.name === "channel" && route.slug === slug;
+  const video = usePref("deck").some((c) => c.panels.some((p) => p.id === "video"));
+  const playing = usePlayer((s) => active && !video && !!s.source);
+  const cinema = useCinema();
+  useLayoutEffect(() => {
+    // Fullscreen and theater are the ordinary view's.
+    if (slug && (!active || cinema)) exitStreamer();
+    // Also release a late load that finished after the channel page unmounted.
+    if (playing) stop();
+  }, [active, playing, slug, cinema]);
+  return active;
+}
 
 /** Theater and fullscreen share one view: video and, if open, chat fill the whole window. */
 export const inCinema = () => {
