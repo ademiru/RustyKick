@@ -71,9 +71,10 @@ pub fn run() {
             );
             tauri::async_runtime::spawn(task);
             let handle = app.handle().clone();
-            let presence = Presence::new(move |active| {
-                let _ = handle.emit_to("main", "presence", active);
+            let (presence, task) = Presence::new(kick.clone(), move |status| {
+                let _ = handle.emit_to("main", "presence", status);
             });
+            tauri::async_runtime::spawn(task);
             let state = AppState {
                 kick,
                 realtime,
@@ -109,6 +110,7 @@ pub fn run() {
                 && let Some(state) = webview.try_state::<AppState>()
             {
                 state.realtime.leave_all();
+                state.presence.stop();
                 state.media.abort_all();
             }
         })

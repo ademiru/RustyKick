@@ -39,9 +39,18 @@
   font-size: 12.5px;
   font-weight: 600;
 }
-.kick-xp[data-playing] .xp-local { color: var(--t1); }
-.xp-account { flex: none; }
-.xp-total, .xp-watch b { color: var(--accent); font-weight: 750; }
+.kick-xp b { color: var(--t1); font-weight: 700; }
+.kick-xp > span:not(.xp-flash) { display: inline-flex; align-items: center; gap: 5px; }
+/* The strip is long: the gain rolls only over the ring and the total it adds to. */
+.kick-xp .xp-earned { position: relative; align-self: stretch; gap: 8px; min-width: 18px; overflow: visible; }
+.xp-earned .xp-flash { inset: 0 -6px 0 -4px; right: auto; min-width: calc(100% + 10px); padding: 0 10px; border-radius: var(--r8); white-space: nowrap; }
+.xp-total, .kick-xp .xp-total { color: var(--accent); font-weight: 750; }
+.xp-state[data-warn] { color: var(--live); }
+.xp-chest .icon { color: var(--t3); }
+.xp-ring { width: 18px; height: 18px; flex: none; transform: rotate(-90deg); fill: none; stroke-width: 3; }
+.xp-ring circle:first-child { stroke: var(--s4); }
+.xp-ring circle:last-child { stroke: var(--accent); transition: stroke-dasharray 1s linear; }
+.kick-xp:not([data-connected]) .xp-ring circle:last-child { stroke: none; }
 .xp-total { display: inline-block; animation: xp-land 420ms var(--ease-out); }
 
 @keyframes xp-land {

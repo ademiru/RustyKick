@@ -181,11 +181,12 @@ pub async fn redeem_reward(app: AppHandle, state: State<'_, AppState>, slug: Str
     auth::check_unauthorized(&app, state.kick.redeem_reward(&slug, &reward_id, &message, &transaction_id).await).await
 }
 
-/// What the player is playing live right now (`None` when nothing): Kick credits that watch time.
+/// What the player is playing live right now (`None` when it stands still): Kick credits that watch
+/// time. `fresh` asks for a new connection when the current one brings no XP.
 #[tauri::command]
-pub async fn watch_presence(state: State<'_, AppState>, channel_id: Option<u64>, livestream_id: Option<u64>) -> Res<()> {
+pub async fn watch_presence(state: State<'_, AppState>, channel_id: Option<u64>, livestream_id: Option<u64>, fresh: bool) -> Res<()> {
     let watching = channel_id.zip(livestream_id).filter(|_| state.kick.signed_in());
-    state.presence.set(state.kick.clone(), watching.map(|(channel_id, livestream_id)| kick_core::Watching { channel_id, livestream_id }));
+    state.presence.set(watching.map(|(channel_id, livestream_id)| kick_core::Watching { channel_id, livestream_id }), fresh);
     Ok(())
 }
 

@@ -26,7 +26,7 @@ Arayüz ilk açılışta İngilizcedir. Türkçeye geçmek için üst çubuktan 
 - Yayın bittiğinde Kick aynı yayının kaydını yaklaşık beş dakika içinde erişime açarsa **Kaydı izle** görünür. Kayıt bulunamazsa başka bir yayın açılmaz.
 - Geçmiş yayınlarda **Sohbet tekrarı** oynatma ve sarma konumunu izler. Yukarı kaydırıp okuduktan sonra **Videoyla eşitle** ile geri dönün. Bu görünüm salt okunurdur ve Kick’in arşivlediği mesajlarla sınırlıdır.
 
-**İzleme süresi ve ödüller:** Giriş yaptığınızda KickFlex canlı yayını izlediğinizi Kick’e bildirir. Bağlantının açık olması veya yerel sayacın ilerlemesi tek başına kazanç kanıtı değildir. [Kick seviye XP’sindeki](https://help.kick.com/en/articles/15332522-level-badges) değişimi ve uygun izleme görevlerindeki ilerlemeyi kontrol edin. Kazanım koşullarını Kick belirler ve sayaçları farklı zamanlarda güncelleyebilir. Kanal sayfasında takip tarihinizi, aboneliğinizi ve hediye ettiğiniz abonelikleri de görebilirsiniz. Yayıncının ödülleri için [kanal puanınıza](https://help.kick.com/en/articles/10709188-guide-to-channel-points) tıklayın.
+**İzleme süresi ve ödüller:** Giriş yaptığınızda KickFlex oynatılan her iki dakikada bir izlediğinizi Kick’e bildirir ve ardından [Kick seviye XP’nizi](https://help.kick.com/en/articles/15332522-level-badges) okur. Oynatıcının altında Kick’in eklediği XP’yi, sonraki bildirime kalan süreyi ve sıradaki sandığın ne kadar dolduğunu görürsünüz. Kısa takılmalar, küçültülmüş pencere ve kopan bağlantı sayımı bitirmez; duraklatılan süre bildirilmez. Neyin sayılacağına Kick karar verir. Kanal sayfasında takip tarihinizi, aboneliğinizi ve hediye ettiğiniz abonelikleri de görebilirsiniz. Yayıncının ödülleri için [kanal puanınıza](https://help.kick.com/en/articles/10709188-guide-to-channel-points) tıklayın.
 
 **Ödüller** (yan menüde) Kick seviyeni ve KickFlex'in senin için tuttuğu saatlik XP grafiğini, izleme serini, günlük, haftalık ve etkinlik sandıklarını (uygulamada, Kick'in kendi çarkıyla açılır), drop'ları ilerlemeleri ve alma düğmeleriyle, ve koleksiyonunu tek sayfada toplar. Alınacak bir şey olduğunda yan menüde sayı çıkar.
 
@@ -55,7 +55,7 @@ Zaman çubuğunun üzerine gelince kayıtlarda ve kliplerde ilgili kare, canlı 
 - Çoklu izlemede **XP** düğmesi, sesten bağımsız olarak Kick’e bildirilecek tek yayını seçer. Seçilen yayın kapanırsa geri dönene kadar oynayan başka bir yayın bildirilir.
 - `Boşluk` veya `K` oynatır ya da duraklatır. `M` sesi kapatır veya açar.
 - `←` ve `→` 10 saniye, `Shift` ile 1 saniye geri veya ileri sarar. Videonun ilerleme çubuğu üzerinde tekerlek 5 saniye (`Shift` ile 1 saniye) sarar. Canlı yayında yalnızca oynatıcıda hâlâ erişilebilen bölüme dönebilirsiniz.
-- `T` sinema modunu, `F` tam ekranı açıp kapatır. Bu modlarda `↑` ve `↓` sesi ayarlar. `Esc` geçerli moddan çıkar.
+- `T` sinema modunu, `F` tam ekranı, `P` ise diğer programların üstünde duran yüzen pencereyi açıp kapatır. Bu modlarda `↑` ve `↓` sesi ayarlar. `Esc` geçerli moddan çıkar.
 - `C` sohbeti açıp kapatır. `S` videonun o anki karesini PNG olarak kaydeder.
 - Sohbette `@isim` veya `:emote` yazın. Ok tuşlarıyla seçin, `Tab` ya da `Enter` ile tamamlayın. `Esc` önerileri kapatır. Liste kapalıyken `Enter` mesajı gönderir.
 - Sohbet araçları → **Moderasyon** bölümünde kanala katıldığınızdan beri görülen işlemler listelenir. Susturulduğunuzda kalan süre mesaj kutusunun üstünde görünür. Moderatör adı ve gerekçe Kick paylaşırsa gösterilir.

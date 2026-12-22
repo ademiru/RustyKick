@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fmtClock, uptime } from "../lib/format";
+import { fmtClock } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { useChatOpen } from "../state/chat";
@@ -16,6 +16,7 @@ import {
   setTheater,
   setVolume,
   toggleMute,
+  togglePip,
   togglePlay,
   usePlayer,
   video,
@@ -48,7 +49,7 @@ function useFrameTime(active: boolean) {
   return active ? time : clockT;
 }
 
-export function PlayButtons() {
+export function PlayButton() {
   const intent = usePlayer((s) => s.intent);
   const phase = usePlayer((s) => s.phase);
   const idle = usePlayer((s) => !s.source);
@@ -60,25 +61,31 @@ export function PlayButtons() {
         ? t("Try again", "Tekrar dene")
         : t("Play", "Oynat");
   return (
+    <button
+      type="button"
+      className="play-btn"
+      disabled={idle}
+      data-tip={label}
+      data-tip-key={t("Space", "Boşluk")}
+      aria-label={label}
+      onClick={togglePlay}
+    >
+      <Icon name={intent ? "pause" : "play"} size={22} />
+    </button>
+  );
+}
+
+export function SkipButtons() {
+  const idle = usePlayer((s) => !s.source);
+  return (
     <>
-      <IconButton variant="glyph" icon="back10" tip={t("Back 10 seconds", "10 sn geri")} tipKey="←" disabled={idle} onClick={() => seekBy(-10)} />
-      <button
-        type="button"
-        className="play-btn"
-        disabled={idle}
-        data-tip={label}
-        data-tip-key={t("Space", "Boşluk")}
-        aria-label={label}
-        onClick={togglePlay}
-      >
-        <Icon name={intent ? "pause" : "play"} size={18} />
-      </button>
-      <IconButton variant="glyph" icon="fwd10" tip={t("Forward 10 seconds", "10 sn ileri")} tipKey="→" disabled={idle} onClick={() => seekBy(10)} />
+      <IconButton variant="glyph" className="vc-skip" icon="back10" tip={t("Back 10 seconds", "10 sn geri")} tipKey="←" disabled={idle} onClick={() => seekBy(-10)} />
+      <IconButton variant="glyph" className="vc-skip" icon="fwd10" tip={t("Forward 10 seconds", "10 sn ileri")} tipKey="→" disabled={idle} onClick={() => seekBy(10)} />
     </>
   );
 }
 
-export function Progress() {
+export function Timeline() {
   const source = usePlayer((s) => s.source);
   const playing = usePlayer((s) => s.phase === "playing");
   const behind = usePlayer((s) => s.behindLive);
@@ -92,26 +99,21 @@ export function Progress() {
     const span = Math.max(1, edge - start);
     const at = behind ? Math.min(1, Math.max(0, (time - start) / span)) : 1;
     return (
-      <div className="pb-progress">
-        <Uptime since={source.live.startedAt} />
-        <Slider
-          label={t("Live stream position", "Canlı yayın konumu")}
-          className="slider-knobbed"
-          value={at}
-          buffered={1}
-          disabled={edge - start < 3}
-          format={(v) => (v > 0.98 ? t("Live", "Canlı") : `-${fmtClock((1 - v) * span)}`)}
-          previewTime={(v) => start + v * span}
-          onCommit={(v) => seekTo(start + v * span)}
-        />
-        <LiveButton />
-      </div>
+      <Slider
+        label={t("Live stream position", "Canlı yayın konumu")}
+        className="vc-timeline"
+        value={at}
+        buffered={1}
+        disabled={edge - start < 3}
+        format={(v) => (v > 0.98 ? t("Live", "Canlı") : `-${fmtClock((1 - v) * span)}`)}
+        previewTime={(v) => start + v * span}
+        onCommit={(v) => seekTo(start + v * span)}
+      />
     );
   }
   const idle = !source;
   return (
     <div
-      className="pb-progress"
       // The wheel over the bar nudges by 5 seconds (1 with Shift): finer than any drag on a long VOD.
       onWheel={(e) => {
         // Windows turns Shift+wheel into horizontal scrolling.
@@ -122,10 +124,9 @@ export function Progress() {
         seekBy(delta > 0 ? -step : step);
       }}
     >
-      <span className="pb-time tnum">{fmtClock(idle ? 0 : time)}</span>
       <Slider
         label={t("Playback position", "Konum")}
-        className="slider-knobbed"
+        className="vc-timeline"
         value={dur ? Math.min(1, time / dur) : 0}
         buffered={dur ? buffered / dur : 0}
         disabled={idle || !dur}
@@ -134,31 +135,41 @@ export function Progress() {
         step={dur ? 10 / dur : 0.05}
         onCommit={(v) => seekTo(v * dur)}
       />
-      <span className="pb-time tnum">{fmtClock(dur)}</span>
     </div>
   );
 }
 
-function Uptime({ since }: { since: string }) {
-  return <span className="pb-time tnum">{uptime(since, useNow(10_000))}</span>;
+/** Where a recording or clip stands, out of how much. */
+export function Position() {
+  const at = useStore(clock, (c) => Math.floor(c.t));
+  const dur = usePlayer((s) => s.duration) || 0;
+  return (
+    <span className="vc-island vc-time tnum">
+      <b>{fmtClock(at)}</b>/<span>{fmtClock(dur)}</span>
+    </span>
+  );
 }
 
 /** Says how far behind the broadcast the picture is, and returns to live when it fell back. */
-function LiveButton() {
+export function LiveButton() {
   const behind = usePlayer((s) => s.behindLive || !s.intent);
   useNow(1000);
   const latency = liveLatency();
-  const delay = latency === null || behind ? null : fmtSeconds(latency);
+  const { t: at, edge } = clock.get();
+  const lag = Math.floor(edge - at);
   return (
     <button
       type="button"
-      className="live-btn tnum"
+      className="vc-island live-btn tnum"
       data-behind={behind ? "" : undefined}
-      data-tip={behind ? t("Jump to live", "Yayının şu anına git") : delay ? t(`Latency ${delay}`, `Gecikme ${delay}`) : t("Live", "Canlı")}
+      data-tip={behind ? t("Jump to live", "Yayının şu anına git") : t("Delay between the streamer and your screen", "Yayıncıyla ekranın arasındaki gecikme")}
       onClick={goLive}
     >
-      <LiveDot />
-      {behind ? t("Back to live", "Canlıya dön") : t("LIVE", "CANLI")}
+      {behind ? (
+        <><LiveDot />{t("Back to live", "Canlıya dön")}{lag >= 3 && <span>-{fmtClock(lag)}</span>}</>
+      ) : (
+        <><LiveDot />{t("LIVE", "CANLI")}{latency !== null && <span>{fmtSeconds(latency)}</span>}</>
+      )}
     </button>
   );
 }
@@ -338,6 +349,7 @@ export function ViewButtons() {
   const idle = usePlayer((s) => !s.source);
   const theater = usePlayer((s) => s.theater);
   const fullscreen = usePlayer((s) => s.fullscreen);
+  const pip = usePlayer((s) => s.pip);
   const cinema = useCinema();
   const chatShown = useChatShown();
   const available = useChatOpen();
@@ -346,11 +358,22 @@ export function ViewButtons() {
       <IconButton
         variant="glyph"
         icon="chat"
+        className="vc-chat"
         tip={chatShown ? t("Hide chat", "Sohbeti gizle") : t("Show chat", "Sohbeti göster")}
         tipKey="C"
         active={chatShown}
         disabled={!available}
         onClick={toggleChat}
+      />
+      <IconButton
+        variant="glyph"
+        icon="mini"
+        className="vc-pip"
+        tip={pip ? t("Close the floating window", "Yüzen pencereyi kapat") : t("Float above other windows", "Diğer pencerelerin üstünde izle")}
+        tipKey="P"
+        active={pip}
+        disabled={idle}
+        onClick={() => void togglePip()}
       />
       <IconButton
         variant="glyph"

@@ -22,7 +22,7 @@ Press `Ctrl+K` to search for a channel or category. Filter streams by language, 
 - When a broadcast ends, **Watch recording** appears if Kick makes the matching replay available during the next five minutes. A missing or inaccessible replay will not be replaced with a different broadcast.
 - When watching a past broadcast, the read-only **Chat replay** follows playback and seeking. Scroll up to read, then choose **Sync with video** to return. Availability depends on Kick’s chat archive.
 
-**Watch time and rewards:** When you’re signed in, KickFlex reports live playback to Kick. A connected player or a local timer does not prove credit. Check the change in [Kick level XP](https://help.kick.com/en/articles/15332522-level-badges) and progress on eligible watch-time challenges. Kick determines eligibility and may update these at different times. The channel page also shows your follow date, subscription and gifted subscriptions. Click your [channel points](https://help.kick.com/en/articles/10709188-guide-to-channel-points) to spend them on the streamer's rewards.
+**Watch time and rewards:** When you’re signed in, KickFlex reports live playback to Kick after every two minutes played, then reads your [Kick level XP](https://help.kick.com/en/articles/15332522-level-badges) back. Under the player you see the XP Kick added, the time to the next report, and how full your next chest is. Short stalls, a minimized window and dropped connections don't end the count; paused time isn't reported. Kick decides what it credits. The channel page also shows your follow date, subscription and gifted subscriptions. Click your [channel points](https://help.kick.com/en/articles/10709188-guide-to-channel-points) to spend them on the streamer's rewards.
 
 **Rewards** (in the sidebar) gathers your Kick level with an hourly XP chart KickFlex keeps for you, your watch streak, the daily, weekly and event chests (open them in the app, with Kick's own roulette), drops with their progress and claim buttons, and your collection. The sidebar shows a count when something is ready to claim.
 
@@ -51,7 +51,7 @@ Hover over the timeline for a recording or clip preview, or a recently watched f
 - In multi-view, **XP** selects the one stream reported to Kick, independently of audio. If it goes offline, another playing stream stands in until it returns.
 - `Space` or `K` plays or pauses. `M` toggles mute.
 - `←` and `→` seek ten seconds, one second with `Shift`. Scrolling over a video's progress bar moves five seconds (one with `Shift`). Live streams can only seek within the available playback window.
-- `T` toggles theater mode and `F` toggles full screen. In either mode, `↑` and `↓` adjust volume. `Esc` exits the current mode.
+- `T` toggles theater mode, `F` toggles full screen and `P` floats the picture above other programs. In either mode, `↑` and `↓` adjust volume. `Esc` exits the current mode.
 - `C` toggles chat. `S` saves the current frame as a PNG.
 - Type `@name` or `:emote` in chat. Use the arrow keys to choose, `Tab` or `Enter` to complete and `Esc` to dismiss. Once the list closes, `Enter` sends.
 - Chat tools → **Moderation** lists actions seen since joining. A personal timeout shows its countdown above the message field. Moderator names and reasons depend on what Kick shares.

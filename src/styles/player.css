@@ -1,0 +1,323 @@
+/* Everything drawn over the picture. The tools float as separate islands, so the stream stays
+   visible between them; the timeline runs across the full width above. */
+
+.surface {
+  --inset: 12px;
+  --hit: 36px;
+  --gap: 8px;
+  --island: rgb(12 12 14 / 0.86);
+}
+
+.vc,
+.vc-top {
+  position: absolute;
+  inset-inline: var(--inset);
+  opacity: 0;
+  visibility: hidden;
+  cursor: default;
+  transition: opacity 150ms var(--ease), visibility 0s linear 150ms;
+}
+.vc { bottom: var(--inset); }
+.vc-top {
+  top: var(--inset);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.surface[data-awake] > :is(.vc, .vc-top),
+.surface:has(:focus-visible) > :is(.vc, .vc-top) {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 150ms var(--ease);
+}
+.cinema:not([data-awake]) { cursor: none; }
+
+.vc,
+.vc-top,
+.stats {
+  --t2: #dcdce0;
+  --t3: #c2c2c8;
+}
+
+/* ---------------------------------------------------------------- islands */
+
+.vc-row,
+.vc-island,
+.vc-tools,
+.vc-tools-row,
+.pb-volume {
+  display: flex;
+  align-items: center;
+}
+.vc-row { gap: var(--gap); margin-top: 6px; }
+.vc-island {
+  flex: none;
+  height: calc(var(--hit) + 8px);
+  padding: 4px;
+  border-radius: var(--r10);
+  background: var(--island);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.vc-island,
+.vc-tools-row { gap: 4px; }
+.vc-right { margin-left: auto; gap: 4px; }
+
+.surface .vc .ibtn-glyph,
+.rec-btn {
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: var(--r6);
+  color: #fff;
+}
+.surface .vc .ibtn-glyph .icon { width: 20px; height: 20px; }
+.surface .vc .ibtn-glyph:hover:not(:disabled),
+.rec-btn:hover,
+.pb-quality:hover:not(:disabled) { background: rgb(255 255 255 / 0.13); }
+/* An open panel is told by its colour alone: a filled tile here would outshine the play button. */
+.surface .vc .ibtn-glyph[data-active] { color: var(--accent); background: none; }
+.surface .vc .ibtn-glyph[data-active]:hover { background: rgb(255 255 255 / 0.13); }
+.surface .vc .ibtn-glyph:disabled { color: rgb(255 255 255 / 0.35); }
+
+/* The one action that matters most. */
+.play-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--hit) + 8px);
+  height: calc(var(--hit) + 8px);
+  border-radius: var(--r10);
+  background: #fff;
+  color: #0b0b0d;
+  transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+.play-btn:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
+.play-btn:active:not(:disabled) { transform: scale(0.95); }
+.play-btn:disabled { background: var(--island); color: rgb(255 255 255 / 0.35); }
+
+/* ---------------------------------------------------------------- sound */
+
+.pb-volume { gap: 6px; }
+.slider-volume { flex: none; width: 88px; margin-right: 12px; }
+.vc .slider-track { background: rgb(255 255 255 / 0.26); }
+.vc .slider-fill { background: #fff; }
+
+/* ---------------------------------------------------------------- live, time, quality, recording */
+
+.live-btn { gap: 8px; padding-inline: 14px; transition: background-color var(--fast) var(--ease); }
+.live-btn .live-dot { width: 8px; height: 8px; }
+.live-btn > span:last-child:not(.live-dot),
+.vc-time > span { color: var(--t3); font-weight: 550; }
+.live-btn:hover { background: rgb(34 34 38 / 0.92); }
+.live-btn[data-behind] { background: var(--accent); color: var(--accent-ink); }
+.live-btn[data-behind] .live-dot { background: currentColor; animation: none; }
+.live-btn[data-behind] > span:last-child:not(.live-dot) { color: inherit; opacity: 0.72; }
+.live-btn[data-behind]:hover { background: color-mix(in srgb, var(--accent), white 18%); }
+.vc-time { gap: 6px; padding-inline: 14px; color: var(--t3); }
+.vc-time b { color: #fff; font-weight: 650; }
+
+.pb-quality {
+  height: var(--hit);
+  max-width: 132px;
+  padding: 0 10px;
+  border-radius: var(--r6);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pb-quality:disabled { color: rgb(255 255 255 / 0.35); }
+
+.rec-btn[data-on] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  padding: 0 10px;
+  background: var(--live);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vc-more { display: none !important; }
+
+/* ---------------------------------------------------------------- timeline */
+
+.vc-timeline { height: 20px; }
+.vc-timeline .slider-track {
+  height: 4px;
+  /* Mid grey with a dark hairline reads over black and white pictures alike. */
+  background: rgb(122 122 130 / 0.85);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  transition: height var(--fast) var(--ease);
+}
+.vc-timeline .slider-buffer { background: rgb(214 214 220 / 0.85); }
+.vc-timeline .slider-fill,
+.vc-timeline:hover .slider-fill,
+.vc-timeline[data-dragging] .slider-fill,
+.vc-timeline .slider-knob { background: var(--accent); }
+.vc-timeline[aria-disabled="true"] .slider-fill { background: var(--accent); opacity: 0.6; }
+.vc-timeline:is(:hover, [data-dragging], :focus-visible):not([aria-disabled="true"]) .slider-track { height: 7px; border-radius: 4px; }
+.vc-timeline .slider-knob { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; }
+.vc-timeline .slider-bubble {
+  bottom: 24px;
+  padding: 4px 8px;
+  border-radius: var(--r6);
+  background: var(--island);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-align: center;
+}
+.vc-timeline .slider-bubble:has(.frame-preview:not([hidden])) { padding: 4px 4px 5px; border-radius: var(--r8); }
+.frame-preview:not([hidden]) { display: block; margin: 0 auto 4px; border-radius: var(--r6); }
+
+/* ---------------------------------------------------------------- top bar in theater and fullscreen */
+
+.vc-title { flex: 0 1 auto; gap: 10px; min-width: 0; padding: 4px 14px 4px 8px; overflow: hidden; pointer-events: none; }
+.vc-title > span:last-child { min-width: 0; color: var(--t3); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.vc-title .avatar { flex: none; }
+.vc-exit { gap: 8px; padding-inline: 14px; }
+.vc-exit:hover { background: rgb(34 34 38 / 0.92); }
+
+/* ---------------------------------------------------------------- what the picture itself says */
+
+.surface-paused {
+  position: absolute;
+  inset: 0;
+  width: 72px;
+  height: 72px;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r12);
+  background: var(--island);
+  color: #fff;
+  pointer-events: none;
+  animation: hud-in 140ms var(--ease);
+}
+.surface-paused .icon { width: 32px; height: 32px; }
+
+.surface-buffering,
+.hud {
+  position: absolute;
+  inset: 0;
+  width: max-content;
+  height: max-content;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--r10);
+  background: var(--island);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  pointer-events: none;
+}
+.surface-buffering i {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgb(255 255 255 / 0.28);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: buffer 900ms linear infinite;
+}
+.hud { animation: hud-in 140ms var(--ease); z-index: 1; }
+.hud-volume { inset: 64px 0 auto; }
+.hud-bar { width: 120px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.26); overflow: hidden; }
+.hud-bar i { display: block; height: 100%; background: #fff; transform-origin: left; }
+.hud-seek { left: 60%; font-size: 18px; font-weight: 750; }
+.hud-seek[data-back] { left: 0; right: 60%; }
+
+@keyframes hud-in { from { opacity: 0; scale: 0.94; } }
+@keyframes buffer { to { rotate: 1turn; } }
+
+.stats {
+  position: absolute;
+  left: var(--inset);
+  top: calc(var(--inset) + 52px);
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r10);
+  background: var(--island);
+  color: #fff;
+  font-size: 12px;
+  cursor: default;
+}
+.stats-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r6);
+  background: #2c2c31;
+  opacity: 0;
+}
+.stats:hover .stats-x,
+.stats-x:focus-visible { opacity: 1; }
+.stats > div { display: flex; justify-content: space-between; gap: 24px; line-height: 20px; }
+.stats dt { color: var(--t3); }
+.stats dd { margin: 0; font-weight: 600; }
+
+/* ---------------------------------------------------------------- narrower pictures */
+
+@container surface (max-width: 860px) {
+  .slider-volume { width: 64px; }
+}
+
+/* The occasional tools move behind one button. */
+@container surface (max-width: 720px) {
+  .vc-more { display: grid !important; }
+  .vc-tools-row {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--hit) + 16px);
+    padding: 4px;
+    border-radius: var(--r10);
+    background: #121214;
+  }
+  .vc-more[aria-expanded="false"] + .vc-tools-row { display: none; }
+  .surface .vc .vc-more[aria-expanded="true"] { background: rgb(255 255 255 / 0.13); }
+}
+
+@container surface (max-width: 560px) {
+  .vc, .vc-top { --hit: 30px; --gap: 6px; inset-inline: 8px; }
+  .vc { bottom: 8px; }
+  .vc-top { top: 8px; }
+  .surface .vc .ibtn-glyph .icon { width: 18px; height: 18px; }
+  .vc-skip, .vc-sound .slider-volume { display: none !important; }
+  .vc-row { margin-top: 2px; }
+  .vc-island { padding: 4px; border-radius: var(--r8); font-size: 12px; }
+  .play-btn { border-radius: var(--r8); }
+  .vc-tools-row { bottom: calc(var(--hit) + 14px); }
+  .live-btn, .vc-time { padding-inline: 10px; }
+  .surface-paused { width: 48px; height: 48px; border-radius: var(--r10); }
+  .surface-paused .icon { width: 22px; height: 22px; }
+  .hud-volume { inset: 48px 0 auto; }
+}
+
+@container surface (max-width: 340px) {
+  .vc, .vc-top { --hit: 26px; --gap: 4px; }
+  .vc-island { padding: 2px; }
+  .vc-island, .play-btn { height: 30px; }
+  .play-btn { width: 30px; }
+  .live-btn, .vc-time { padding-inline: 8px; font-size: 11px; }
+  .live-btn > span:last-child:not(.live-dot), .vc-chat, .vc-right > .vc-pip { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud, .surface-paused { animation: none; }
+}

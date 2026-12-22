@@ -9,6 +9,7 @@ import "./styles/app.css";
 import "./styles/navigation.css";
 import "./styles/discovery.css";
 import "./styles/watch.css";
+import "./styles/player.css";
 import "./styles/badges.css";
 import "./styles/progress.css";
 import "./styles/rewards.css";

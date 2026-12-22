@@ -157,6 +157,15 @@ export type DropCampaign = {
 };
 export type InventoryItem = { id: string; name: string; kind: string; rarity: string | null; thumbnail: string | null; source: string | null; new: boolean };
 /** What a viewer did for the channel; `user` is null for an anonymous gifter. `amount` is months for `resub`. */
+export type PresenceStatus = {
+  /** The playing stream is being reported to Kick right now. It proves no XP. */
+  active: boolean;
+  /** Watch reports sent since the app started. */
+  reports: number;
+  /** After a refusal or a drop: milliseconds until the next attempt. */
+  retryMs: number | null;
+};
+
 export type Activity = {
   kind: "follow" | "reward" | "sub" | "resub" | "gift" | "kicks" | "raid";
   user: string | null;
@@ -286,5 +295,5 @@ export type EventMap = {
   "channel:live": { channelId: number; live: boolean };
   "channel:host": { channelId: number; target: { slug: string; name: string } };
   "auth:changed": Me | null;
-  presence: boolean;
+  presence: PresenceStatus;
 };

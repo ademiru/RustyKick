@@ -72,22 +72,31 @@ export async function openChest(c: Challenge, userId: number) {
   }
 }
 
-/** A refusal pauses only automatic attempts. A person may still retry. */
-export async function openReadyChests(list: Challenge[], userId: number): Promise<boolean> {
+/**
+ * Opens every finished chest. `retry`: something passing got in the way (the network, a rate limit,
+ * a session being checked), so try again soon. `stuck`: Kick turned a chest down, which pauses only
+ * the automatic attempts for it. A person may still retry.
+ */
+export async function openReadyChests(list: Challenge[], userId: number): Promise<{ stuck: boolean; retry: boolean }> {
   const { refused } = reveals.get();
   let stuck = false;
+  let retry = false;
   for (const c of list) {
-    if (reveals.get().id !== userId || reveals.get().refused !== refused) return false;
+    if (reveals.get().id !== userId || reveals.get().refused !== refused) return { stuck: false, retry: false };
     const key = chestKey(c);
     if (c.status !== "claimable" || refused.has(key)) continue;
     try {
       await openChest(c, userId);
     } catch (e) {
       const { kind } = toApiError(e);
-      if (kind === "network" || kind === "rateLimited" || kind === "internal") break;
-      refused.add(key);
-      stuck = true;
+      if (kind === "invalid" || kind === "notFound") {
+        refused.add(key);
+        stuck = true;
+      } else {
+        // One chest's trouble must not keep the others closed.
+        retry = true;
+      }
     }
   }
-  return stuck && reveals.get().refused === refused;
+  return reveals.get().refused === refused ? { stuck, retry } : { stuck: false, retry: false };
 }

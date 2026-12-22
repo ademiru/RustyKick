@@ -1,10 +1,11 @@
 import type { Challenge } from "../api/types";
 
-/** Neither a seek nor waking up after suspension is evidence of elapsed playback. */
+/** Media time that went by while playing. Neither a jump nor waking up after suspension moves it. */
 export function playbackMs(elapsed: number, moved: number, media: Pick<HTMLMediaElement, "paused" | "ended" | "seeking" | "readyState" | "playbackRate">) {
   if (media.paused || media.ended || media.seeking || media.readyState < 2 || media.playbackRate <= 0) return 0;
   const played = moved * 1000 / media.playbackRate;
-  return elapsed > 0 && elapsed <= 3000 && played > 0 && played <= elapsed + 250 ? Math.min(played, elapsed) : 0;
+  // The live player nudges its speed by up to a tenth between two samples.
+  return elapsed > 0 && played > 0 && played <= elapsed * 1.1 + 250 ? Math.min(played, elapsed) : 0;
 }
 
 // Daily and weekly challenges measure the same account minutes. Compare like windows

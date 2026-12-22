@@ -75,7 +75,7 @@ async fn forget(app: &AppHandle) -> Result<(), ApiError> {
     let service = app.config().identifier.clone();
     blocking(move || store::delete(&service)).await?;
     state.kick.set_session(None);
-    state.presence.set(state.kick.clone(), None);
+    state.presence.stop();
     if let Some(window) = app.get_webview_window(FOLLOW_WINDOW) {
         let _ = window.destroy();
     }

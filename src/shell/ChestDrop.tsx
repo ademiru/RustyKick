@@ -10,13 +10,14 @@ import { matchInventory, nextReveal, openReadyChests, reveals, syncResults } fro
 import type { ChestResult } from "../state/chestHistory";
 import { Icon } from "../ui/Icon";
 import { usePref } from "../state/prefs";
-import { usePresence } from "../state/presence";
 import { navigate } from "../state/router";
 import { toast } from "../state/toasts";
 import { Img } from "../ui/common";
 
 const UNBOX = "https://static.kick.com/rewards/daily-rewards/unbox.webm";
 const CELL = 92;
+const RETRY_FIRST = 10_000;
+const RETRY_LONGEST = 120_000;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Where a prize goes: emotes to the chat's emote button, the rest to Rewards. */
@@ -175,20 +176,18 @@ export function ChestDrop() {
     if (id && inventory.data) matchInventory(id, inventory.data);
   }, [id, history, inventory.data]);
 
-  // Look again every five minutes; while watching, right when the closest chest should be full.
+  // While watching, the list is read after every report (xpSession), so a chest opens as it fills.
   const recheck = challenges.reload;
   const recheckDrops = drops.reload;
-  const watching = usePresence();
-  const left = Math.min(5, ...(watching && list ? list : []).filter((c) => c.status === "in_progress").map((c) => c.threshold - c.progress));
   useEffect(() => {
     if (!id) return;
-    const timer = window.setInterval(recheck, Math.max(1, left) * 60_000 + 5_000);
+    const timer = window.setInterval(recheck, 5 * 60_000);
     const slow = window.setInterval(recheckDrops, 5 * 60_000);
     return () => {
       window.clearInterval(timer);
       window.clearInterval(slow);
     };
-  }, [id, left, recheck, recheckDrops]);
+  }, [id, recheck, recheckDrops]);
 
   const notify = () =>
     toast(t("A reward is ready to claim", "Alınmayı bekleyen bir ödül var"), {
@@ -197,7 +196,17 @@ export function ChestDrop() {
     });
   useEffect(() => {
     if (!auto || !id || !list) return;
-    void openReadyChests(list, id).then((stuck) => stuck && notify());
+    let timer: number | undefined;
+    let alive = true;
+    const open = (wait: number) => void openReadyChests(list, id).then(({ stuck, retry }) => {
+      if (stuck) notify();
+      if (retry && alive) timer = window.setTimeout(open, wait, Math.min(wait * 2, RETRY_LONGEST));
+    });
+    open(RETRY_FIRST);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
   }, [auto, id, list]);
 
   // What KickFlex does not open by itself is announced once.

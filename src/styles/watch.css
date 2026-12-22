@@ -675,194 +675,28 @@ button.panel:hover .panel-host {
   .watch-actions .watch-switch { flex-basis: 100%; }
 }
 
-/* Playback tools are local to each surface, never a window footer. */
-.surface > .vc,
-.surface > .vc-top {
-  border: 0;
-  backdrop-filter: none;
-  background: var(--glass-video);
-  visibility: inherit;
-  pointer-events: none;
-  transition: opacity var(--fast) var(--ease);
-}
-
-.surface:is([data-awake], :has(:focus-visible)) > :is(.vc, .vc-top) {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.surface > .vc {
-  --hit: 34px;
-  --volume: 84px;
-  --space: 4px;
-  padding: 4px 12px 6px;
-  border-top: 1px solid var(--glass-line);
-}
-
-.surface .slider-bubble:has(.frame-preview) {
-  padding: 4px 6px;
-  font-size: 12px;
-  text-align: center;
-  background: var(--s0);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r6);
-}
-
-.frame-preview:not([hidden]) {
-  display: block;
-  margin: 0 auto 3px;
-  border-radius: var(--r4);
-}
-
-@container island (min-width: 800px) {
-  .watch-stage.surface > .vc {
-    inset: auto 10px 10px;
-    border: 1px solid var(--glass-line);
-    border-radius: var(--r10);
-  }
-}
-
-.surface .vc-row,
-.surface .vc-group,
-.surface .pb-volume,
-.surface .vc-tools-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space);
-}
-
-.surface .vc .ibtn-glyph,
-.surface .vc .play-btn,
-.surface .vc .rec-btn {
-  width: var(--hit);
-  min-width: var(--hit);
-  height: var(--hit);
-  color: white;
-}
-
-.surface .vc .ibtn-glyph .icon {
-  width: 18px;
-  height: 18px;
-}
-
-.surface .vc .ibtn-glyph[data-active],
-.surface .vc .vc-more[aria-expanded="true"] {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.surface .vc .ibtn-glyph:disabled {
-  color: var(--t4);
-}
-
-.surface .vc .rec-btn[data-on] {
-  width: auto;
-  color: var(--live);
-}
-
-.surface .vc .pb-quality {
-  height: var(--hit);
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.surface .vc .pb-time,
-.surface .vc .live-btn {
-  font-size: 12px;
-  color: white;
-}
-
-.surface .vc .slider-volume {
-  display: flex;
-  flex: none;
-  width: var(--volume);
-}
-
-.surface .vc .slider-knobbed .slider-fill,
-.surface .vc .slider-knobbed .slider-knob {
-  background: var(--accent);
-}
-
-.surface .vc .vc-more {
-  display: none;
-}
-
-@container surface (max-width: 700px) {
-  .surface .vc .vc-more {
-    display: grid;
-  }
-
-  .surface .vc-tools-row {
-    position: absolute;
-    right: 8px;
-    bottom: calc(100% + 4px);
-    background: var(--s3);
-    border-radius: var(--r8);
-    padding: 4px;
-  }
-
-  .surface .vc-more[aria-expanded="false"] + .vc-tools-row {
-    display: none;
-  }
-
-  .surface .vc-tools-row .ibtn-glyph {
-    display: grid;
-  }
-
-  .surface .vc-tools-row .rec-btn {
-    display: inline-flex;
-  }
-}
-
-@container surface (max-width: 450px) {
-  .surface > .vc {
-    --hit: 28px;
-    --volume: clamp(40px, 100cqw - 268px, 80px);
-    --space: 2px;
-    padding: 1px 8px 5px;
-  }
-
-  .surface .vc .pb-volume {
-    margin: 0;
-  }
-
-  .surface .vc .pb-quality,
-  .surface .vc .live-btn,
-  .surface .vc .pb-time {
-    font-size: 11px;
-  }
-
-  .surface .vc .ibtn-glyph .icon,
-  .surface .vc .play-btn .icon {
-    width: 16px;
-    height: 16px;
-  }
-}
-
-@container surface (max-width: 309px) {
-  .surface > .vc {
-    --hit: 23px;
-    --space: 1px;
-    --volume: 28px;
-    padding-inline: 6px;
-  }
-
-  .surface .vc .pb-quality {
-    max-width: 74px;
-    padding-inline: 3px;
-  }
-}
-
 /* The floating picture can be dragged by the frame or image, not the sliders. */
 .mini .surface {
   cursor: grab;
 }
 
 .mini .mini-head {
-  gap: 4px;
-  height: 36px;
-  padding: 0 6px 0 19px;
+  gap: 2px;
+  height: calc(var(--hit) + 6px);
+  padding: 3px 3px 3px 12px;
+  border-radius: var(--r8);
+  background: var(--island);
   cursor: grab;
+}
+
+.mini-head .ibtn {
+  width: var(--hit);
+  height: var(--hit);
+  color: white;
+}
+
+.mini-head .ibtn:hover {
+  background: rgb(255 255 255 / 0.13);
 }
 
 .mini-channel {
@@ -913,22 +747,16 @@ button.panel:hover .panel-host {
   border-top-left-radius: 4px;
 }
 
-.mini .surface-buffering {
-  left: 50%;
-  bottom: 50%;
-  transform: translate(-50%, 50%);
-}
-
 .mini .stats {
-  top: 4px;
-  left: 4px;
+  top: 8px;
+  left: 8px;
   padding: 5px 8px;
   font-size: 10px;
 }
 
 .mini .surface:is([data-awake], :has(:focus-visible)) .stats {
-  top: 38px;
-  max-height: calc(100% - 40px);
+  top: 52px;
+  max-height: calc(100% - 100px);
   overflow-y: auto;
 }
 

@@ -63,6 +63,8 @@ export type PlayerState = {
   slot: SlotName | null;
   theater: boolean;
   fullscreen: boolean;
+  /** Playing in the small window that stays above other programs. */
+  pip: boolean;
 };
 
 export const player = createStore<PlayerState>({
@@ -80,6 +82,7 @@ export const player = createStore<PlayerState>({
   slot: null,
   theater: false,
   fullscreen: false,
+  pip: false,
 });
 
 /** Media position in seconds. Live: `start`..`edge` is the seekable window; VOD/clip: 0..duration. */
@@ -93,6 +96,7 @@ video.className = "kv-video";
 video.playsInline = true;
 video.preload = "auto";
 video.disableRemotePlayback = true;
+// Keeps the browser's own button off the picture; `togglePip` lifts it for as long as it is needed.
 video.disablePictureInPicture = true;
 
 let hls: Hls | null = null;
@@ -120,11 +124,17 @@ const toPlayChannel = (c: PlayChannel): PlayChannel => ({
 
 const slots = new Map<SlotName, HTMLElement>();
 
+type MovableHost = HTMLElement & { moveBefore(node: Node, before: Node | null): void };
+
 function placeVideo() {
   const name = SLOT_ORDER.find((n) => slots.has(n)) ?? null;
   const host = name ? slots.get(name)! : null;
   // appendChild moves the element in one step, so playback never pauses or restarts.
-  if (host && video.parentElement !== host) host.appendChild(video);
+  // The separate window closes when its video leaves the page even for that step, and moveBefore never does.
+  if (host && video.parentElement !== host) {
+    if (player.get().pip && video.isConnected && "moveBefore" in host) (host as MovableHost).moveBefore(video, null);
+    else host.appendChild(video);
+  }
   player.set({ slot: name });
 }
 
@@ -607,8 +617,28 @@ export function seekTo(t: number) {
   tick();
 }
 
+/** What a key, the wheel or a skip button just did, said briefly over the picture. */
+export type Hud = { kind: "volume"; value: number; at: number } | { kind: "seek"; value: number; at: number };
+export const hud = createStore({ last: null as Hud | null });
+
+export function showVolume() {
+  const { volume, muted } = prefs.get();
+  hud.set({ last: { kind: "volume", value: muted ? 0 : volume, at: Date.now() } });
+}
+
 export function seekBy(dt: number) {
-  seekTo(video.currentTime + dt);
+  const { source, phase } = player.get();
+  if (!source || phase === "error") return;
+  const from = video.currentTime;
+  seekTo(from + dt);
+  // What was really skipped: a live stream only goes back as far as it is buffered.
+  const by = Math.round(video.currentTime - from);
+  if (!by) return;
+  const { last } = hud.get();
+  const at = Date.now();
+  // Presses in quick succession add up, as long as they go the same way.
+  const run = last?.kind === "seek" && at - last.at < 800 && last.value > 0 === by > 0 ? last.value : 0;
+  hud.set({ last: { kind: "seek", value: run + by, at } });
 }
 
 export function goLive() {
@@ -680,6 +710,29 @@ export async function setFullscreen(on: boolean) {
     // Without the window permission the overlay still fills the window, which is the best possible here.
   }
 }
+
+/** Moves the picture into a small window above every other program, or back. */
+export async function togglePip() {
+  if (player.get().pip) {
+    await document.exitPictureInPicture().catch(() => {});
+    return;
+  }
+  if (!player.get().source || video.readyState < 1) return;
+  video.disablePictureInPicture = false;
+  try {
+    await video.requestPictureInPicture();
+    if (player.get().fullscreen) await setFullscreen(false);
+  } catch {
+    video.disablePictureInPicture = true;
+    toast(t("The floating window could not be opened", "Yüzen pencere açılamadı"));
+  }
+}
+
+video.addEventListener("enterpictureinpicture", () => player.set({ pip: true }));
+video.addEventListener("leavepictureinpicture", () => {
+  video.disablePictureInPicture = true;
+  player.set({ pip: false });
+});
 
 // ---------------------------------------------------------------- element events
 

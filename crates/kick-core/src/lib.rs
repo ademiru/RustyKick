@@ -23,6 +23,6 @@ pub mod types;
 pub use client::{Kick, session_token_from_cookie};
 pub use error::{ApiError, ErrorKind, Result};
 pub use media::Media;
-pub use presence::{Presence, Watching};
+pub use presence::{Presence, PresenceStatus, Watching};
 pub use session::{ChannelStanding, ViewerLevel};
 pub use realtime::{ChatState, EventSink, Realtime, RealtimeEvent};

@@ -1,35 +1,84 @@
 import { useEffect, useState } from "react";
+import { api } from "../api/commands";
+import type { Challenge } from "../api/types";
 import { t } from "../lib/i18n";
 import { fmtClock } from "../lib/format";
-import { usePlayedMs, useWatch } from "../state/presence";
+import { useQuery } from "../lib/query";
+import { useMe } from "../state/auth";
+import { REPORT_MS, usePlayedMs, useWatch } from "../state/presence";
 import { useXpSession } from "../state/xpSession";
+import { useNow } from "../ui/common";
+import { Icon } from "../ui/Icon";
 
-function LocalClock() {
-  const elapsed = usePlayedMs();
-  return <span className="xp-local tnum">{t("Local", "Yerel")} {fmtClock(elapsed / 1000)}</span>;
+/** Fills once per report: when it is full, Kick is told and the XP is read back. */
+function Ring({ value }: { value: number }) {
+  return (
+    <svg className="xp-ring" viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="10" cy="10" r="8" />
+      <circle cx="10" cy="10" r="8" pathLength={100} strokeDasharray={`${Math.round(value * 100)} 100`} />
+    </svg>
+  );
+}
+
+function Retry({ at }: { at: number }) {
+  const left = Math.ceil((at - useNow(1000)) / 1000);
+  return <span className="xp-state">{left > 0
+    ? t(`Reconnecting to Kick in ${left} s`, `Kick'e ${left} sn sonra yeniden bağlanılıyor`)
+    : t("Reconnecting to Kick", "Kick'e yeniden bağlanılıyor")}</span>;
+}
+
+/** The chest that fills next, as Kick counts it. */
+function NextChest() {
+  const id = useMe()?.id;
+  const { data } = useQuery<Challenge[]>(id ? `challenges:${id}` : null, api.challenges, 2 * 60_000);
+  const regular = data?.filter((c) => c.threshold > 0 && (c.recurrence === "daily" || c.recurrence === "weekly")) ?? [];
+  if (!regular.length) return null;
+  const next = regular.filter((c) => c.status === "in_progress").sort((a, b) => a.threshold - a.progress - (b.threshold - b.progress))[0];
+  if (!next) {
+    return (
+      <span className="xp-chest" data-tip={t("The daily and weekly chests are full. New ones start when Kick resets them.", "Günlük ve haftalık sandıklar doldu. Kick sıfırlayınca yenileri başlar.")}>
+        <Icon name="check" size={14} />{t("Chests complete", "Sandıklar tamam")}
+      </span>
+    );
+  }
+  const name = next.recurrence === "daily" ? t("Daily chest", "Günlük sandık") : t("Weekly chest", "Haftalık sandık");
+  return (
+    <span className="xp-chest tnum" data-tip={t(`${next.threshold - next.progress} more minutes to fill it, as counted by Kick`, `Kick'in sayımına göre dolmasına ${next.threshold - next.progress} dk kaldı`)}>
+      <Icon name="gift" size={14} />{name} <b>{next.progress}/{next.threshold} {t("min", "dk")}</b>
+    </span>
+  );
+}
+
+function Progress() {
+  const { active, reports, reportedAt, playing, retryAt } = useWatch();
+  const { total, unavailable, barren } = useXpSession();
+  const played = usePlayedMs();
+  const since = reports ? Math.min(REPORT_MS, played - reportedAt) : 0;
+  const left = REPORT_MS - since;
+  return (
+    <>
+      <span className="xp-earned">
+        <Ring value={active ? since / REPORT_MS : 0} />
+        {total > 0 && <b className="xp-total" key={total} data-tip={xpTip(total)}>+{total} XP</b>}
+        <XpFlash on={playing} />
+      </span>
+      {!playing ? <span className="xp-state">{t("Paused", "Duraklatıldı")}</span>
+        : retryAt ? <Retry at={retryAt} />
+        : !active ? <span className="xp-state">{t("Connecting to Kick", "Kick'e bağlanılıyor")}</span>
+        : unavailable ? <span className="xp-state">{t("Kick shows no XP counter", "Kick XP sayacı göstermiyor")}</span>
+        : barren ? <span className="xp-state" data-warn="">{t("Kick is adding no XP right now", "Kick şu an XP eklemiyor")}</span>
+        : left > 0 ? <span className="xp-state">{total ? t("Next XP", "Sonraki XP") : t("First XP", "İlk XP")} <b>{fmtClock(Math.ceil(left / 1000))}</b></span>
+        : <span className="xp-state">{t("Checking XP", "XP kontrol ediliyor")}</span>}
+      <span className="xp-local" data-tip={t("Time played on this stream", "Bu yayında oynatılan süre")}>{t("Watched", "İzlendi")} <b>{fmtClock(played / 1000)}</b></span>
+      <NextChest />
+    </>
+  );
 }
 
 export function XpMeter({ on, detailed = false }: { on: boolean; detailed?: boolean }) {
-  const { playing, active } = useWatch();
-  const { total, minutes, xp, watch } = useXpSession();
-  if (!on) return <b>{detailed ? t("XP · No playback", "XP · Oynatılmıyor") : "XP"}</b>;
-  const status = (state: string) => state === "error" ? t("check failed", "okunamadı")
-    : state === "unavailable" ? t("unavailable", "veri yok") : t("unconfirmed", "doğrulanmadı");
-  return (
-    <>
-      {detailed && <LocalClock />}
-      {detailed && (!playing ? <span>{t("Stopped", "Durdu")}</span> : !active && <span>{t("Not connected", "Bağlı değil")}</span>)}
-      <span className="xp-account tnum" data-xp={total ? "confirmed" : xp} data-tip={xpTip(total)}>
-        {total ? <b className="xp-total" key={total}>Kick +{total} XP</b> : detailed ? `XP ${status(xp)}` : "XP —"}
-      </span>
-      {detailed && <span className="xp-watch tnum" data-watch={minutes ? "confirmed" : watch}
-        data-tip={t("Daily or weekly watch minutes on your Kick account, not a per-stream total. Local time measures playback only.",
-          "Kick hesabının günlük veya haftalık izleme görevindeki artış. Yayına özel değildir. Yerel süre yalnızca oynatmayı ölçer.")}>
-        {minutes ? <b>{t(`Kick challenge +${minutes} min`, `Kick görevi +${minutes} dk`)}</b>
-          : t(`Watch time ${status(watch)}`, `İzleme süresi ${status(watch)}`)}
-      </span>}
-    </>
-  );
+  const { total } = useXpSession();
+  if (detailed) return on ? <Progress /> : <span className="xp-state">{t("Play the stream to earn XP", "XP için yayını oynat")}</span>;
+  return on && total ? <b className="xp-total tnum" key={total}>+{total} XP</b> : <b>XP</b>;
 }
 
 /** Covers its parent for a moment when XP lands on the account. */
@@ -51,5 +100,5 @@ export function XpFlash({ on }: { on: boolean }) {
 
 export const xpTip = (total: number) =>
   total
-    ? t(`Kick account XP increased by ${total} during playback. Kick does not identify the source.`, `Oynatma sırasında Kick hesabında +${total} XP görüldü. Kick kaynağı belirtmiyor.`)
-    : t("No XP increase confirmed on your Kick account. Click your level to check again.", "Kick hesabında henüz XP artışı doğrulanmadı. Yeniden kontrol için seviyene tıkla.");
+    ? t(`Your Kick account gained ${total} XP while this stream played`, `Bu yayın oynarken Kick hesabına ${total} XP eklendi`)
+    : t("Kick adds XP about every two minutes of watching", "Kick yaklaşık her iki dakikada bir XP ekler");

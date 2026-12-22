@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { fmtInt } from "../lib/format";
+import { fmtClock, fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
-import { playbackStats, setFullscreen, setTheater, setVolume, sourceTitle, usePlayer, type PlaybackStats } from "../state/player";
+import { useStore } from "../lib/store";
+import { hud, playbackStats, setFullscreen, setTheater, setVolume, showVolume, sourceTitle, usePlayer, type PlaybackStats } from "../state/player";
 import { prefs, usePref } from "../state/prefs";
 import { useCinema } from "../state/view";
-import { IconButton } from "../ui/common";
+import { Avatar, IconButton } from "../ui/common";
 import { Icon } from "../ui/Icon";
-import { CaptureButtons, GrabsButton, PlayButtons, Progress, Quality, SettingsButton, ViewButtons, Volume } from "./controls";
-import { fmtBitrate, fmtSeconds, fmtSpeed } from "./playbackFormat";
+import { CaptureButtons, GrabsButton, LiveButton, PlayButton, Position, Quality, SettingsButton, SkipButtons, Timeline, ViewButtons, Volume } from "./controls";
+import { fmtBitrate, fmtSeconds, fmtSpeed, fmtVolume } from "./playbackFormat";
 
 const IDLE_MS = 2500;
 
@@ -57,7 +58,7 @@ const own = {
 export function VideoControls({ mini = false }: { mini?: boolean }) {
   const cinema = useCinema();
   const fullscreen = usePlayer((s) => s.fullscreen);
-  const title = usePlayer((s) => (s.source ? `${s.source.channel.name} · ${sourceTitle(s.source)}` : ""));
+  const source = usePlayer((s) => s.source);
   const floating = usePlayer((s) => s.slot === "mini");
   const [expanded, setExpanded] = useState(false);
   // The scrolled-off stage stays mounted. Only the visible surface needs a playback clock.
@@ -66,10 +67,16 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
     <>
       {cinema && (
         <div className="vc-top" data-tauri-drag-region={fullscreen ? undefined : ""} {...own}>
-          <span className="vc-title">{title}</span>
+          {source && (
+            <div className="vc-island vc-title">
+              <Avatar src={source.channel.avatar} name={source.channel.name} size={26} />
+              <strong>{source.channel.name}</strong>
+              <span>{sourceTitle(source)}</span>
+            </div>
+          )}
           <button
             type="button"
-            className="vc-exit"
+            className="vc-island vc-exit"
             onClick={() => {
               if (fullscreen) void setFullscreen(false);
               setTheater(false);
@@ -82,13 +89,15 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
         </div>
       )}
       <div className="vc" {...own}>
-        <Progress />
+        <Timeline />
         <div className="vc-row">
-          <div className="vc-group">
-            <PlayButtons />
+          <PlayButton />
+          <div className="vc-island vc-sound">
+            <SkipButtons />
             <Volume />
           </div>
-          <div className="vc-group">
+          {source?.kind === "live" ? <LiveButton /> : <Position />}
+          <div className="vc-island vc-right">
             <div
               className="vc-tools"
               onBlur={(e) => {
@@ -129,6 +138,36 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
 export function wheelVolume(e: React.WheelEvent) {
   const { volume, muted } = prefs.get();
   setVolume((muted ? 0 : volume) + (e.deltaY < 0 ? 0.05 : -0.05));
+  showVolume();
+}
+
+const HUD_MS = 800;
+
+/** Answers keys and the wheel over the picture, where the controls may be asleep. */
+export function Feedback() {
+  const last = useStore(hud, (s) => s.last);
+  const [gone, setGone] = useState(last?.at);
+  useEffect(() => {
+    if (!last) return;
+    const id = window.setTimeout(() => setGone(last.at), HUD_MS);
+    return () => window.clearTimeout(id);
+  }, [last]);
+  if (!last || last.at === gone) return null;
+  if (last.kind === "volume") {
+    return (
+      <div className="hud hud-volume tnum" role="status">
+        <Icon name={!last.value ? "volumeOff" : last.value < 0.5 ? "volumeLow" : "volume"} size={18} />
+        <span className="hud-bar"><i style={{ transform: `scaleX(${last.value})` }} /></span>
+        {fmtVolume(last.value)}
+      </div>
+    );
+  }
+  const by = Math.abs(last.value);
+  return (
+    <div className="hud hud-seek tnum" data-back={last.value < 0 ? "" : undefined} role="status">
+      {last.value < 0 ? "−" : "+"}{by < 60 ? t(`${by} s`, `${by} sn`) : fmtClock(by)}
+    </div>
+  );
 }
 
 export function StatsOverlay({ mini = false }: { mini?: boolean }) {

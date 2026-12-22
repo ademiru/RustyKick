@@ -80,7 +80,8 @@ export const api = {
     call<void>("redeem_reward", { slug, rewardId, message, transactionId }),
   channelStanding: (channelId: number, slug: string, username: string) =>
     call<ChannelStanding>("channel_standing", { channelId, slug, username }),
-  watchPresence: (channelId: number | null, livestreamId: number | null) => call<void>("watch_presence", { channelId, livestreamId }),
+  /** `fresh` replaces a connection that brings no XP. */
+  watchPresence: (channelId: number | null, livestreamId: number | null, fresh = false) => call<void>("watch_presence", { channelId, livestreamId, fresh }),
   viewerLevel: () => call<{ level: number; progressXp: number | null; xpToNextLevel: number | null; badge: string | null }>("viewer_level"),
   channelPoints: (slug: string) => call<number>("channel_points", { slug }),
   channelGet: (slug: string) => call<Channel>("channel_get", { slug }),

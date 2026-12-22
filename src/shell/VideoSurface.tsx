@@ -4,7 +4,7 @@ import { useFrameSamples } from "./FramePreview";
 import { player, playVod, registerSlot, setFullscreen, togglePlay, usePlayer, type SlotName } from "../state/player";
 import { Button } from "../ui/common";
 import { Icon } from "../ui/Icon";
-import { StatsOverlay, useAwake, VideoControls, wheelVolume } from "./VideoControls";
+import { Feedback, StatsOverlay, useAwake, VideoControls, wheelVolume } from "./VideoControls";
 
 const DBL_MS = 220;
 
@@ -60,11 +60,11 @@ function StateOverlay({ compact }: { compact?: boolean }) {
   if (phase === "paused")
     return (
       <div className="surface-paused" aria-hidden="true">
-        <Icon name="play" size={compact ? 14 : 18} />
+        <Icon name="play" size={compact ? 18 : 28} />
       </div>
     );
   if (slow)
-    return <div className="surface-buffering">{phase === "loading" ? t("Loading", "Yükleniyor") : t("Buffering", "Arabelleğe alınıyor")}</div>;
+    return <div className="surface-buffering" role="status"><i aria-hidden="true" />{phase === "loading" ? t("Loading", "Yükleniyor") : t("Buffering", "Arabelleğe alınıyor")}</div>;
   return null;
 }
 
@@ -121,6 +121,7 @@ export function VideoSurface({
     >
       <div ref={host} className="surface-video" />
       <StateOverlay compact={compact} />
+      {ownsVideo && <Feedback />}
       {!compact && <StatsOverlay />}
       {!compact && <VideoControls />}
       {children}

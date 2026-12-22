@@ -11,7 +11,11 @@ test("count only moving playback, not seeks, stalls or suspended time", () => {
     assert.equal(playbackMs(1000, 1, { ...media, ...patch }), 0);
   }
   for (const movement of [0, -1, 20]) assert.equal(playbackMs(1000, movement, media), 0);
-  assert.equal(playbackMs(30000, 30, media), 0);
+  // A minimized window samples once a minute: all of it was played, but no more than the time that passed.
+  assert.equal(playbackMs(60000, 60, media), 60000);
+  assert.equal(playbackMs(60000, 20, media), 20000);
+  assert.equal(playbackMs(60000, 0, media), 0);
+  assert.equal(playbackMs(60000, 90, media), 0);
   assert.equal(playbackMs(1000, 0.5, media), 500);
   assert.equal(playbackMs(1000, 2, { ...media, playbackRate: 2 }), 1000);
 });

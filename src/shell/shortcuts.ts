@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { closeMenu } from "../ui/Menu";
-import { player, seekBy, setFullscreen, setTheater, setVolume, toggleMute, togglePlay } from "../state/player";
+import { player, seekBy, setFullscreen, setTheater, setVolume, showVolume, toggleMute, togglePip, togglePlay } from "../state/player";
 import { prefs } from "../state/prefs";
 import { saveScreenshot } from "../state/grabs";
 import { exitStreamer, toggleChat } from "../state/view";
@@ -13,7 +13,7 @@ function typing(t: EventTarget | null) {
 }
 
 /**
- * Space/K play, M mute, F fullscreen, T theater, C chat, S screenshot, ←/→ seek (Shift: 1 s), ↑/↓ volume in theater,
+ * Space/K play, M mute, F fullscreen, T theater, P floating window, C chat, S screenshot, ←/→ seek (Shift: 1 s), ↑/↓ volume in theater,
  * Ctrl+T/W new and close tab, Ctrl+Tab next tab, Ctrl+1–9 a tab, 1–6 the main stream of the multi view,
  * Esc leaves fullscreen/theater, Alt+←/→ and mouse back/forward navigate, Ctrl+K / "/" search, F5 refresh.
  */
@@ -92,14 +92,18 @@ export function useShortcuts(streamer: boolean) {
         if (k === " " && onControl) return;
         e.preventDefault();
         togglePlay();
-      } else if (k === "m") toggleMute();
-      else if (k === "f") void setFullscreen(!player.get().fullscreen);
+      } else if (k === "m") {
+        toggleMute();
+        showVolume();
+      } else if (k === "f") void setFullscreen(!player.get().fullscreen);
       else if (k === "t") setTheater(!player.get().theater);
+      else if (k === "p") void togglePip();
       else if (k === "c") toggleChat();
       else if (k === "s") void saveScreenshot();
       else if ((k === "arrowup" || k === "arrowdown") && player.get().slot === "cinema" && !onControl) {
         e.preventDefault();
         setVolume(prefs.get().volume + (k === "arrowup" ? 0.05 : -0.05));
+        showVolume();
       } else if ((k === "arrowleft" || k === "arrowright") && !onControl) {
         e.preventDefault();
         // Shift for fine steps: one second instead of ten.

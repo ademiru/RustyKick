@@ -9,7 +9,7 @@ import { useStanding } from "../chat/role";
 import { openExternal } from "../state/actions";
 import { handleSessionError, signIn, useMe } from "../state/auth";
 import { useWatch } from "../state/presence";
-import { XpFlash, XpMeter } from "./XpMeter";
+import { XpMeter } from "./XpMeter";
 import { toast } from "../state/toasts";
 import { Button, IconButton, Skel } from "../ui/common";
 import { Icon } from "../ui/Icon";
@@ -216,10 +216,9 @@ export function KickProgress({ channel, live }: { channel: Channel; live: boolea
             {t("Sign in to earn level XP", "Seviye XP'si için giriş yap")}
           </button>
         ) : (
-          <span className="kick-xp" data-playing={here && watch.playing ? "" : undefined}
+          <span className="kick-xp tnum" data-playing={here && watch.playing ? "" : undefined}
             data-connected={here && watch.active ? "" : undefined}>
             <XpMeter on={here} detailed />
-            <XpFlash on={here && watch.playing} />
           </span>
         )}
         {me && <Standing channel={channel} />}
