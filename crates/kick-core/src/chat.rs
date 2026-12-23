@@ -86,27 +86,30 @@ fn map_badges(identity: &Value) -> Vec<Badge> {
         .filter_map(|path| at(identity, path).as_array())
         .flatten()
         .filter(|b| b.get("active") != Some(&Value::Bool(false)) && b.get("selected") != Some(&Value::Bool(false)))
-        .filter_map(|b| {
-            let kind = str_at(b, "/name").or_else(|| str_at(b, "/type"))?;
-            let count = match kind.as_str() {
-                "level" => u64_at(b, "/metadata/level"),
-                "kicks_gifter" => u64_at(b, "/metadata/total_gifted_kicks"),
-                _ => None,
-            }
-            .or_else(|| u64_at(b, "/count"));
-            Some(Badge {
-                text: str_at(b, "/text").unwrap_or_else(|| kind.clone()),
-                kind,
-                count,
-                src: badge_image(at(b, "/image_url")).or_else(|| badge_image(at(b, "/badge_image"))),
-                tier: str_at(b, "/metadata/tier").or_else(|| str_at(b, "/tier")),
-                sort_order: u64_at(b, "/sort_order"),
-            })
-        })
+        .filter_map(map_badge)
         .collect();
     // Keep the server's order within a group, including custom event badges.
     badges.sort_by_key(|b| b.sort_order.unwrap_or(u64::MAX));
     badges
+}
+
+/// One badge of either kind; the newer ones are known by name, the older by type.
+pub(crate) fn map_badge(b: &Value) -> Option<Badge> {
+    let kind = str_at(b, "/name").or_else(|| str_at(b, "/type"))?;
+    let count = match kind.as_str() {
+        "level" => u64_at(b, "/metadata/level"),
+        "kicks_gifter" => u64_at(b, "/metadata/total_gifted_kicks"),
+        _ => None,
+    }
+    .or_else(|| u64_at(b, "/count"));
+    Some(Badge {
+        text: str_at(b, "/text").unwrap_or_else(|| kind.clone()),
+        kind,
+        count,
+        src: badge_image(at(b, "/image_url")).or_else(|| badge_image(at(b, "/badge_image"))),
+        tier: str_at(b, "/metadata/tier").or_else(|| str_at(b, "/tier")),
+        sort_order: u64_at(b, "/sort_order"),
+    })
 }
 
 /// A chat message from the history endpoint, a `ChatMessageEvent` or a pin.

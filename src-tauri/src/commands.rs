@@ -223,6 +223,23 @@ pub async fn chat_send(
 }
 
 #[tauri::command]
+pub async fn chat_identity(app: AppHandle, state: State<'_, AppState>, channel_id: u64, user_id: u64) -> Res<ChatIdentity> {
+    auth::check_unauthorized(&app, state.kick.chat_identity(channel_id, user_id).await).await
+}
+
+#[tauri::command]
+pub async fn chat_identity_set(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    channel_id: u64,
+    user_id: u64,
+    color: Option<String>,
+    badges: Vec<String>,
+) -> Res<ChatIdentity> {
+    auth::check_unauthorized(&app, state.kick.set_chat_identity(channel_id, user_id, color.as_deref(), &badges).await).await
+}
+
+#[tauri::command]
 pub async fn moderate(
     app: AppHandle,
     state: State<'_, AppState>,

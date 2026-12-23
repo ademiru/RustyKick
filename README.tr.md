@@ -59,6 +59,7 @@ Zaman çubuğunun üzerine gelince kayıtlarda ve kliplerde ilgili kare, canlı 
 - `←` ve `→` 10 saniye, `Shift` ile 1 saniye geri veya ileri sarar. Videonun ilerleme çubuğu üzerinde tekerlek 5 saniye (`Shift` ile 1 saniye) sarar. Canlı yayında yalnızca oynatıcıda hâlâ erişilebilen bölüme dönebilirsiniz.
 - `T` sinema modunu, `F` tam ekranı, `P` ise diğer programların üstünde duran yüzen pencereyi açıp kapatır. Bu modlarda `↑` ve `↓` sesi ayarlar. `Esc` geçerli moddan çıkar.
 - `C` sohbeti açıp kapatır. `S` videonun o anki karesini PNG olarak kaydeder.
+- Mesaj kutusunun solundaki rozet düğmesi o kanalın sohbetindeki **isim renginizi** ve **rozetlerinizi** belirler: en fazla dört kanal rozeti ve dört Kick rozeti. Değişiklikler hemen Kick hesabınıza kaydedilir.
 - Sohbette `@isim` veya `:emote` yazın. Ok tuşlarıyla seçin, `Tab` ya da `Enter` ile tamamlayın. `Esc` önerileri kapatır. Liste kapalıyken `Enter` mesajı gönderir.
 - Sohbet araçları → **Moderasyon** bölümünde kanala katıldığınızdan beri görülen işlemler listelenir. Susturulduğunuzda kalan süre mesaj kutusunun üstünde görünür. Moderatör adı ve gerekçe Kick paylaşırsa gösterilir.
 - Kanal sahibi ve moderatörler kullanıcı kartından susturabilir, yasaklayabilir veya cezayı kaldırabilir; mesajı satırındaki düğmeyle ya da sağ tık menüsünden silebilir; Sohbet araçları → **Moderasyon** bölümünden yavaş, takipçi, abone ve emote modlarını değiştirebilir.

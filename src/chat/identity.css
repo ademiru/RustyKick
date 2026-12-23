@@ -1,0 +1,43 @@
+.identity.emote-picker { left: 8px; right: auto; width: min(100% - 16px, 380px); height: auto; max-height: min(580px, 100vh - 210px); outline: none; overflow: hidden; }
+.identity > header { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 8px 8px 14px; }
+.identity.emote-picker h2 { font-size: 16px; white-space: nowrap; }
+.id-state { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: var(--t3); font-size: 12px; white-space: nowrap; }
+.identity > header .ibtn { width: 32px; height: 32px; }
+
+.identity .state-inline { padding: 4px 14px 14px; }
+
+.id-preview { flex: none; display: flex; align-items: center; gap: 6px; min-height: 42px; margin: 0 12px; padding: 0 12px; border-radius: var(--r8); background: var(--s2); font-size: 14px; white-space: nowrap; overflow: hidden; }
+.id-preview .msg-badges { --badge-size: 19px; margin: 0; }
+.id-preview .msg-badges:empty { display: none; }
+.id-preview b { flex: none; font-weight: 700; transition: color var(--fast) var(--ease); }
+.id-preview > span:last-child { min-width: 0; color: var(--t2); overflow: hidden; text-overflow: ellipsis; }
+
+.id-body { flex: 1; min-height: 0; display: grid; align-content: start; gap: 16px; padding: 14px 6px 14px 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.id-body h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: var(--t1); font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+.id-body h3 span { flex: none; color: var(--t3); font-weight: 600; }
+.id-body h3 span[data-full] { color: var(--t1); }
+.id-body p { margin-top: 8px; color: var(--t3); font-size: 12.5px; line-height: 1.45; }
+.id-body h3 + p { margin-top: 0; }
+
+/* The colour is the control: a full cell to press, a clean disc to see. */
+.id-colors { display: grid; }
+.id-colors button { display: grid; place-items: center; height: 38px; border-radius: var(--r8); }
+.id-colors button:hover { background: var(--s2); }
+.id-colors span { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; color: #10131a; transition: transform var(--fast) var(--ease); }
+.id-colors [aria-checked="true"] span { box-shadow: 0 0 0 2px var(--s0), 0 0 0 4px var(--t1); }
+.id-colors button:active span { transform: scale(.92); }
+
+.id-badges { display: grid; gap: 2px; margin-inline: -4px; }
+.id-badges button { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 40px; padding: 6px 12px; border-radius: var(--r8); color: var(--t2); font-size: 13px; font-weight: 600; line-height: 1.35; text-align: start; transition: background-color var(--fast) var(--ease); }
+.id-badges button:hover:not([aria-disabled]) { background: var(--s2); color: var(--t1); }
+.id-badges button[aria-pressed="true"] { background: var(--s3); color: var(--t1); }
+.id-badges button[aria-disabled] { opacity: .45; }
+.id-badges .msg-badges { --badge-size: 24px; flex: none; margin: 0; pointer-events: none; }
+.id-badges button > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.id-badges button > .icon { flex: none; color: var(--accent); }
+
+.id-button { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 34px; margin: 0 2px 0 -6px; border-radius: var(--r6); }
+.id-button:is(:hover, [aria-expanded="true"]) { background: var(--s4); }
+.id-button .msg-badges { --badge-size: 20px; margin: 0; pointer-events: none; }
+.id-button i { position: absolute; right: 3px; bottom: 4px; width: 9px; height: 9px; border-radius: 50%; outline: 2px solid var(--s3); }
+@media (prefers-reduced-motion: reduce) { .id-colors span, .id-preview b { transition: none; } }

@@ -55,6 +55,7 @@ Hover over the timeline for a recording or clip preview, or a recently watched f
 - `←` and `→` seek ten seconds, one second with `Shift`. Scrolling over a video's progress bar moves five seconds (one with `Shift`). Live streams can only seek within the available playback window.
 - `T` toggles theater mode, `F` toggles full screen and `P` floats the picture above other programs. In either mode, `↑` and `↓` adjust volume. `Esc` exits the current mode.
 - `C` toggles chat. `S` saves the current frame as a PNG.
+- The badge button left of the message field sets the **name color** and **badges** you have in that channel's chat: up to four of the channel and four of your Kick badges. Changes are saved to your Kick account at once.
 - Type `@name` or `:emote` in chat. Use the arrow keys to choose, `Tab` or `Enter` to complete and `Esc` to dismiss. Once the list closes, `Enter` sends.
 - Chat tools → **Moderation** lists actions seen since joining. A personal timeout shows its countdown above the message field. Moderator names and reasons depend on what Kick shares.
 - Channel owners and moderators can time out, ban or lift a restriction from the user card, delete a message from its row or right-click menu, and change slow, followers, subscribers and emotes-only modes in Chat tools → **Moderation**.

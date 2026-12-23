@@ -48,6 +48,7 @@ export function commands(slug: string | null): Command[] {
     command("page:multi", "multi", "Multi-view", "Çoklu izleme", () => openMulti()),
     page("history", "Recently watched", "Son izlenenler", { name: "recent" }),
     page("gift", "Rewards", "Ödüller", { name: "rewards" }),
+    ...(document.querySelector(".id-button") ? [command("identity", "smile" as const, "Name color and badges", "İsim rengi ve rozetler", () => document.querySelector<HTMLElement>(".id-button")?.click())] : []),
     command("chat", "chat", "Show or hide chat", "Sohbeti göster veya gizle", toggleChat, "C"),
     command("sidebar", "sidebar", "Show or hide the sidebar", "Kenar çubuğunu göster veya gizle", () => prefs.set({ sidebarOpen: !p.sidebarOpen })),
     command("quiet", quietEnabled ? "bellOn" : "bell",

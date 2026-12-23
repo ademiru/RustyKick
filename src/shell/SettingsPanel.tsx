@@ -379,7 +379,6 @@ function Settings({ tab, anchor }: { tab: SettingsTab; anchor: DOMRect }) {
     <Popover anchor={anchor} onClose={closePanel} className="settings" label={t("Settings", "Ayarlar")}>
       <header className="settings-head" ref={header}>
         <div className="settings-bar">
-          <Icon name="settings" size={20} />
           <h2>{t("Settings", "Ayarlar")}</h2>
           <button type="button" className="link" onClick={() => reset(tab)}>
             {t("Reset section", "Bölümü sıfırla")}
@@ -412,7 +411,7 @@ function Grabs({ anchor }: { anchor: DOMRect }) {
   return (
     <Popover anchor={anchor} onClose={closePanel} className="grabs" label={t("Recordings and downloads", "Kayıtlar ve indirmeler")}>
       <header className="settings-head">
-        <span className="settings-title">{t("Recordings and downloads", "Kayıtlar ve indirmeler")}</span>
+        <h2>{t("Recordings and downloads", "Kayıtlar ve indirmeler")}</h2>
         {finished && (
           <button type="button" className="link" onClick={clearFinished}>
             {t("Clear finished", "Bitenleri kaldır")}

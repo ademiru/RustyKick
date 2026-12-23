@@ -3,6 +3,7 @@ use std::sync::{Mutex, PoisonError, RwLock};
 
 use percent_encoding::percent_decode_str;
 
+use crate::types::ChatIdentity;
 use crate::error::{ApiError, Result};
 use crate::http::Http;
 
@@ -12,11 +13,13 @@ pub struct Kick {
     session: RwLock<Option<String>>,
     /// Category slug → numeric id, for the livestream filter (which takes ids).
     pub(crate) category_ids: Mutex<HashMap<String, u64>>,
+    /// Chat identities as last read or saved, by channel and user.
+    pub(crate) identities: Mutex<HashMap<(u64, u64), ChatIdentity>>,
 }
 
 impl Kick {
     pub fn new() -> Result<Self> {
-        Ok(Self { http: Http::new()?, session: RwLock::new(None), category_ids: Mutex::new(HashMap::new()) })
+        Ok(Self { http: Http::new()?, session: RwLock::new(None), category_ids: Mutex::new(HashMap::new()), identities: Mutex::new(HashMap::new()) })
     }
 
     /// Sets or clears the kick.com session token (the decoded `session_token` cookie).

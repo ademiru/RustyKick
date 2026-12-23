@@ -206,6 +206,25 @@ pub struct Badge {
     pub sort_order: Option<u64>,
 }
 
+/// A badge the viewer may wear in this chat.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IdentityBadge {
+    pub key: String,
+    pub selected: bool,
+    /// Belongs to this channel; the others can be worn everywhere.
+    pub channel: bool,
+    pub badge: Badge,
+}
+
+/// How the viewer appears in one channel's chat.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatIdentity {
+    pub color: Option<String>,
+    pub badges: Vec<IdentityBadge>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EmoteRef {

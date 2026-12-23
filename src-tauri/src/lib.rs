@@ -159,6 +159,8 @@ pub fn run() {
             updates::update_now,
             commands::chat_send,
             commands::moderate,
+            commands::chat_identity,
+            commands::chat_identity_set,
             commands::chat_delete,
             commands::chat_clear,
             commands::chat_mode,

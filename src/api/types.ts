@@ -196,6 +196,10 @@ export type Badge = {
   sortOrder: number | null;
 };
 
+export type IdentityBadge = { key: string; selected: boolean; channel: boolean; badge: Badge };
+/** How you appear in one channel's chat: name color and the badges you may wear there. */
+export type ChatIdentity = { color: string | null; badges: IdentityBadge[] };
+
 export type EmoteRef = { id: number; name: string; src: string };
 export type Token = { text: string } | { emote: EmoteRef };
 

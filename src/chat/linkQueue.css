@@ -28,9 +28,8 @@
 @media (max-width: 1240px) { .streamer-bar { gap: 12px; } .streamer-end .btn[aria-keyshortcuts] span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ses-stat b { animation: none; } }
 
-.popover.session { width: 340px; background: var(--s0); border-color: var(--line-strong); backdrop-filter: none; }
+.popover.session { width: 340px; }
 .session header { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 16px 6px; color: var(--t3); font-size: 13px; }
-.session h2 { color: var(--t1); font: 700 17px/1.3 var(--font-display); }
 .session dl { margin: 0; padding: 0 16px 8px; }
 .session dl > div { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
 .session dt { display: flex; align-items: center; gap: 10px; color: var(--t2); }

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { createPortal } from "react-dom";
 
 /**
- * Floating glass panel next to `anchor`. Given an element it follows that element while the page
+ * Floating panel next to `anchor`. Given an element it follows that element while the page
  * scrolls; given a rect it stays put. Closes on Esc, outside press and window changes.
  */
 export function Popover({

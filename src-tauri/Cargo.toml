@@ -1,6 +1,6 @@
 [package]
 name = "rustykick"
-version = "0.1.14"
+version = "0.1.15"
 description = "KickFlex"
 authors = ["ademe"]
 edition = "2024"

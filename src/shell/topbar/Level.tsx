@@ -39,6 +39,11 @@ function Panel({ anchor, onClose, viewer }: { anchor: HTMLElement; onClose: () =
   const share = xp !== null && left !== null && xp + left > 0 ? xp / (xp + left) : null;
   const chests = (challenges.data ?? []).filter((c) => c.threshold > 0);
   const label = t("Kick level", "Kick seviyesi");
+  /** Kick can run two chests of a kind at once; then only its own name tells them apart. */
+  const chestName = (c: (typeof chests)[number]) => {
+    const kind = c.recurrence === "daily" ? t("Daily chest", "Günlük sandık") : c.recurrence === "weekly" ? t("Weekly chest", "Haftalık sandık") : null;
+    return kind && chests.filter((o) => o.recurrence === c.recurrence).length === 1 ? kind : c.name;
+  };
   return (
     <Popover anchor={anchor} onClose={onClose} side="bottom" align="end" className="lvl-panel" label={label}>
       <header>
@@ -63,7 +68,7 @@ function Panel({ anchor, onClose, viewer }: { anchor: HTMLElement; onClose: () =
             return (
               <li key={`${c.id}:${c.endsAt}`} data-done={done ? "" : undefined}>
                 <Icon name={c.status === "claimed" ? "check" : "gift"} size={16} />
-                <b>{c.recurrence === "daily" ? t("Daily chest", "Günlük sandık") : c.recurrence === "weekly" ? t("Weekly chest", "Haftalık sandık") : c.name}</b>
+                <b>{chestName(c)}</b>
                 <span className="tnum">{c.status === "claimed" ? t("Opened", "Açıldı") : c.status === "claimable" ? t("Ready", "Hazır") : `${Math.min(c.progress, c.threshold)}/${c.threshold} ${t("min", "dk")}`}</span>
                 {!done && <progress max={c.threshold} value={c.progress} />}
               </li>

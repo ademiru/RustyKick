@@ -20,4 +20,5 @@ KickFlex is a live-streaming client. Its visual hierarchy follows the viewer’s
 
 - Kick is the default: charcoal panels, lime green actions and red live indicators. OLED uses black surfaces and neutral controls. Rust uses brown panels and copper highlights. Themes change the interface, not video colors.
 - Use Segoe UI Variable, tabular numbers, compact rounded controls and clear keyboard focus. Use Kick glyphs for matching platform actions and local artwork for desktop-specific controls. Keep labels and tooltips accessible without relying on color.
+- Every panel, menu and picker is one solid surface (`--s0`, a `--line-strong` edge, 17px heading); only controls lying over a video are see-through. Tabs and choices use the shared segmented control, with 8px corners. Menu rows and buttons inside panels are at least 34px high. A picker opened from the chat box sits above its own button and stops at a readable width in a wide chat.
 - Use menus, toasts and loading states consistent with the client. Respect reduced motion and reduced transparency. Verify the minimum 1100×680 window, typical 1440×900 desktop and 1920×1080 fullscreen.

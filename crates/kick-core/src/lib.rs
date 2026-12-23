@@ -10,6 +10,7 @@ mod chat;
 mod client;
 mod error;
 mod http;
+mod identity;
 mod media;
 mod moderation;
 pub mod net;

@@ -28,6 +28,7 @@ import { openMenu } from "../ui/Menu";
 import { BadgeRow } from "./Badges";
 import { ChatTools } from "./ChatTools";
 import { EmotePicker } from "./EmotePicker";
+import { IdentityButton, IdentityPanel } from "./IdentityPanel";
 import { PanelEdge } from "../ui/PanelEdge";
 import { GiftLeaders } from "./GiftLeaders";
 import { PanelGrip } from "./PanelGrip";
@@ -345,6 +346,10 @@ function Composer({
   const [cooldown, setCooldown] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const pickerBtn = useRef<HTMLButtonElement>(null);
+  const [styling, setStyling] = useState(false);
+  const stylingBtn = useRef<HTMLButtonElement>(null);
+  const closeStyling = useCallback(() => setStyling(false), []);
+  const channelName = useChat((s) => s.target?.name) ?? slug;
   const emotes = useQuery<EmoteSet[]>(`emotes:${slug}`, () => api.channelEmotes(slug), 10 * 60_000);
   const silenced = !!muted || !!lock;
   const [caret, setCaret] = useState(-1);
@@ -465,6 +470,7 @@ function Composer({
 
   return (
     <div className="composer">
+      {styling && me && <IdentityPanel me={me} channelId={channelId} slug={slug} name={channelName} anchor={stylingBtn.current} onClose={closeStyling} />}
       {picker && !silenced && (
         <EmotePicker
           initialTab={picker}
@@ -561,6 +567,7 @@ function Composer({
         ))}
       </div>}
       <div className="composer-box">
+        {me && <IdentityButton me={me} channelId={channelId} open={styling} onToggle={() => setStyling(!styling)} buttonRef={stylingBtn} />}
         <input
           ref={input}
           className="composer-input"

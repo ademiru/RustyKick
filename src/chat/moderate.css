@@ -1,9 +1,6 @@
 .popover.usercard {
   width: 360px;
   padding: 16px;
-  background: var(--s0);
-  border-color: var(--line-strong);
-  backdrop-filter: none;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -17,7 +14,7 @@
 .usercard .usercard-note { background: var(--s1); }
 .usercard .moderate { padding-top: 14px; border-top: 1px solid var(--line-strong); }
 .usercard .moderate > .field-hint { color: var(--t1); font-size: 13px; font-weight: 650; }
-.usercard .moderate-row .btn { min-height: 32px; }
+.usercard .btn { height: 34px; font-size: 13px; }
 
 .usercard > * {
   flex-shrink: 0;
@@ -65,10 +62,10 @@
 .moderate-duration,
 .moderate-reason {
   min-width: 0;
-  height: 30px;
-  padding: 0 8px;
+  height: 34px;
+  padding: 0 10px;
   background: var(--s2);
-  border: 1px solid var(--glass-line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r6);
 }
 

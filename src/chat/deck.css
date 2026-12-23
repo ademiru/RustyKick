@@ -71,9 +71,6 @@
 .popover.deck-picker {
   width: 440px;
   padding: 14px 16px;
-  background: var(--s0);
-  border-color: var(--line-strong);
-  backdrop-filter: none;
   overflow-y: auto;
 }
 .deck-layouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }

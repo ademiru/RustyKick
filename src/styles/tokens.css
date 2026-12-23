@@ -24,9 +24,7 @@
   --mention: rgb(214 177 92 / 0.09);
   --mention-edge: rgb(214 177 92 / 0.55);
 
-  /* glass: player bar, video controls, popovers, menus */
-  --glass: rgb(16 16 19 / 0.58);
-  --glass-strong: rgb(20 20 23 / 0.74);
+  /* See-through surfaces, only for controls that lie over a video. */
   /* over arbitrary video, where a white frame must not wash the controls out */
   --glass-video: rgb(12 12 14 / 0.72);
   --glass-line: rgb(255 255 255 / 0.1);
@@ -83,8 +81,6 @@
   --accent: var(--copper);
   --accent-ink: #27140c;
   --live: #f07647;
-  --glass: rgb(34 22 16 / 0.78);
-  --glass-strong: rgb(38 24 17 / 0.89);
   --glass-video: rgb(26 16 12 / 0.77);
   --glass-line: rgb(255 198 150 / 0.15);
   --glass-hover: rgb(255 182 120 / 0.12);
@@ -98,14 +94,10 @@
 
 @media (prefers-reduced-transparency: reduce) {
   :root[data-theme="rust"] {
-    --glass: #211610;
-    --glass-strong: #2b1c14;
     --glass-video: #1b120e;
   }
 
   :root {
-    --glass: #101013;
-    --glass-strong: #18181b;
     --glass-video: #101013;
     --glass-blur: none;
   }

@@ -51,9 +51,6 @@
 .popover.event-pop {
   width: 460px;
   max-height: min(560px, calc(100vh - 110px));
-  background: var(--s0);
-  border-color: var(--line-strong);
-  backdrop-filter: none;
   overflow: hidden;
 }
 .event-filters {

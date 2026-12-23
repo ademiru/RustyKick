@@ -29,8 +29,8 @@
   .tile-live:hover .thumb { transform: scale(1.018); }
 }
 .discovery .home-sort { margin-left: auto; }
-.home-order { padding: 12px; overflow-y: auto; background: var(--s0); }
-.home-order h2 { font: 650 16px var(--font-display); padding: 4px 8px 10px; }
+.home-order { padding: 12px; overflow-y: auto; }
+.home-order h2 { padding: 4px 8px 10px; }
 .home-order [data-sort-row] { display: flex; gap: 10px; align-items: center; min-height: 40px; }
 .home-order [data-sort-row]:hover { background: var(--s3); }
 .reorder-grip { flex: none; display: grid; place-items: center; width: 30px; height: 32px; color: var(--t3); cursor: grab; touch-action: none; }

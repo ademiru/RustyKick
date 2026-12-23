@@ -13,6 +13,7 @@ import type {
   Reveal,
   Streak,
   ChannelUser,
+  ChatIdentity,
   ClipSort,
   ClipSource,
   ClipTime,
@@ -125,6 +126,10 @@ export const api = {
   followConfirm: (slug: string, follow: boolean) => call<null>("follow_confirm", { slug, follow, language }),
   chatSend: (channelId: number, content: string, replyTo?: string) =>
     call<null>("chat_send", { channelId, content, replyTo: replyTo ?? null }),
+  chatIdentity: (channelId: number, userId: number) => call<ChatIdentity>("chat_identity", { channelId, userId }),
+  /** `color: null` keeps the current one. `badges` are the keys worn from now on. */
+  setChatIdentity: (channelId: number, userId: number, color: string | null, badges: string[]) =>
+    call<ChatIdentity>("chat_identity_set", { channelId, userId, color, badges }),
   moderate: (slug: string, username: string, action: "timeout" | "ban" | "unban", minutes: number | null, reason: string | null) =>
     call<null>("moderate", { slug, username, action, minutes, reason }),
   chatClear: (slug: string) => call<null>("chat_clear", { slug }),

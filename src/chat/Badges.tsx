@@ -56,10 +56,12 @@ function labelFor({ type, text, count }: Badge): string {
   }
 }
 
+export const badgeLabel = (badge: Badge) => labelFor(badge) + (badge.tier ? t(` · Tier ${badge.tier}`, ` · Kademe ${badge.tier}`) : "");
+
 function BadgeIcon({ badge, src }: { badge: Badge; src: string | undefined }) {
   const [failed, setFailed] = useState<string>();
   const art = src && failed !== src ? undefined : artwork(badge);
-  const label = labelFor(badge) + (badge.tier ? t(` · Tier ${badge.tier}`, ` · Kademe ${badge.tier}`) : "");
+  const label = badgeLabel(badge);
   return (
     <span className="chat-badge" data-art={art} data-tip={label} role="img" aria-label={label}>
       {!art && <img src={src} alt="" draggable={false} referrerPolicy="no-referrer" onError={() => setFailed(src)} />}
