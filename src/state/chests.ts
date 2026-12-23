@@ -1,8 +1,10 @@
 import { api, toApiError } from "../api/commands";
 import type { Challenge, InventoryItem, Prize } from "../api/types";
+import { t } from "../lib/i18n";
 import { invalidate } from "../lib/query";
 import { createStore } from "../lib/store";
 import { auth } from "./auth";
+import { addNote } from "./inbox";
 import { chestKey, readHistory, recordResult, withInventory, writeHistory, type ChestResult } from "./chestHistory";
 
 type Queued = { result: ChestResult; roulette: Prize[] };
@@ -63,6 +65,7 @@ export async function openChest(c: Challenge, userId: number) {
     const result = history.find((r) => r.key === key);
     writeHistory(userId, history);
     reveals.set({ history, queue: result ? [...current.queue, { result, roulette }] : current.queue });
+    if (winner) addNote({ id: `reward:${lock}`, kind: "reward", title: winner.name || t("New reward", "Yeni ödül"), text: c.name, slug: null, image: winner.thumbnail ?? winner.card });
     refreshRewards(userId);
     invalidate("emotes:");
   } catch (e) {

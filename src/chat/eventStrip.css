@@ -1,4 +1,4 @@
-.app[data-streamer] { grid-template-rows: var(--topbar) 40px minmax(0, 1fr); }
+.app[data-streamer] { grid-template-rows: var(--topbar) 42px minmax(0, 1fr); }
 
 [data-kind="follow"] { --event: #ff7d92; }
 [data-kind="sub"], [data-kind="resub"], [data-kind="kicks"] { --event: var(--accent); }
@@ -12,7 +12,7 @@
   min-width: 0;
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
-  background: var(--s0);
+  background: var(--s1);
   color: var(--t3);
   font-size: 13px;
   text-align: start;

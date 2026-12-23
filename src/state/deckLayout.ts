@@ -9,6 +9,7 @@ export type Rect = { x: number; y: number; w: number; h: number };
 const column = (w: number, ...panels: [PanelId, number][]): Column => ({ w, panels: panels.map(([id, h]) => ({ id, h })) });
 export const PRESETS = {
   streamer: [column(28, ["songs", 60], ["links", 40]), column(72, ["chat", 100])],
+  full: [column(29, ["songs", 62], ["links", 38]), column(43, ["chat", 100]), column(28, ["video", 34], ["events", 66])],
   moderator: [column(32, ["video", 42], ["events", 58]), column(38, ["chat", 100]), column(30, ["mod", 55], ["log", 45])],
   chat: [column(100, ["chat", 100])],
 } satisfies Record<string, Deck>;

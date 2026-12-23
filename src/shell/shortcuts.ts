@@ -37,7 +37,12 @@ export function useShortcuts(streamer: boolean) {
       }
       if ((e.ctrlKey && e.key.toLowerCase() === "k") || (e.key === "/" && !typing(e.target))) {
         e.preventDefault();
-        navigate({ name: "search" });
+        // The top bar is away in theater and streamer mode; the search page brings it back.
+        const field = document.querySelector<HTMLInputElement>("#global-search");
+        if (field) {
+          field.focus();
+          field.select();
+        } else navigate({ name: "search" });
         return;
       }
       if (e.key === "F5" || (e.ctrlKey && e.key.toLowerCase() === "r")) {

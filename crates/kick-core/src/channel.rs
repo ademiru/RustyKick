@@ -38,6 +38,23 @@ impl Kick {
         map_channel(&channel, settings.ok().as_ref().map(|s| at(s, "/data")), following)
     }
 
+    /// Only the live stream's address, for a preview: one light request, or two, instead of `channel_get`'s three.
+    pub async fn live_playback(&self, slug: &str) -> Result<String> {
+        let slug = check_segment("slug", slug)?;
+        let url = format!("{KICK}/api/v2/channels/{slug}");
+        match self.http.get_now(&format!("{url}/playback-url")).await {
+            Ok(answer) => map_playback(at(&answer, "/data")),
+            // Kick's firewall closes single addresses for minutes; the channel's own still answers then.
+            Err(_) => {
+                let channel = self.http.get_now(&url).await?;
+                if at(&channel, "/livestream").is_null() {
+                    return Err(ApiError::not_found("the channel is offline"));
+                }
+                map_playback(at(&channel, "/playback_url"))
+            }
+        }
+    }
+
     /// The About panels in the streamer's order, and the sub gift leaderboards.
     /// A missing leaderboard is not worth failing the panels for.
     pub async fn channel_about(&self, slug: &str) -> Result<ChannelAbout> {
@@ -72,6 +89,7 @@ impl Kick {
         Ok(vod)
     }
 
+    /// A finished broadcast's recording.
     pub async fn vod_source(&self, channel_id: u64, id: &str) -> Result<VodSource> {
         let id = check_segment("video id", id)?;
         let v = self.http.get(&format!("{WEB}/api/v1/channels/{channel_id}/videos/{id}"), &[], None).await?;
@@ -420,6 +438,11 @@ fn map_videos_where(web: &Value, v2: &Value, live: bool) -> Vec<Vod> {
     vods.into_iter().map(|(_, vod)| vod).collect()
 }
 
+/// Kick answers with a bare `?token=…` when there is no stream to play.
+fn map_playback(url: &Value) -> Result<String> {
+    url.as_str().filter(|url| url.starts_with("https://")).map(str::to_owned).ok_or_else(|| ApiError::not_found("no live stream"))
+}
+
 pub(crate) fn map_vod_source(v: &Value) -> Result<VodSource> {
     let id = str_at(v, "/id").ok_or_else(|| ApiError::not_found("video not found"))?;
     let playback_url = image_at(v, "/recording_url").ok_or_else(|| ApiError::not_found("this video has no recording"))?;
@@ -496,6 +519,15 @@ pub(crate) fn map_emotes(v: &Value, slug: &str) -> Vec<EmoteSet> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn playback_needs_a_whole_address() {
+        let url = "https://x.playback.live-video.net/a.m3u8?token=t";
+        assert_eq!(map_playback(&json!(url)).unwrap(), url);
+        for empty in [json!("?token=t"), json!(null), json!({})] {
+            assert_eq!(map_playback(&empty).unwrap_err().kind, crate::ErrorKind::NotFound);
+        }
+    }
 
     #[test]
     fn follow_status_distinguishes_unknown_from_not_following() {

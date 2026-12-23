@@ -100,18 +100,21 @@ export function replaceRoute(route: Route) {
   update({ stack: next });
 }
 
-export function back() {
-  const { index } = current();
-  if (index === 0) return;
-  rememberScroll();
-  update({ index: index - 1 });
-}
-
-export function forward() {
+/** Goes `by` pages through this tab's history; nowhere past either end. */
+export function travel(by: number) {
   const { stack, index } = current();
-  if (index >= stack.length - 1) return;
+  if (!by || !stack[index + by]) return;
   rememberScroll();
-  update({ index: index + 1 });
+  update({ index: index + by });
+}
+export const back = () => travel(-1);
+export const forward = () => travel(1);
+
+/** The pages one way through this tab's history, nearest first. */
+export function pagesAhead(way: -1 | 1): Route[] {
+  const { stack, index } = current();
+  const routes = (way < 0 ? stack.slice(0, index).reverse() : stack.slice(index + 1)).map((e) => e.route);
+  return routes.slice(0, 12);
 }
 
 /** Remounts the current page so every query on it refetches. */

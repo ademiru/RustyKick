@@ -116,6 +116,8 @@ pub fn run() {
         })
         .invoke_handler(main_only(tauri::generate_handler![
             commands::channel_get,
+            commands::live_playback,
+            commands::link_title,
             commands::channel_about,
             commands::channel_videos,
             commands::live_recording,

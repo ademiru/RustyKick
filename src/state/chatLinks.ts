@@ -10,6 +10,8 @@ export type CapturedLink = {
 
 const MAX_LINKS = 200;
 const MAX_RECENT = 2000;
+/** Enough to recognise the history Kick returns after a break. */
+const KEPT_IDS = 500;
 const REQUEST = /^\s*(?:!?[şs]ark[ıi]\s+[iİı]ste(?:k|[ğg][iİı])|!?[iİı]stek\s+[şs]ark[ıi]|!(?:sr|songrequest|[iİı]stek|[şs]ark[ıi])|[iİı]stek(?=\s*:)|song request)(?:\s*[:–-]\s*|\s+)(.+)$/isu;
 
 function songRequest(tokens: ChatMessage["tokens"]) {
@@ -36,6 +38,17 @@ export type ActivityPart = string | CapturedLink;
 export const chatLinkId = (message: string, token: number, offset: number) => `${message}:${token}:${offset}`;
 const HTTP = /^https?:\/\/(?!\/)/i;
 const DOMAIN = /^(?:[\p{L}\p{N}-]+\.)+(?:\p{L}{2,63}|xn--[a-z0-9-]+)(?::\d+)?(?:[/?#]|$)/iu;
+/**
+ * People forget the space after a full stop ("bitti.sonra", "10.sınıfta"), so a bare word needs an ending
+ * websites really use, or an address-like start or path. Endings that are also everyday words need the path.
+ */
+const ENDINGS = new Set(("com net org tr gg tv io co app dev xyz info biz edu gov ly uk fr nl eu us ru az live stream shop store " +
+  "site online club pro games art fm ai cc link page pw su ws cz pl se fi dk ch jp kr cn au ca br mx es pt gr ro ua kz bio blog news wiki cloud tech space fun").split(" "));
+function likelyAddress(url: URL) {
+  if (/^www\./i.test(url.hostname)) return true;
+  const ending = url.hostname.slice(url.hostname.lastIndexOf(".") + 1);
+  return ENDINGS.has(ending) || (/^[a-z]{2,}$/.test(ending) && /^\/[^/]/.test(url.pathname));
+}
 const WORD = /[^\s<>|]+/gu;
 const SEPARATOR = /[,;](?=https?:\/\/|[\p{L}\p{N}-]+\.\p{L})/iu;
 
@@ -68,6 +81,7 @@ function parseLink(word: string): URL | null {
   if ((!explicit && !DOMAIN.test(text)) || text.includes("\\")) return null;
   try {
     const url = new URL(explicit ? text : `https://${text}`);
+    if (!explicit && !likelyAddress(url)) return null;
     if (url.username || url.password || /(?:^|\.)-|-(?:\.|$)|\.\.|^\./.test(url.hostname)) return null;
     return url;
   } catch {
@@ -96,9 +110,15 @@ function isSong(url: URL) {
   return path.length > 1 && musicHosts[host] === true;
 }
 
-/** One independent queue per open channel. Publish history or a whole chat frame at once. */
-export function createChatLinks() {
-  const links = createStore<{ entries: readonly CapturedLink[] }>({ entries: [] });
+/** The same song asked for twice, however it was typed. */
+export const requestKey = (e: CapturedLink) => e.url ?? e.request.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * One independent queue per open channel. Publish history or a whole chat frame at once.
+ * `limit`: how many songs one viewer may have waiting; 0 is no limit.
+ */
+export function createChatLinks(limit: () => number = () => 0) {
+  const links = createStore<{ entries: readonly CapturedLink[]; accepting: boolean }>({ entries: [], accepting: true });
   let draft: CapturedLink[] | null = null;
   // Keep recently handled IDs even after dismissal, moderation or scrolling past the chat row cap.
   const recent = new Set<string>();
@@ -119,6 +139,16 @@ export function createChatLinks() {
     return parts.length ? parts : [text];
   }
 
+  /** Closed requests and full viewers wait outside; a song paid for with points always gets in. */
+  function mayAsk(username: string, paid: boolean) {
+    if (paid) return true;
+    if (!links.get().accepting) return false;
+    const max = limit();
+    if (!max) return true;
+    const name = username.toLowerCase();
+    return (draft ?? links.get().entries).filter((e) => e.song && !e.opened && e.username.toLowerCase() === name).length < max;
+  }
+
   function collect(message: string, username: string, at: string, tokens: ChatMessage["tokens"], reward = false, parts?: ActivityPart[]) {
     let found = false;
     for (let i = 0; i < tokens.length; i++) {
@@ -136,7 +166,7 @@ export function createChatLinks() {
           if (url) {
             const start = offset + part.search(/[\p{L}\p{N}]/u);
             const id = chatLinkId(message, i, start);
-            const entry = { id, url: url.href, username, at, song: reward || isSong(url) };
+            const entry = { id, url: url.href, username, at, song: (reward || isSong(url)) && mayAsk(username, reward) };
             draft ??= links.get().entries.slice();
             draft.push(entry);
             if (parts) {
@@ -159,6 +189,7 @@ export function createChatLinks() {
       const first = tokens[0];
       const request = songRequest(tokens) ?? (reward && first && "text" in first ? first.text : undefined);
       if (!request) return;
+      if (!mayAsk(username, reward)) return remember(message);
       const entry: CapturedLink = { id: `${message}:request`, url: null, request, username, at, song: true };
       draft ??= links.get().entries.slice();
       draft.push(entry);
@@ -193,9 +224,29 @@ export function createChatLinks() {
     remove((entry) => entry.username.toLowerCase() === name);
   }
 
-  function clear() {
-    if ((draft ?? links.get().entries).length) draft = [];
+  /** A moderator emptied the chat: its links go with it, the songs people are waiting for don't. */
+  function chatCleared() {
+    remove((entry) => !entry.song);
   }
+
+  /** Next in line, ahead of everyone still waiting. */
+  function promote(id: string) {
+    const entries = draft ?? links.get().entries;
+    const at = entries.findIndex((e) => e.id === id);
+    const first = entries.findIndex((e) => e.song && !e.opened);
+    if (at <= first || first < 0) return;
+    draft ??= entries.slice();
+    draft.splice(first, 0, ...draft.splice(at, 1));
+    publish();
+  }
+
+  /** Forgets the songs already opened. */
+  function clearOpened() {
+    remove((entry) => entry.song && !!entry.opened);
+    publish();
+  }
+
+  const setAccepting = (accepting: boolean) => links.set({ accepting });
 
   function publish() {
     if (!draft) return;
@@ -225,9 +276,18 @@ export function createChatLinks() {
 
   function reset() {
     recent.clear();
-    clear();
-    publish();
+    draft = null;
+    links.set({ entries: [], accepting: true });
   }
 
-  return { links, capture, captureActivity, deleted, banned, clear, publish, dismissLink, clearLinks, markOpened, reset };
+  const handled = () => [...recent].slice(-KEPT_IDS);
+  function restore(saved: { links: readonly CapturedLink[]; handled: readonly string[]; accepting: boolean }) {
+    for (const id of saved.handled) remember(id);
+    links.set({ entries: saved.links, accepting: saved.accepting });
+  }
+
+  return {
+    links, capture, captureActivity, deleted, banned, chatCleared, publish, dismissLink, clearLinks, markOpened, reset,
+    promote, clearOpened, setAccepting, handled, restore,
+  };
 }

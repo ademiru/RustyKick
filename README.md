@@ -15,7 +15,7 @@ You don't need to download `update.json` or `Kicik.exe`. The former contains upd
 
 ## Getting started
 
-Press `Ctrl+K` to search for a channel or category. Filter streams by language, viewer count, time on air or words in the title. When you browse away from a channel, playback continues in a draggable mini player.
+Press `Ctrl+K` for the command bar: it lists live channels you follow, finds channels and categories as you type, and runs commands such as `theater`, `record` or `oled`. `Ctrl+Enter` opens a result in a new tab. The bell keeps live alerts, mentions in open chats and chest prizes; the level button shows XP, streak and chests. Filter streams by language, viewer count, time on air or words in the title. When you browse away from a channel, playback continues in a draggable mini player.
 
 - **Settings → Appearance:** disable the mini player to stop playback when leaving a channel. Set quiet hours for in-app live alerts and mention sounds. The test notification still works during quiet hours. Equal start and end times mute the whole day.
 - **Settings → Stream → Connection:** compare system and secure DNS for Kick and the last live media host. Testing or enabling secure DNS sends hostnames to Cloudflare, with Google as backup. If neither answers, normal lookups fall back to system DNS. The switch applies to new KickFlex API, chat and live playback connections, not Windows, sign-in pages or direct WebView downloads.
@@ -33,7 +33,9 @@ Press `Ctrl+K` to search for a channel or category. Filter streams by language, 
 - The strip at the top of **Streamer mode** floats follows, subs, renewals, gifted subs, KICKs and raids across the window as they happen, for 10, 20 or 40 seconds. Pointing at it holds them still. Click it for the full list with filters, messages and gift recipients; click a name for that viewer’s card. Kick names new followers only to the channel’s owner and moderators, so sign in to see who followed. On other channels the strip shows how many followers were gained, checked every 20 seconds. The list starts when you open the chat and keeps the last 200 events.
 - In **Streamer mode**, turn on **Message cards** in the chat header. Use A− / A+ to adjust the text (14–30 px) without changing regular chat. Pause to read at your own pace; resume to catch up. Links and requests still arrive while chat is paused.
 - Viewers redeeming a song request reward (e.g. **İstek şarkı**) can submit a song title or link without a command. Both appear in **Song requests**.
-- **Streamer mode** on the channel page stops video and gives the window to chat. **Panels** picks what you see: song requests, links, channel events, the stream, moderation, message search, people and chat stats, or one of three ready layouts. Drag a panel by its header to move it and the lines between panels to resize; the layout is remembered. **Links** keeps the latest 200 web links in arrival order, with sender and time. **Song requests** shows music and video links plus up to 200 text requests such as `!sr artist – song` or `!istek artist – song`. Click a text request to search YouTube. **Opened** means the link or search was sent to your browser, not that a song played. Links never open automatically. Removing or clearing a music link affects both lists; leaving the channel clears them. Press `Esc` outside the message field to return.
+- **Streamer mode** on the channel page (or in the account menu, for your own channel) gives the window to chat and your panels: song requests, links, channel events, the stream, moderation, message search, people and chat stats. **Panels** has four ready layouts. Drag a panel by its header to move it and the lines between panels to resize; the layout is remembered. The bar on top shows time on air, viewers and what this session brought in; click it for all counts or to start over. Press `Esc` outside the message field to return.
+- **Song requests** takes music and video links, `!sr artist – song`, `!istek artist – song` and song rewards. **Open next** opens the first song in your browser and moves it to **Opened**, which means it was opened, not that it played. The same song asked for twice is one row. Send a song to the front with **Play next**, limit how many songs one viewer may have waiting, or turn **Requests** off; songs paid for with channel points still get in. Links never open automatically. Removing a music link removes it from both lists.
+- The queue, links, events and counts of a channel you opened in streamer mode are kept on this device for 10 hours, through a restart or an update. Messages missed while chat was disconnected are fetched from Kick's recent history. A moderator clearing the chat removes its links but not the songs.
 - Resume past broadcasts from your viewing history. Recordings and downloads go to `Videos\KickFlex`; screenshots go to `Pictures\KickFlex`.
 
 Home highlights smaller live channels with up to 100 viewers when they match your filters. Free follows and paid or gifted subscriptions are separate. **Manage subscriptions** opens Kick for paid subscriptions; unfollowing does not cancel billing.
@@ -44,7 +46,7 @@ Hover over the timeline for a recording or clip preview, or a recently watched f
 
 ### Keyboard shortcuts
 
-- `Ctrl+K` or `/` opens search. `Alt+←` and `Alt+→` navigate back and forward. `F5` refreshes the page.
+- `Ctrl+K` or `/` opens the command bar. `Alt+←` and `Alt+→` navigate back and forward; right-click the arrows for the list of pages. `F5` refreshes the page.
 - `Ctrl+,` opens settings. In the chat input, `Ctrl+E` opens favorite emotes, as does right-clicking the emote button.
 - Middle-click or `Ctrl`+click a channel to open it in a background tab. `Ctrl+T` opens a tab, `Ctrl+W` closes it, `Ctrl+Tab` goes to the next one and `Ctrl+1`–`9` picks one. Only the tab you are on plays.
 - **Multi-view** plays up to six streams at once. Click a picture (or press `1`–`6`) to hear it and open its chat; unmute others from their own bar. `F` is full screen. The split button in the chat header shows a second chat below the first.
@@ -74,6 +76,8 @@ The in-app updater verifies an Ed25519 signature over the version and SHA-256 di
 ## Account and privacy
 
 Choose **Sign in → Continue with Google** or **Sign in with Kick**. KickFlex keeps sign-in cookies in a dedicated WebView2 profile on this device, separate from your browser. The profile may also remember your Google sign-in. The Kick session is stored in Windows Credential Manager across updates. **Sign out** clears both the credential and the sign-in profile. Kick can still expire a session. Preferences, searches, viewing history and playback positions stay on this device after sign-out. Clear your viewing history from **Recently watched**.
+
+To show the names of requested songs in streamer mode, KickFlex asks YouTube, Spotify or SoundCloud about the links in the queue.
 
 Playback, chat and account actions depend on Kick's services. Rate limits or service changes may interrupt individual features. If Kick restricts a follow request, KickFlex opens the channel in an in-app window so you can confirm the action.
 

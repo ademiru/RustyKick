@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { api } from "../api/commands";
 import type { Channel } from "../api/types";
 import { fmtInt } from "../lib/format";
@@ -6,13 +6,11 @@ import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { VideoSurface } from "../shell/VideoSurface";
-import { WindowControls } from "../shell/TopBar";
 import { RoomContext, useRooms, type Room } from "../state/chat";
 import { carry, setDeck, startCarry, togglePanel, useDeck } from "../state/deck";
 import { has, PANELS, PRESETS, rects, resize, type Deck as Layout, type PanelId, type Rect } from "../state/deckLayout";
 import { playLive, usePlayer } from "../state/player";
 import { prefs } from "../state/prefs";
-import { exitStreamer } from "../state/view";
 import { Button, IconButton } from "../ui/common";
 import { Switch } from "../ui/form";
 import { Icon, type IconName } from "../ui/Icon";
@@ -20,6 +18,7 @@ import { Popover } from "../ui/Popover";
 import { ChatPanel } from "./ChatPanel";
 import { Log, Moderation, People, Stats } from "./ChatTools";
 import { EventsPanel } from "./EventStrip";
+import { requestKey } from "../state/chatLinks";
 import { ClearQueue, RequestList } from "./LinkQueue";
 import { PanelGrip } from "./PanelGrip";
 import "./deck.css";
@@ -38,6 +37,7 @@ const INFO: Record<PanelId, { name: string; icon: IconName; about: string }> = {
 
 const LAYOUTS: { name: string; deck: Layout }[] = [
   { name: t("Streamer", "Yayıncı"), deck: PRESETS.streamer },
+  { name: t("Full desk", "Tam masa"), deck: PRESETS.full },
   { name: t("Moderator", "Moderatör"), deck: PRESETS.moderator },
   { name: t("Chat only", "Yalnız sohbet"), deck: PRESETS.chat },
 ];
@@ -76,24 +76,18 @@ function PanelPicker({ anchor, onClose }: { anchor: HTMLElement; onClose: () => 
   );
 }
 
-export function StreamerBar() {
+/** Which panels are open; sits in streamer mode's bar. */
+export function PanelsButton() {
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const exit = t("Exit streamer mode", "Yayıncı modundan çık");
   return (
-    <header className="topbar streamer-bar" data-tauri-drag-region>
+    <>
       <button ref={button} type="button" className="btn btn-secondary" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon name="grid" size={14} />{t("Panels", "Paneller")}
       </button>
       {open && button.current && <PanelPicker anchor={button.current} onClose={close} />}
-      <strong data-tauri-drag-region>{t("Streamer mode", "Yayıncı modu")}</strong>
-      <Button icon="logout" onClick={exitStreamer} aria-label={exit} aria-keyshortcuts="Escape"
-        data-tip={exit} data-tip-key="Esc" data-tip-side="bottom">
-        <span>{exit}</span>
-      </Button>
-      <WindowControls />
-    </header>
+    </>
   );
 }
 
@@ -110,8 +104,8 @@ function Video({ slug }: { slug: string }) {
 }
 
 function Count({ room, song }: { room: Room; song: boolean }) {
-  const n = useStore(room.links, (s) => s.entries.filter((e) => song ? e.song : e.url !== null).length);
-  return <span className="panel-count tnum">{fmtInt(n)}</span>;
+  const n = useStore(room.links, (s) => new Set(s.entries.filter((e) => song ? e.song && !e.opened : e.url !== null).map(requestKey)).size);
+  return n > 0 && <span className="panel-count tnum">{fmtInt(n)}</span>;
 }
 
 function Body({ id, slug, room }: { id: Exclude<PanelId, "chat">; slug: string; room: Room }): ReactNode {
@@ -191,6 +185,8 @@ export function Deck() {
   const slug = useStore(room.chat, (s) => s.target?.slug);
   const carrying = useStore(carry, (s) => s.id !== null);
   const { panels, edges } = rects(useDeck());
+  // From here on this channel's queue and events are kept on disk.
+  useEffect(() => room.keep(), [room, slug]);
   return (
     <RoomContext.Provider value={room}>
       <main className="deck" data-carrying={carrying ? "" : undefined}>

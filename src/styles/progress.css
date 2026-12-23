@@ -1,4 +1,4 @@
-.kick-level, .kick-progress, .kick-progress button {
+.kick-progress, .kick-progress button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -6,22 +6,19 @@
   font-size: 13px;
   font-weight: 600;
 }
-.kick-level, .kick-progress button {
+.kick-progress button {
   height: 32px;
   padding: 0 10px;
   border-radius: 7px;
   color: var(--accent);
   background: var(--accent-soft);
 }
-.kick-level { font-size: 11px; line-height: 1.2; font-weight: 800; }
-.kick-level .img { width: 24px; height: 24px; object-fit: contain; }
-.kick-level progress { display: block; width: 47px; height: 4px; margin-top: 3px; accent-color: var(--accent); }
 .kick-progress { min-height: 42px; flex-wrap: wrap; }
 .kick-progress .kick-points { background: none; padding-inline: 2px 8px; color: var(--t2); }
 .kick-progress .kick-manage { background: none; gap: 5px; padding-inline: 6px; }
 .kick-points strong { font-size: 15px; color: var(--t1); font-variant-numeric: tabular-nums; }
 .kick-points .icon:first-child { color: var(--accent); fill: currentColor; }
-.kick-progress button:hover:enabled, .kick-level:hover:enabled { background: var(--s4); color: var(--t1); }
+.kick-progress button:hover:enabled { background: var(--s4); color: var(--t1); }
 .kick-progress button:disabled { color: var(--t3); }
 
 /* Local playback is neutral. Only an increase read from Kick gets the accent. */
@@ -97,5 +94,4 @@
 .kick-fact[data-on] .icon { color: var(--accent); }
 .kick-fact + .kick-fact::before { content: ""; width: 3px; height: 3px; margin-right: 6px; border-radius: 50%; background: var(--t3); }
 
-.kick-level[data-confirmed] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
 

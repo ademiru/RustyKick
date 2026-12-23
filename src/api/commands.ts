@@ -85,6 +85,10 @@ export const api = {
   viewerLevel: () => call<{ level: number; progressXp: number | null; xpToNextLevel: number | null; badge: string | null }>("viewer_level"),
   channelPoints: (slug: string) => call<number>("channel_points", { slug }),
   channelGet: (slug: string) => call<Channel>("channel_get", { slug }),
+  /** Just the live stream's address; `notFound` when the channel is offline. */
+  livePlayback: (slug: string) => call<string>("live_playback", { slug }),
+  /** What YouTube, Spotify or SoundCloud calls a song link. */
+  linkTitle: (url: string) => call<{ title: string; author: string | null }>("link_title", { url }),
   channelVideos: (slug: string) => call<Vod[]>("channel_videos", { slug }),
   channelAbout: (slug: string) => call<ChannelAbout>("channel_about", { slug }),
   liveRecording: (channelId: number) => call<Vod>("live_recording", { channelId }),

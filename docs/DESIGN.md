@@ -4,7 +4,8 @@ KickFlex is a live-streaming client. Its visual hierarchy follows the viewer’s
 
 ## Discover
 
-- Keep search, history navigation, settings, account level and window controls in the top bar. Search has one input; `Ctrl+K` and `/` focus it.
+- Keep the command bar, history navigation, notifications, settings, account level and window controls in the top bar. One field searches channels, categories and commands and shows the current page at rest; `Ctrl+K` and `/` focus it. Controls that hold something share one height and surface; plain icons stay bare. In a narrow window drop words first, never controls.
+- What a toast announces and the viewer may want later goes to the notification list too. Quiet hours silence the toast, not the list.
 - Use the sidebar for navigation, pinned channels and real live channels. Don’t substitute zero for a hidden audience count.
 - Feature a live stream with a real thumbnail, channel, category, audience and one primary viewing action. The viewer chooses the next stream; no background autoplay. Show thumbnail cards for broadcasts, categories and resume history.
 

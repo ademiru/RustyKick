@@ -81,7 +81,6 @@
 .filter,
 .discovery-languages .filter,
 .rk-more,
-.kick-level,
 .kick-points,
 .kick-signin {
   transition:
@@ -91,11 +90,11 @@
     transform var(--fast) var(--ease-out);
 }
 
-:is(.btn, .social, .filter, .kick-level, .kick-points, .kick-signin):hover:not(:disabled) {
+:is(.btn, .social, .filter, .kick-points, .kick-signin):hover:not(:disabled) {
   transform: var(--lift);
 }
 
-:is(.btn, .ibtn, .social, .filter, .rk-more, .kick-level, .kick-points, .kick-signin, .rich-link):active:not(:disabled) {
+:is(.btn, .ibtn, .social, .filter, .rk-more, .kick-points, .kick-signin, .rich-link):active:not(:disabled) {
   transform: var(--press);
   transition-duration: var(--fast);
 }
@@ -123,11 +122,6 @@
 .skel {
   background: linear-gradient(90deg, var(--s3) 0%, var(--s4) 45%, var(--s3) 90%) 0 0 / 200% 100%;
   animation: shimmer 1.4s linear infinite;
-}
-
-.kick-level progress {
-  transform-origin: left;
-  animation: fill var(--slow) var(--ease-out) 200ms backwards;
 }
 
 /* ---------------------------------------------------------------- sidebar */

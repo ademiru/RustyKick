@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { ChatPanel, useChatTargetSync } from "./chat/ChatPanel";
 import { EventStrip } from "./chat/EventStrip";
-import { Deck, StreamerBar } from "./chat/Deck";
+import { Deck, PanelsButton } from "./chat/Deck";
+import { StreamerBar } from "./chat/StreamerBar";
 import { useStore } from "./lib/store";
 import { CategoryPage, Categories } from "./pages/Categories";
 import { ChannelPage } from "./pages/Channel";
@@ -134,7 +135,7 @@ export default function App() {
       data-fit={fit}
       data-stage={stage}
     >
-      {streamer ? <StreamerBar /> : !wide && <TopBar />}
+      {streamer ? <StreamerBar><PanelsButton /></StreamerBar> : !wide && <TopBar />}
       {streamer && <EventStrip />}
       {tabs && <TabStrip />}
       <div className="body">

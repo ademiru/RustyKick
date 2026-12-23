@@ -104,6 +104,14 @@ pub struct Vod {
     pub thumbnail: Option<String>,
 }
 
+/// What a music site calls a link.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkTitle {
+    pub title: String,
+    pub author: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VodSource {

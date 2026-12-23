@@ -8,6 +8,21 @@
 }
 .live-preview video { opacity: 0; transition: opacity var(--med) var(--ease); }
 .live-preview video[data-playing] { opacity: 1; }
+/* Says the picture is on its way; the hero's poster is enough by itself. */
+.live-preview[data-loading]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: preview-loading 2.4s cubic-bezier(.1, .6, .3, 1) both;
+}
+.featured-stream > .live-preview::after { display: none; }
+@keyframes preview-loading { from { transform: scaleX(0); } to { transform: scaleX(.9); } }
+@media (prefers-reduced-motion: reduce) {
+  .live-preview[data-loading]::after { animation: none; transform: scaleX(.5); }
+}
 .featured-stream > .live-preview { left: 23%; width: 77%; z-index: -2; }
 .tile-live .thumb { transition: transform var(--med) var(--ease); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {

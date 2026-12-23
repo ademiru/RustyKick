@@ -107,6 +107,12 @@ impl Http {
         }
     }
 
+    /// One small read a person is waiting for with the pointer on it. It neither queues behind a
+    /// page's own reads nor sits out their pause, and a refusal is its own: nothing is retried here.
+    pub(crate) async fn get_now(&self, url: &str) -> Result<Value> {
+        self.run(self.client.get(url), None).await.0
+    }
+
     /// Any method with an optional JSON body, returning JSON (`Value::Null` for an empty body).
     pub(crate) async fn send(&self, method: Method, url: &str, body: Option<&Value>, bearer: Option<&str>) -> Result<Value> {
         let mut request = self.client.request(method, url);

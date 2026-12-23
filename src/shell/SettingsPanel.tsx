@@ -415,7 +415,7 @@ function Grabs({ anchor }: { anchor: DOMRect }) {
         <span className="settings-title">{t("Recordings and downloads", "Kayıtlar ve indirmeler")}</span>
         {finished && (
           <button type="button" className="link" onClick={clearFinished}>
-            Bitenleri kaldır
+            {t("Clear finished", "Bitenleri kaldır")}
           </button>
         )}
       </header>

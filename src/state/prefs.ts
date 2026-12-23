@@ -60,6 +60,7 @@ export const CHAT_DEFAULTS = {
   streamerFont: 18,
   /** Seconds an event floats across the streamer strip. */
   streamerEventTime: 20,
+  songLimit: 0,
   chatDeleted: "label" as DeletedStyle,
   chatNotices: true,
   chatPinned: true,
@@ -145,6 +146,8 @@ export const prefs = createStore({
   /** Panels of streamer mode and where they are. */
   deck: load<Deck>("deck", PRESETS.streamer, isDeck),
   streamerEventTime: load("streamerEventTime", CHAT_DEFAULTS.streamerEventTime, between(5, 60)),
+  /** Songs one viewer may have waiting in streamer mode; 0 is no limit. */
+  songLimit: load("songLimit", CHAT_DEFAULTS.songLimit, between(0, 10)),
   chatDeleted: load("chatDeleted", CHAT_DEFAULTS.chatDeleted, oneOf<DeletedStyle>("label", "dim", "hide")),
   chatNotices: load("chatNotices", CHAT_DEFAULTS.chatNotices, isBool),
   chatPinned: load("chatPinned", CHAT_DEFAULTS.chatPinned, isBool),

@@ -9,30 +9,8 @@ import { usePlayer } from "../state/player";
 import { moveTab, router, selectTab, tabRoute, type Route, type Tab } from "../state/router";
 import { openInTab, shutTab } from "../state/tabs";
 import { Avatar, IconButton } from "../ui/common";
-import { Icon, type IconName } from "../ui/Icon";
-
-function pageOf(route: Exclude<Route, { name: "channel" }>): [IconName, string] {
-  switch (route.name) {
-    case "home":
-      return ["home", t("Home", "Ana sayfa")];
-    case "search":
-      return ["search", route.q || t("Search", "Ara")];
-    case "recent":
-      return ["history", t("Recently watched", "Son izlenenler")];
-    case "following":
-      return ["heart", t("Following", "Takip edilenler")];
-    case "categories":
-      return ["grid", t("Categories", "Kategoriler")];
-    case "category":
-      return ["grid", route.slug.replace(/-/g, " ")];
-    case "clips":
-      return ["clip", t("Clips", "Klipler")];
-    case "rewards":
-      return ["gift", t("Rewards", "Ödüller")];
-    case "multi":
-      return ["multi", t("Multi-view", "Çoklu izleme")];
-  }
-}
+import { Icon } from "../ui/Icon";
+import { pageOf } from "./pages";
 
 function ChannelLabel({ slug }: { slug: string }) {
   // Loaded ahead, so the tab has its name and opens at once.

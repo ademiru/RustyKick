@@ -37,6 +37,13 @@ test("emails, credentials, unsafe schemes, malformed URLs and numbers are not li
   assert.deepEqual(entries.map((e) => e.url), ["https://ok.org/path@name"]);
 });
 
+test("a full stop without a space is not a link, while real addresses without a scheme are", () => {
+  const entries = collect("10.sınıfta 12.sinifta geldim.sonra evet.de tamam.ben 1.lig ok.Ama 3.5 " +
+    "discord.gg/abc kick.com youtu.be/x t.me/kanal örnek.com.tr www.site.museum bit.ly/a");
+  assert.deepEqual(entries.map((e) => e.url), ["https://discord.gg/abc", "https://kick.com/", "https://youtu.be/x", "https://t.me/kanal",
+    "https://xn--rnek-4qa.com.tr/", "https://www.site.museum/", "https://bit.ly/a"]);
+});
+
 test("song requests match actual streaming hosts and media paths rather than lookalikes, profiles or query text", () => {
   const music = [
     "open.spotify.com/intl-tr/track/abc", "spotify.link/abc", "www.youtube.com/watch?v=s", "music.youtube.com/watch?v=abc",
@@ -166,7 +173,7 @@ test("deletions, bans and clears affect the right entries even inside a busy fra
   a.publish();
   assert.deepEqual(a.links.get().entries.map((e) => e.url), ["https://e.org/"]);
   a.capture(message("before", "f.org"));
-  a.clear();
+  a.chatCleared();
   a.capture(message("after", "g.org"));
   a.publish();
   assert.deepEqual(a.links.get().entries.map((e) => e.url), ["https://g.org/"]);

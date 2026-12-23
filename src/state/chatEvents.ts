@@ -6,10 +6,26 @@ export type StreamEvent = { id: string; a: Activity & { kind: Exclude<Activity["
 
 const MAX_EVENTS = 200;
 
+/** What the session brought in, whether or not its events still fit the list. */
+export type Totals = { follows: number; subs: number; gifts: number; kicks: number; raids: number };
+export const NO_TOTALS: Totals = { follows: 0, subs: 0, gifts: 0, kicks: 0, raids: 0 };
+
+function counted(t: Totals, { kind, amount }: StreamEvent["a"]): Totals {
+  switch (kind) {
+    case "follow": return { ...t, follows: t.follows + (amount ?? 1) };
+    case "sub": case "resub": return { ...t, subs: t.subs + 1 };
+    case "gift": return { ...t, gifts: t.gifts + (amount ?? 1) };
+    case "kicks": return { ...t, kicks: t.kicks + (amount ?? 0) };
+    case "raid": return { ...t, raids: t.raids + 1 };
+  }
+}
+
 /** One channel's follows, subs, gifts, KICKs and raids, newest first, as they happen. */
 export function createEvents() {
-  const events = createStore<{ entries: readonly StreamEvent[] }>({ entries: [] });
+  const events = createStore<{ entries: readonly StreamEvent[]; totals: Totals; since: number }>({ entries: [], totals: NO_TOTALS, since: Date.now() });
   let seq = 0;
+  // Restored events keep their ids, so a new one also carries its time.
+  const nextId = (at: number) => `event-${at}-${++seq}`;
   let followers: number | null = null;
   const watchers = new Set<(e: StreamEvent) => void>();
 
@@ -17,8 +33,8 @@ export function createEvents() {
   function add(a: Activity, at: number) {
     const { kind } = a;
     if (kind === "reward") return;
-    const event: StreamEvent = { id: `event-${++seq}`, a: { ...a, kind }, at };
-    events.set((s) => ({ entries: [event, ...s.entries].slice(0, MAX_EVENTS) }));
+    const event: StreamEvent = { id: nextId(at), a: { ...a, kind }, at };
+    events.set((s) => ({ entries: [event, ...s.entries].slice(0, MAX_EVENTS), totals: counted(s.totals, event.a) }));
     watchers.forEach((fn) => fn(event));
   }
 
@@ -29,8 +45,11 @@ export function createEvents() {
     if (gained <= 0) return;
     const [last, ...rest] = events.get().entries;
     if (last?.a.kind === "follow" && !last.a.user) {
-      events.set({ entries: [{ ...last, a: { ...last.a, amount: (last.a.amount ?? 0) + gained }, at }, ...rest] });
-      const event: StreamEvent = { id: `event-${++seq}`, a: { ...last.a, amount: gained }, at };
+      events.set((s) => ({
+        entries: [{ ...last, a: { ...last.a, amount: (last.a.amount ?? 0) + gained }, at }, ...rest],
+        totals: { ...s.totals, follows: s.totals.follows + gained },
+      }));
+      const event: StreamEvent = { id: nextId(at), a: { ...last.a, amount: gained }, at };
       watchers.forEach((fn) => fn(event));
     } else add({ kind: "follow", user: null, title: null, text: null, amount: gained, names: [] }, at);
   }
@@ -43,8 +62,19 @@ export function createEvents() {
 
   function reset() {
     followers = null;
-    events.set({ entries: [] });
+    startOver();
   }
 
-  return { events, add, countFollowers, onEvent, reset };
+  /** A new session: the counts start at zero, the follower count stays the one to measure from. */
+  function startOver() {
+    events.set({ entries: [], totals: NO_TOTALS, since: Date.now() });
+  }
+
+  /** Follows gained while away count too: they are the rise from the count kept with the rest. */
+  function restore(saved: { events: readonly StreamEvent[]; totals: Totals; since: number; followers: number | null }) {
+    followers = saved.followers;
+    events.set({ entries: saved.events, totals: saved.totals, since: saved.since });
+  }
+
+  return { events, add, countFollowers, onEvent, reset, startOver, restore, followers: () => followers };
 }

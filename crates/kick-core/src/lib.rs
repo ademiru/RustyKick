@@ -18,6 +18,7 @@ mod presence;
 pub mod rewards;
 mod realtime;
 mod session;
+mod titles;
 pub mod types;
 
 pub use client::{Kick, session_token_from_cookie};

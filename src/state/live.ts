@@ -4,8 +4,9 @@ import { t } from "../lib/i18n";
 import { createStore, useStore } from "../lib/store";
 import { fetchQuery } from "../lib/query";
 import { auth } from "./auth";
+import { addNote } from "./inbox";
 import { library } from "./library";
- import { notificationsQuiet } from "./notifications";
+import { notificationsQuiet } from "./notifications";
 import { navigate } from "./router";
 import { toast } from "./toasts";
 
@@ -21,8 +22,11 @@ function record(entries: [string, LiveInfo][]) {
     const before = map[slug];
     map[slug] = info;
     const bell = bells.find((b) => b.slug === slug);
-     if (bell && before && !before.live && info.live && !notificationsQuiet()) {
-      toast(
+    if (bell && before && !before.live && info.live) {
+      const now = Date.now();
+      // Quiet hours silence the toast; the inbox still has it in the morning.
+      addNote({ id: `live:${slug}:${Math.floor(now / 1_800_000)}`, kind: "live", title: t(`${bell.name} is live`, `${bell.name} yayında`), text: info.title, slug, image: bell.avatar }, now);
+      if (!notificationsQuiet()) toast(
         t(`${bell.name} is live`, `${bell.name} yayında`),
         { label: t("Watch", "İzle"), run: () => navigate({ name: "channel", slug }) },
         8000,

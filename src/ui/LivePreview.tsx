@@ -1,6 +1,6 @@
 import Hls, { Events } from "hls.js";
 import { useEffect, useRef } from "react";
-import { api } from "../api/commands";
+import { api, toApiError } from "../api/commands";
 import { fetchQuery } from "../lib/query";
 import { createIpcLoader } from "../player/ipcLoader";
 import { usePref } from "../state/prefs";
@@ -8,6 +8,7 @@ import "./livePreview.css";
 
 // Only the foreground player tracks latency, bandwidth, viewing credit and history.
 const loader = createIpcLoader({});
+const RETRIES = 3;
 type Candidate = { ambient: boolean; start: () => () => void };
 const visible = new Set<Candidate>();
 let owner: Candidate | undefined;
@@ -32,7 +33,8 @@ function choose() {
   }, next.ambient ? 500 : 260);
 }
 
-function play(host: HTMLElement, url: string) {
+/** Returns its disposer. `failed` runs at most once, when the picture breaks or takes too long. */
+function play(host: HTMLElement, url: string, failed: () => void) {
   const video = document.createElement("video");
   video.muted = video.defaultMuted = true;
   video.volume = 0;
@@ -44,7 +46,12 @@ function play(host: HTMLElement, url: string) {
     backBufferLength: 0, maxBufferLength: 6, maxMaxBufferLength: 12,
   });
   hls.config.progressive = true;
-  const timeout = window.setTimeout(dispose, 15_000);
+  const fail = () => {
+    if (!video.parentNode) return;
+    dispose();
+    failed();
+  };
+  const timeout = window.setTimeout(fail, 9_000);
   function dispose() {
     if (!video.parentNode) return;
     window.clearTimeout(timeout);
@@ -55,9 +62,10 @@ function play(host: HTMLElement, url: string) {
   video.onplaying = () => {
     window.clearTimeout(timeout);
     video.dataset.playing = "";
+    delete host.dataset.loading;
   };
   host.append(video);
-  hls.on(Events.ERROR, (_, error) => { if (error.fatal) dispose(); });
+  hls.on(Events.ERROR, (_, error) => { if (error.fatal) fail(); });
   hls.on(Events.MANIFEST_PARSED, () => {
     // Skip audio-only renditions. Fix quality before loading even the first segment.
     const levels = hls.levels;
@@ -67,7 +75,7 @@ function play(host: HTMLElement, url: string) {
     hls.startLevel = level;
     hls.loadLevel = level;
     hls.startLoad();
-    void video.play().catch(dispose);
+    void video.play().catch(fail);
   });
   hls.attachMedia(video);
   hls.loadSource(url);
@@ -85,14 +93,28 @@ export function LivePreview({ slug, active, ambient = false }: { slug: string; a
       ambient,
       start() {
         let cancelled = false;
+        let again: number | undefined;
         let dispose: (() => void) | undefined;
-        void fetchQuery(`channel:${slug}`, () => api.channelGet(slug), 60_000).then(channel => {
-          const url = channel.live?.playbackUrl;
-          if (!url || cancelled) return;
-          dispose = play(el, url);
-        }, () => { /* Keep the poster on a failed lookup. */ });
+        el.dataset.loading = "";
+        // The poster stays underneath; passing failures are retried for a few seconds, an offline channel is not.
+        const attempt = (left: number) => {
+          const retry = () => {
+            if (cancelled) return;
+            if (left) again = window.setTimeout(attempt, 700 * 2 ** (RETRIES - left), left - 1);
+            else delete el.dataset.loading;
+          };
+          void fetchQuery(`playback:${slug}`, () => api.livePlayback(slug), left === RETRIES ? 60_000 : 0).then((url) => {
+            if (!cancelled) dispose = play(el, url, retry);
+          }, (error: unknown) => {
+            if (toApiError(error).kind !== "notFound") retry();
+            else if (!cancelled) delete el.dataset.loading;
+          });
+        };
+        attempt(RETRIES);
         return () => {
           cancelled = true;
+          window.clearTimeout(again);
+          delete el.dataset.loading;
           dispose?.();
         };
       },

@@ -1,93 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { api } from "../api/commands";
 import type { SearchChannel, SearchResult } from "../api/types";
 import { fmtCompact } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
-import { createStore, useStore } from "../lib/store";
+import { useStore } from "../lib/store";
 import { addSearch, library, removeSearch } from "../state/library";
-import { navigate, replaceRoute, useEntry } from "../state/router";
+import { navigate, replaceRoute } from "../state/router";
 import { CategoryTile, channelContext } from "../ui/cards";
 import { Avatar, EmptyState, ErrorState, Section, Skel, Verified } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { Page, TileSkeletons } from "./shared";
-
-// The page owns the active editor so the query, results and keyboard selection stay in sync.
-// The header can unmount independently when entering theater mode.
-const searchSlot = createStore({ target: null as HTMLDivElement | null });
-const setSlot = (target: HTMLDivElement | null) => searchSlot.set({ target });
-
-function SearchField({ q, setQ, submit, active }: {
-  q: string;
-  setQ: (value: string) => void;
-  submit: () => void;
-  active?: boolean;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  const label = t("Search channels or categories", "Kanal ya da kategori ara");
-  return (
-    <form
-      role="search"
-      className="rk-search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-        input.current?.focus();
-      }}
-    >
-      <button type="submit" aria-label={t("Search", "Ara")}>
-        <Icon name="search" size={20} />
-      </button>
-      <input
-        id="global-search"
-        ref={input}
-        autoFocus={active}
-        value={q}
-        aria-label={label}
-        placeholder={label}
-        autoComplete="off"
-        spellCheck={false}
-        onChange={(e) => setQ(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && !e.nativeEvent.isComposing) {
-            e.stopPropagation();
-            if (q) setQ("");
-            else e.currentTarget.blur();
-          }
-        }}
-      />
-      {q ? (
-        <button
-          type="button"
-          aria-label={t("Clear search", "Aramayı temizle")}
-          onClick={() => {
-            setQ("");
-            input.current?.focus();
-          }}
-        >
-          <Icon name="x" size={15} />
-        </button>
-      ) : (
-        <label htmlFor="global-search"><kbd>Ctrl K</kbd></label>
-      )}
-    </form>
-  );
-}
-
-function StartSearch() {
-  const [q, setQ] = useState("");
-  return <SearchField q={q} setQ={setQ} submit={() => navigate({ name: "search", q: q.trim() || undefined })} />;
-}
-
-export function SearchHeader() {
-  const entry = useEntry();
-  return (
-    <div className="rk-search-slot" ref={setSlot}>
-      {entry.route.name !== "search" && <StartSearch key={entry.key} />}
-    </div>
-  );
-}
 
 /** One channel in the results; the best match gets a larger card of its own. */
 function ChannelHit({ c, top, onOpen }: { c: SearchChannel; top: boolean; onOpen: () => void }) {
@@ -119,52 +41,24 @@ function ChannelHit({ c, top, onOpen }: { c: SearchChannel; top: boolean; onOpen
   );
 }
 
-export function Search({ q: initial }: { q?: string }) {
-  const [q, setQ] = useState(initial ?? "");
-  const [debounced, setDebounced] = useState(q.trim());
-  const target = useStore(searchSlot, (s) => s.target);
+/** The query lives in the page's address; the command bar writes it while you type. */
+export function Search({ q = "" }: { q?: string }) {
   const searches = useStore(library, (s) => s.searches);
-
-  useEffect(() => {
-    const id = window.setTimeout(() => setDebounced(q.trim()), 220);
-    return () => window.clearTimeout(id);
-  }, [q]);
-
-  // Keep the query in history so Back returns to the same results.
-  useEffect(() => {
-    if (debounced !== (initial ?? "")) replaceRoute({ name: "search", q: debounced || undefined });
-  }, [debounced, initial]);
-
-  const res = useQuery<SearchResult>(debounced.length >= 2 ? `search:${debounced.toLowerCase()}` : null, () => api.search(debounced), 60_000);
-  const typing = q.trim() !== debounced;
-
+  const res = useQuery<SearchResult>(q.length >= 2 ? `search:${q.toLowerCase()}` : null, () => api.search(q), 60_000);
   const open = (slug: string) => {
-    addSearch(debounced);
+    addSearch(q);
     navigate({ name: "channel", slug });
   };
 
   return (
     <Page>
-      {target && createPortal(
-        <SearchField
-          active
-          q={q}
-          setQ={setQ}
-          submit={() => {
-            if (typing) setDebounced(q.trim());
-            else if (res.data?.channels[0]) open(res.data.channels[0].slug);
-          }}
-        />,
-        target,
-      )}
-
-      {debounced.length < 2 ? (
+      {q.length < 2 ? (
         searches.length > 0 ? (
           <Section title={t("Recent searches", "Son aramalar")}>
             <div className="chips">
               {searches.map((s) => (
                 <span key={s} className="chip">
-                  <button type="button" onClick={() => setQ(s)}>
+                  <button type="button" onClick={() => replaceRoute({ name: "search", q: s })}>
                     <Icon name="history" size={13} />
                     {s}
                   </button>
@@ -184,14 +78,14 @@ export function Search({ q: initial }: { q?: string }) {
         )
       ) : res.error && !res.data ? (
         <ErrorState error={res.error} onRetry={res.reload} />
-      ) : res.data && res.data.channels.length === 0 && res.data.categories.length === 0 && !typing ? (
+      ) : res.data && res.data.channels.length === 0 && res.data.categories.length === 0 ? (
         <EmptyState
           icon="search"
-          title={t(`No results for "${debounced}"`, `"${debounced}" için sonuç yok`)}
+          title={t(`No results for "${q}"`, `"${q}" için sonuç yok`)}
           body={t("Check the spelling or try a shorter search.", "Yazımı kontrol et ya da daha kısa bir arama dene.")}
         />
       ) : (
-        <div className="search-results" data-stale={typing || (res.loading && !!res.data) ? "" : undefined}>
+        <div className="search-results" data-stale={res.loading && !!res.data ? "" : undefined}>
           {(!res.data || res.data.channels.length > 0) && (
             <Section title={t("Channels", "Kanallar")}>
               {!res.data ? (
@@ -212,7 +106,7 @@ export function Search({ q: initial }: { q?: string }) {
               <div className="grid grid-box">
                 {res.data ? (
                   res.data.categories.slice(0, 12).map((c) => (
-                    <span key={c.id} className="contents" onClickCapture={() => addSearch(debounced)}>
+                    <span key={c.id} className="contents" onClickCapture={() => addSearch(q)}>
                       <CategoryTile category={c} />
                     </span>
                   ))

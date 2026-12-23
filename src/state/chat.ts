@@ -9,7 +9,9 @@ import { auth } from "./auth";
 import { createChatLinks, type ActivityPart } from "./chatLinks";
 import { createEvents } from "./chatEvents";
 import { createLog } from "./chatLog";
+import { keepDesk, openDesk } from "./desk";
 import { createTools } from "./chatTools";
+import { addNote, claimInbox } from "./inbox";
 import { chime, isMention } from "./mentions";
 import { multiLatency } from "../multi/state";
 import { liveLatency, player, type Source } from "./player";
@@ -86,7 +88,7 @@ function modesText(prev: ChatModes | null, next: ChatModes): string[] {
 /** One open chat: its messages, log and tools, whatever other chat is open next to it. */
 function createRoom(id: number) {
   const { log, logVersion, resetLog, logMessage, logDeleted, logAction } = createLog();
-  const feed = createChatLinks();
+  const feed = createChatLinks(() => prefs.get().songLimit);
   const strip = createEvents();
   const tools = createTools();
 
@@ -168,7 +170,7 @@ function createRoom(id: number) {
         rows = rows.map(mark);
         pending = pending.map(mark);
       } else {
-        feed.clear();
+        feed.chatCleared();
         rows = [];
         pending = [];
       }
@@ -242,6 +244,77 @@ function createRoom(id: number) {
   /** The page shows your restriction too, and a kept answer must not bring an old one back. */
   const recheckStanding = () => invalidate(`standing:${chat.get().target?.slug}:`);
 
+  // ---------------------------------------------------------------- desk
+
+  /** The channel whose queue and events are written to disk; set once streamer mode opens on it. */
+  let kept: number | null = null;
+  let saving = 0;
+
+  function saveDesk() {
+    window.clearTimeout(saving);
+    saving = 0;
+    if (kept === null || chat.get().target?.channelId !== kept) return;
+    const { entries, totals, since } = strip.events.get();
+    const { entries: links, accepting } = feed.links.get();
+    keepDesk(kept, { savedAt: Date.now(), since, links, handled: feed.handled(), accepting, events: entries, totals, followers: strip.followers() });
+  }
+  const changed = () => {
+    if (kept !== null) saving ||= window.setTimeout(saveDesk, 1000);
+  };
+  feed.links.subscribe(changed);
+  strip.events.subscribe(changed);
+
+  function keep() {
+    const id = chat.get().target?.channelId ?? null;
+    if (id === kept) return;
+    kept = id;
+    changed();
+  }
+
+  function startSession() {
+    strip.startOver();
+    feed.clearOpened();
+  }
+
+  // ---------------------------------------------------------------- a break in the connection
+
+  /** When the last message came in, so the ones missed during a break can be told from old ones. */
+  let heardAt = 0;
+  let joined = false;
+  let brokeAt: number | null = null;
+
+  function onStatus(state: ChatStatus) {
+    chat.set({ status: state });
+    if (state !== "connected") {
+      if (joined) brokeAt ??= heardAt;
+      return;
+    }
+    joined = true;
+    const since = brokeAt;
+    brokeAt = null;
+    const target = chat.get().target;
+    if (since === null || !target) return;
+    void fillGap(target.channelId, since, seq, 3);
+  }
+
+  /** Kick replays nothing after a reconnect; its recent history fills the hole. */
+  async function fillGap(channelId: number, since: number, my: number, tries: number): Promise<void> {
+    const msgs = await api.chatHistory(channelId).catch(() => null);
+    if (my !== seq) return;
+    if (!msgs) {
+      // Right after a break the network, or Kick's rate limit, may need a moment more.
+      if (tries > 1) window.setTimeout(() => my === seq && void fillGap(channelId, since, my, tries - 1), 6000);
+      return;
+    }
+    const { rows, pending } = chat.get();
+    const have = new Set([...rows, ...pending].map((r) => r.id));
+    for (const m of msgs) {
+      if (have.has(m.id) || log.byId.has(m.id) || Date.parse(m.at) < since) continue;
+      logMessage(m);
+      enqueue({ t: "add", row: msgRow(m) });
+    }
+  }
+
   // ---------------------------------------------------------------- target
 
   function setTarget(t: ChatTarget | null) {
@@ -250,6 +323,11 @@ function createRoom(id: number) {
       if (t && prev) chat.set({ target: t });
       return;
     }
+    saveDesk();
+    kept = null;
+    joined = false;
+    brokeAt = null;
+    heardAt = 0;
     const my = ++seq;
     if (prev) api.chatLeave(prev.channelId).catch(() => {});
     queue = [];
@@ -257,6 +335,12 @@ function createRoom(id: number) {
     resetLog(t?.channelId ?? null);
     feed.reset();
     strip.reset();
+    const desk = t && openDesk(t.channelId);
+    if (desk) {
+      feed.restore(desk);
+      strip.restore(desk);
+      kept = t.channelId;
+    }
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     historyDone = false;
@@ -277,7 +361,10 @@ function createRoom(id: number) {
       .chatHistory(t.channelId)
       .then((msgs) => {
         if (my !== seq) return;
-        for (const m of msgs) feed.capture(m);
+        for (const m of msgs) {
+          feed.capture(m);
+          heardAt = Math.max(heardAt, Date.parse(m.at) || 0);
+        }
         feed.publish();
         chat.set({
           rows: msgs.slice(-MAX_ROWS).map(msgRow),
@@ -362,10 +449,18 @@ function createRoom(id: number) {
     return [
       on("chat:message", (p) => {
         if (!mine(p.channelId)) return;
+        heardAt = Math.max(heardAt, Date.parse(p.message.at) || 0);
         const add = () => {
           logMessage(p.message);
           enqueue({ t: "add", row: msgRow(p.message) });
-          if (prefs.get().chatSound && isMention(p.message, auth.get().me?.username ?? null)) chime();
+          if (!isMention(p.message, auth.get().me?.username ?? null)) return;
+          const target = chat.get().target;
+          if (target) {
+            const { id, user, tokens } = p.message;
+            const text = tokens.map((tk) => ("emote" in tk ? tk.emote.name : tk.text)).join("").trim();
+            addNote({ id: `mention:${id}`, kind: "mention", title: `${user.username} · ${target.name}`, text, slug: target.slug, image: null }, Date.now(), document.hasFocus());
+          }
+          if (prefs.get().chatSound) chime();
         };
         // Your own words should appear when you send them, not when the video catches up.
         if (p.message.user.id === auth.get().me?.id) add();
@@ -420,7 +515,7 @@ function createRoom(id: number) {
       }),
       on("chat:modes", (p) => applyModes(p.channelId, p.chatModes)),
       on("chat:status", (p) => {
-        if (mine(p.channelId)) chat.set({ status: p.state });
+        if (mine(p.channelId)) onStatus(p.state);
       }),
       on("channel:host", (p) => {
         if (mine(p.channelId)) sys(t(`Redirecting to ${p.target.name}`, `Yayın ${p.target.name} kanalına yönlendiriliyor`), {
@@ -434,7 +529,9 @@ function createRoom(id: number) {
   return {
     id, chat, log, logVersion, tools, setTarget, setPaused, retryChat, applyModes, applyOwnBan, markDeleted, listen,
     links: feed.links, dismissLink: feed.dismissLink, clearLinks: feed.clearLinks, markOpened: feed.markOpened,
+    promote: feed.promote, clearOpened: feed.clearOpened, setAccepting: feed.setAccepting,
     events: strip.events, countFollowers: strip.countFollowers, onEvent: strip.onEvent,
+    keep, saveDesk, startSession,
   };
 }
 
@@ -481,7 +578,11 @@ export function useChatOpen() {
 export const applyModes = (channelId: number, modes: ChatModes) => ROOMS.forEach((r) => r.applyModes(channelId, modes));
 
 export function initChatEvents(): () => void {
-  const offs = ROOMS.flatMap((r) => r.listen());
+  const claim = () => claimInbox(auth.get().me?.id ?? null);
+  claim();
+  const save = () => ROOMS.forEach((r) => r.saveDesk());
+  window.addEventListener("pagehide", save);
+  const offs = [auth.subscribe(claim), () => window.removeEventListener("pagehide", save), ...ROOMS.flatMap((r) => r.listen())];
   return () => offs.forEach((off) => off());
 }
 

@@ -10,6 +10,11 @@ use crate::{AppState, auth};
 type Res<T> = Result<T, ApiError>;
 
 #[tauri::command]
+pub async fn live_playback(state: State<'_, AppState>, slug: String) -> Res<String> {
+    state.kick.live_playback(&slug).await
+}
+
+#[tauri::command]
 pub async fn channel_get(state: State<'_, AppState>, slug: String) -> Res<Channel> {
     state.kick.channel_get(&slug).await
 }
@@ -27,6 +32,11 @@ pub async fn channel_videos(state: State<'_, AppState>, slug: String) -> Res<Vec
 #[tauri::command]
 pub async fn live_recording(state: State<'_, AppState>, channel_id: u64) -> Res<kick_core::types::Vod> {
     state.kick.live_recording(channel_id).await
+}
+
+#[tauri::command]
+pub async fn link_title(state: State<'_, AppState>, url: String) -> Res<LinkTitle> {
+    state.kick.link_title(&url).await
 }
 
 #[tauri::command]

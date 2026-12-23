@@ -70,6 +70,8 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | Command | Arguments | Returns |
 |---|---|---|
 | `channel_get` | `{ slug }` | `Channel` |
+| `live_playback` | `{ slug }` | `string`: the live stream's playlist address, for muted previews. One request that skips the shared read queue, and the channel's own address when Kick refuses it; `notFound` when nothing is playing |
+| `link_title` | `{ url }` | `{ title, author: string \| null }` from YouTube, Spotify or SoundCloud oEmbed. Only those three fixed pages are asked; `notFound` for any other link |
 | `channel_videos` | `{ slug }` | `Vod[]` (newest first; finished broadcasts only) |
 | `live_recording` | `{ channelId }` | `Vod`: the running broadcast from its start, `notFound` when the streamer keeps no recording. Its playlist is a snapshot, so the player asks for it again at the end |
 | `vod_source` | `{ channelId, id }` | `VodSource`. Kick serves a VOD's playlist per channel, so the channel id is required |

@@ -1,7 +1,8 @@
-.deck { position: relative; flex: 1; min-width: 0; background: var(--bg); }
+.deck { position: relative; flex: 1; min-width: 0; }
 .deck[data-carrying], .deck[data-carrying] * { cursor: grabbing !important; }
 
-.deck-panel { position: absolute; padding: 3px; }
+.deck { margin: 5px; }
+.deck-panel { position: absolute; padding: 4px; }
 .deck-panel > section,
 .deck-panel > .chat {
   position: relative;
@@ -13,7 +14,7 @@
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--r8);
+  border-radius: var(--r10);
   background: var(--s1);
   box-shadow: none;
 }
@@ -26,14 +27,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 6px 0 4px;
+  height: 46px;
+  padding: 0 8px 0 6px;
   border-bottom: 1px solid var(--line);
   color: var(--t3);
   cursor: grab;
   touch-action: none;
 }
-.deck-panel h2 { font-size: 13.5px; font-weight: 650; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deck-panel h2 { font-size: 14.5px; font-weight: 650; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deck-panel > section > header > h2 { min-width: 0; }
 .deck-panel > section > header > .ibtn:last-child { margin-left: auto; }
 .deck-panel > section > header > .queue-clear { margin-left: auto; }
@@ -41,7 +42,7 @@
 .ibtn.panel-grip { width: 22px; color: var(--t4); cursor: grab; touch-action: none; }
 .ibtn.panel-grip:hover { color: var(--t1); }
 .app[data-streamer] .chat-head > .ibtn.panel-grip { width: 20px; background: none; }
-.panel-count { color: var(--t3); font-size: 12.5px; }
+.panel-count { min-width: 22px; padding: 0 6px; border-radius: var(--r6); background: var(--s3); color: var(--t1); font-size: 12.5px; font-weight: 650; line-height: 21px; text-align: center; }
 
 .deck-landing {
   position: absolute;
@@ -68,14 +69,14 @@
 .deck-idle { display: grid; place-items: center; color: var(--t3); }
 
 .popover.deck-picker {
-  width: 380px;
+  width: 440px;
   padding: 14px 16px;
   background: var(--s0);
   border-color: var(--line-strong);
   backdrop-filter: none;
   overflow-y: auto;
 }
-.deck-layouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.deck-layouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .deck-layouts button {
   display: grid;
   justify-items: center;
@@ -88,7 +89,7 @@
   font-weight: 600;
 }
 .deck-layouts button:hover { border-color: var(--t4); color: var(--t1); }
-.deck-mini { display: flex; gap: 2px; width: 76px; height: 44px; }
+.deck-mini { display: flex; gap: 2px; width: 100%; max-width: 76px; height: 44px; }
 .deck-mini > span { display: flex; flex-direction: column; gap: 2px; flex-basis: 0; }
 .deck-mini i { flex-basis: 0; border-radius: 2px; background: var(--s4); }
 .deck-mini i[data-chat] { background: var(--t4); }
