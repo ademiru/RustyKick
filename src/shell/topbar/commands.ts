@@ -5,7 +5,8 @@ import { saveScreenshot, toggleRecording } from "../../state/grabs";
 import { notifications } from "../../state/notifications";
 import { player, setFullscreen, setTheater, togglePip } from "../../state/player";
 import { prefs } from "../../state/prefs";
-import { navigate, refresh, type Route } from "../../state/router";
+import { refresh } from "../../state/refresh";
+import { navigate, type Route } from "../../state/router";
 import { enterStreamer, toggleChat } from "../../state/view";
 import type { IconName } from "../../ui/Icon";
 import { openSettings, type SettingsTab } from "../panels";
@@ -54,7 +55,7 @@ export function commands(slug: string | null): Command[] {
     command("quiet", quietEnabled ? "bellOn" : "bell",
       quietEnabled ? "Turn off quiet hours" : "Turn on quiet hours", quietEnabled ? "Sessiz saatleri kapat" : "Sessiz saatleri aç",
       () => notifications.set({ quietEnabled: !quietEnabled })),
-    command("refresh", "refresh", "Refresh this page", "Bu sayfayı yenile", refresh, "F5"),
+    command("refresh", "refresh", "Refresh this page", "Bu sayfayı yenile", () => void refresh(), "F5"),
     settings("view", "Appearance", "Görünüm", "Ctrl ,"),
     settings("stream", "Stream", "Yayın"),
     settings("chat", "Chat", "Sohbet"),

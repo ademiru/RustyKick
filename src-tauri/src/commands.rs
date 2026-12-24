@@ -191,6 +191,48 @@ pub async fn redeem_reward(app: AppHandle, state: State<'_, AppState>, slug: Str
     auth::check_unauthorized(&app, state.kick.redeem_reward(&slug, &reward_id, &message, &transaction_id).await).await
 }
 
+#[tauri::command]
+pub async fn stream_info(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<StreamInfo> {
+    auth::check_unauthorized(&app, state.kick.stream_info(&slug).await).await
+}
+
+#[tauri::command]
+pub async fn stream_info_set(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    slug: String,
+    title: Option<String>,
+    category_id: Option<u64>,
+    mature: Option<bool>,
+) -> Res<StreamInfo> {
+    auth::check_unauthorized(&app, state.kick.set_stream_info(&slug, title.as_deref(), category_id, mature).await).await
+}
+
+#[tauri::command]
+pub async fn redemptions(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<RedemptionList> {
+    auth::check_unauthorized(&app, state.kick.redemptions(&slug).await).await
+}
+
+#[tauri::command]
+pub async fn redemptions_decide(app: AppHandle, state: State<'_, AppState>, slug: String, ids: Vec<String>, accept: bool) -> Res<Vec<String>> {
+    auth::check_unauthorized(&app, state.kick.decide_redemptions(&slug, &ids, accept).await).await
+}
+
+#[tauri::command]
+pub async fn subscriber_count(app: AppHandle, state: State<'_, AppState>, slug: String) -> Res<u64> {
+    auth::check_unauthorized(&app, state.kick.subscriber_count(&slug).await).await
+}
+
+#[tauri::command]
+pub async fn ad_status(app: AppHandle, state: State<'_, AppState>) -> Res<AdStatus> {
+    auth::check_unauthorized(&app, state.kick.ad_status().await).await
+}
+
+#[tauri::command]
+pub async fn ad_break(app: AppHandle, state: State<'_, AppState>, slug: String, id: String, seconds: u64) -> Res<()> {
+    auth::check_unauthorized(&app, state.kick.ad_break(&slug, &id, seconds).await).await
+}
+
 /// What the player is playing live right now (`None` when it stands still): Kick credits that watch
 /// time. `fresh` asks for a new connection when the current one brings no XP.
 #[tauri::command]

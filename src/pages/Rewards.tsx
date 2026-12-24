@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/commands";
 import type { Challenge, DropCampaign, InventoryItem, Prize, Streak } from "../api/types";
-import { fmtDate, fmtInt, fmtSpan } from "../lib/format";
+import { fmtClock, fmtDate, fmtInt, fmtSpan } from "../lib/format";
 import { locale, t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { invalidate, useQuery } from "../lib/query";
 import { openExternal } from "../state/actions";
 import { handleSessionError, signIn, useMe } from "../state/auth";
-import { openChest, refreshRewards, reveals } from "../state/chests";
+import { refreshRewards, reveals } from "../state/chests";
+import { usePlayedMs, useWatch } from "../state/presence";
+import { useRewards } from "../state/rewards";
+import { useWatched } from "../state/watchTime";
+import { OpenChest } from "../shell/OpenChest";
 import { chestKey, type ChestResult } from "../state/chestHistory";
 import { prefs, usePref } from "../state/prefs";
 import { navigate } from "../state/router";
@@ -36,26 +40,6 @@ export function prizeLabel(p: Prize) {
 }
 
 const recorded = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
-const empty: ChestResult[] = [];
-
-/** Everything the reward surfaces read, keyed per account so a sign-out never shows another's. */
-export function useRewards() {
-  const me = useMe();
-  const id = me?.id;
-  const challenges = useQuery(id ? `challenges:${id}` : null, api.challenges, 2 * 60_000);
-  const drops = useQuery(id ? `drops:${id}` : null, api.drops, 5 * 60_000);
-  const history = useStore(reveals, (s) => s.id === id ? s.history : empty);
-  let ready = 0;
-  for (const c of challenges.data ?? []) {
-    if (c.status !== "claimable") continue;
-    const key = chestKey(c);
-    if (!history.some((r) => r.key === key)) ready++;
-  }
-  const claimable = ready +
-    (drops.data?.reduce((n, c) => n + c.rewards.filter((r) => r.progress >= 1 && !r.claimed).length, 0) ?? 0);
-  return { me, challenges, drops, claimable, ready, history };
-}
-
 // ---------------------------------------------------------------- level
 
 function LevelCard() {
@@ -140,6 +124,66 @@ function StreakCard() {
   );
 }
 
+// ---------------------------------------------------------------- watch time
+
+const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
+const TOP_CHANNELS = 4;
+
+/** Is this very minute being counted, in one line. */
+function WatchingNow() {
+  const { playing, active, from } = useWatch();
+  const played = usePlayedMs();
+  if (!from) return (
+    <p className="rw-watching"><span>{t("Nothing is playing. Chests fill while a live stream plays.", "Şu an yayın oynamıyor. Sandıklar canlı yayın oynarken dolar.")}</span>
+      <Button icon="play" onClick={() => navigate({ name: "home" })}>{t("Find a stream", "Yayın bul")}</Button></p>
+  );
+  return (
+    <p className="rw-watching" data-on={playing && active ? "" : undefined}>
+      <span><b>{from}</b> · {!playing ? t("paused, not counted", "duraklatıldı, sayılmıyor") : active ? t("reported to Kick", "Kick'e bildiriliyor") : t("connecting to Kick", "Kick'e bağlanılıyor")}</span>
+      <span className="tnum">{fmtClock(played / 1000)}</span>
+    </p>
+  );
+}
+
+function WatchCard() {
+  const { days, today, week, before, channels } = useWatched();
+  const peak = Math.max(30 * 60_000, ...days.map((d) => d.ms));
+  return (
+    <section className="rw-card rw-watch">
+      <div className="rw-watch-days">
+        <h2>{t("Watch time", "İzleme süresi")}</h2>
+        <dl>
+          <div><dt>{t("Today", "Bugün")}</dt><dd className="tnum">{fmtSpan(today)}</dd></div>
+          <div><dt>{t("Last 7 days", "Son 7 gün")}</dt><dd className="tnum">{fmtSpan(week)}</dd></div>
+          {before > 0 && <div><dt>{t("7 days before", "Önceki 7 gün")}</dt><dd className="tnum">{fmtSpan(before)}</dd></div>}
+        </dl>
+        <ol>
+          {days.map(({ day, ms }, i) => (
+            <li key={day} data-today={i === 6 ? "" : undefined} data-tip={fmtSpan(ms)}>
+              <span><i style={{ height: `${ms ? Math.max(3, (100 * ms) / peak) : 0}%` }} /></span>
+              {i === 6 ? t("Today", "Bugün") : weekday.format(new Date(`${day}T12:00`))}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="rw-watch-side">
+        <WatchingNow />
+        {channels.length > 0 && (
+          <>
+            <h3>{t("Most watched this week", "Bu hafta en çok izlediğin")}</h3>
+            <ul>
+              {channels.slice(0, TOP_CHANNELS).map((c) => (
+                <li key={c.slug}><button type="button" onClick={() => navigate({ name: "channel", slug: c.slug })}><b>{c.name}</b><span className="tnum">{fmtSpan(c.ms)}</span></button></li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p className="rw-note">{t("Counted by KickFlex on this device, only while the video really plays. Kick's own count is on each chest.", "KickFlex bu cihazda, yalnızca görüntü gerçekten oynarken sayar. Kick'in kendi sayımı sandıkların üzerindedir.")}</p>
+      </div>
+    </section>
+  );
+}
+
 // ---------------------------------------------------------------- challenges
 
 function Countdown({ to }: { to: string }) {
@@ -148,7 +192,7 @@ function Countdown({ to }: { to: string }) {
   return <>{ms > 0 ? t(`resets in ${fmtSpan(ms)}`, `${fmtSpan(ms)} sonra yenilenir`) : t("resetting", "yenileniyor")}</>;
 }
 
-function ChallengeCard({ c, result, onOpen, busy }: { c: Challenge; result?: ChestResult; onOpen: (c: Challenge) => void; busy: boolean }) {
+function ChallengeCard({ c, result, viewer }: { c: Challenge; result?: ChestResult; viewer: number }) {
   const status = result ? "claimed" : c.status;
   const won = result?.winner ?? c.won;
   const pct = c.threshold ? Math.min(100, (100 * c.progress) / c.threshold) : 0;
@@ -174,9 +218,7 @@ function ChallengeCard({ c, result, onOpen, busy }: { c: Challenge; result?: Che
           {fmtInt(Math.min(c.progress, c.threshold))} / {fmtInt(c.threshold)} {t("min watched", "dk izlendi")}
         </span>
         {status === "claimable" ? (
-          <Button variant="primary" icon="gift" disabled={busy} onClick={() => onOpen(c)}>
-            {t("Open chest", "Sandığı aç")}
-          </Button>
+          <OpenChest chest={c} viewer={viewer} label={t("Open chest", "Sandığı aç")} />
         ) : status === "claimed" ? (
           <span className="rw-chest-done" data-rarity={won?.rarity ?? undefined}>
             <Icon name="check" size={14} />
@@ -231,21 +273,8 @@ function ChestHistory({ history, reload }: { history: ChestResult[]; reload: () 
 
 function Challenges() {
   const { me, challenges, history } = useRewards();
-  const [busy, setBusy] = useState(false);
   const auto = usePref("autoChests");
   const autoLabel = t("Open chests automatically", "Sandıkları kendiliğinden aç");
-
-  const open = async (c: Challenge) => {
-    if (!me) return;
-    setBusy(true);
-    try {
-      await openChest(c, me.id);
-    } catch (e) {
-      handleSessionError(e, t("Couldn’t open the chest", "Sandık açılamadı"));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <Section title={t("Reward chests", "Ödül sandıkları")} right={
@@ -261,7 +290,7 @@ function Challenges() {
           {challenges.data
             ? challenges.data.map((c) => {
                 const key = chestKey(c);
-                return <ChallengeCard key={key} c={c} result={history.find((r) => r.key === key)} onOpen={open} busy={busy} />;
+                return <ChallengeCard key={key} c={c} result={history.find((r) => r.key === key)} viewer={me!.id} />;
               })
             : [0, 1, 2].map((i) => <Skel key={i} w="100%" h={150} r={14} />)}
         </div>
@@ -407,6 +436,7 @@ export function Rewards() {
         <StreakCard />
       </div>
       <Challenges key={me.id} />
+      <WatchCard />
       <Drops />
       <Inventory />
     </Page>

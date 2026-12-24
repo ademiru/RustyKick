@@ -117,8 +117,8 @@ export function pagesAhead(way: -1 | 1): Route[] {
   return routes.slice(0, 12);
 }
 
-/** Remounts the current page so every query on it refetches. */
-export function refresh() {
+/** Builds the current page anew, where it was scrolled to. */
+export function remountPage() {
   const { stack, index } = current();
   const next = stack.slice();
   next[index] = { ...next[index], key: ++seq, scroll: scroller?.scrollTop ?? 0 };

@@ -254,3 +254,8 @@
 @media (prefers-reduced-motion: reduce) {
   .lvl-ring circle + circle { transition: none; }
 }
+
+.tb-refresh[aria-busy="true"] { color: var(--accent); }
+.tb-refresh[aria-busy="true"] .icon { animation: tb-turn 700ms linear infinite; }
+@keyframes tb-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .tb-refresh[aria-busy="true"] .icon { animation: none; } }

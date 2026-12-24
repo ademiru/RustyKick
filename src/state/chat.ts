@@ -16,6 +16,7 @@ import { chime, isMention } from "./mentions";
 import { multiLatency } from "../multi/state";
 import { liveLatency, player, type Source } from "./player";
 import { prefs } from "./prefs";
+import { redemptionSeen } from "./redemptions";
 
 export type Row =
   | { kind: "msg"; id: string; m: ChatMessage; deleted?: boolean; odd: boolean }
@@ -504,6 +505,8 @@ function createRoom(id: number) {
       on("chat:activity", (p) => {
         if (!mine(p.channelId)) return;
         strip.add(p.activity, Date.now());
+        const slug = chat.get().target?.slug;
+        if (p.activity.kind === "reward" && slug) redemptionSeen(slug);
         // Kick doesn't announce follows in chat, and renewals already have their own message.
         if (p.activity.kind === "follow" || p.activity.kind === "resub") return;
         const add = () => enqueue({ t: "add", row: { kind: "activity", id: `act-${++sysSeq}`, a: p.activity, at: Date.now() } });
@@ -537,7 +540,7 @@ function createRoom(id: number) {
 
 export type Room = ReturnType<typeof createRoom>;
 
-const ROOMS: readonly [Room, Room] = [createRoom(0), createRoom(1)];
+export const ROOMS: readonly [Room, Room] = [createRoom(0), createRoom(1)];
 export const chat = ROOMS[0].chat;
 
 /** Which room is the first chat and which the one split off below it. */

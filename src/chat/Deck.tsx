@@ -20,12 +20,14 @@ import { Log, Moderation, People, Stats } from "./ChatTools";
 import { EventsPanel } from "./EventStrip";
 import { requestKey } from "../state/chatLinks";
 import { ClearQueue, RequestList } from "./LinkQueue";
+import { RedemptionCount, Redemptions } from "./Redemptions";
 import { PanelGrip } from "./PanelGrip";
 import "./deck.css";
 
 const INFO: Record<PanelId, { name: string; icon: IconName; about: string }> = {
   chat: { name: t("Chat", "Sohbet"), icon: "chat", about: t("Always open", "Her zaman açık") },
   songs: { name: t("Song requests", "Şarkı istekleri"), icon: "music", about: t("Music links, !sr and song rewards", "Müzik bağlantıları, !istek ve şarkı ödülleri") },
+  rewards: { name: t("Reward requests", "Ödül talepleri"), icon: "gift", about: t("Accept or reject channel-point rewards", "Kanal puanı ödüllerini onayla ya da reddet") },
   links: { name: t("Links", "Bağlantılar"), icon: "link", about: t("Every link shared in chat", "Sohbette paylaşılan tüm bağlantılar") },
   events: { name: t("Channel events", "Kanal etkinlikleri"), icon: "bell", about: t("Follows, subs, gifts, KICKs, raids", "Takip, abonelik, hediye, KICKs, baskın") },
   video: { name: t("Stream", "Yayın görüntüsü"), icon: "tv", about: t("Watch the stream here", "Yayını burada izle") },
@@ -111,6 +113,7 @@ function Count({ room, song }: { room: Room; song: boolean }) {
 function Body({ id, slug, room }: { id: Exclude<PanelId, "chat">; slug: string; room: Room }): ReactNode {
   switch (id) {
     case "songs": return <RequestList room={room} slug={slug} song />;
+    case "rewards": return <Redemptions slug={slug} />;
     case "links": return <RequestList room={room} slug={slug} song={false} />;
     case "events": return <EventsPanel room={room} slug={slug} />;
     case "video": return <Video slug={slug} />;
@@ -137,6 +140,7 @@ function Panel({ id, at, slug, room }: { id: PanelId; at: Rect; slug: string | u
             <Icon name={icon} size={15} />
             <h2>{name}</h2>
             {(id === "songs" || id === "links") && <><Count room={room} song={id === "songs"} /><ClearQueue room={room} song={id === "songs"} /></>}
+            {id === "rewards" && slug && <RedemptionCount slug={slug} />}
             <IconButton variant="glyph" icon="x" tip={t("Close panel", "Paneli kapat")} onClick={() => togglePanel(id)} />
           </header>
           {slug && <Body id={id} slug={slug} room={room} />}

@@ -200,6 +200,13 @@ export type IdentityBadge = { key: string; selected: boolean; channel: boolean; 
 /** How you appear in one channel's chat: name color and the badges you may wear there. */
 export type ChatIdentity = { color: string | null; badges: IdentityBadge[] };
 
+/** What a stream is called and filed under, as its owner and moderators edit it. */
+export type StreamInfo = { title: string; category: Category | null; language: string | null; mature: boolean };
+/** A channel-point request waiting for the streamer. */
+export type Redemption = { id: string; reward: string; username: string; color: string | null; text: string | null; at: string };
+export type RedemptionList = { items: Redemption[]; more: boolean };
+export type AdStatus = { optedIn: boolean; blocked: boolean; remaining: number; max: number; periodSeconds: number };
+
 export type EmoteRef = { id: number; name: string; src: string };
 export type Token = { text: string } | { emote: EmoteRef };
 

@@ -8,7 +8,9 @@ use semver::Version;
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-const RELEASES: &str = "https://github.com/ademiru/RustyKick/releases";
+const REPO: &str = "ademiru/kickflex";
+/// GitHub's own number for the repository. It stays the same when the repository is renamed or moved.
+const REPO_ID: u64 = 1502454183;
 const PUBLIC_KEY: &str = include_str!("../update.pub");
 
 #[derive(Deserialize)]
@@ -42,9 +44,9 @@ impl Release {
     }
 }
 
-async fn download(client: &Client, path: &str, limit: usize) -> Result<Vec<u8>> {
+async fn download(client: &Client, repo: &str, path: &str, limit: usize) -> Result<Vec<u8>> {
     let mut response = client
-        .get(format!("{RELEASES}/{path}"))
+        .get(format!("https://github.com/{repo}/releases/{path}"))
         .send()
         .await?
         .error_for_status()?;
@@ -68,16 +70,42 @@ struct Pending {
     file: tempfile::TempPath,
 }
 
-async fn check(client: &Client, current: &Version) -> Result<Option<Pending>> {
-    let data = download(client, "latest/download/update.json", 4096).await?;
+/// The latest release, when it is ours and newer than `current`.
+async fn latest(client: &Client, repo: &str, current: &Version) -> Result<Option<Release>> {
+    let data = download(client, repo, "latest/download/update.json", 4096).await?;
     let release: Release = serde_json::from_slice(&data)?;
-    if !release.newer(current, &hex::decode(PUBLIC_KEY.trim())?)? {
-        return Ok(None);
+    Ok(release.newer(current, &hex::decode(PUBLIC_KEY.trim())?)?.then_some(release))
+}
+
+/// What the repository is called today.
+async fn current_name(client: &Client) -> Result<String> {
+    #[derive(Deserialize)]
+    struct Repository {
+        full_name: String,
     }
+    let url = format!("https://api.github.com/repositories/{REPO_ID}");
+    let data = client.get(url).send().await?.error_for_status()?.bytes().await?;
+    Ok(serde_json::from_slice::<Repository>(&data)?.full_name)
+}
+
+async fn check(client: &Client, repo: &str, current: &Version) -> Result<Option<Pending>> {
+    let mut repo = repo.to_owned();
+    let found = match latest(client, &repo, current).await {
+        Ok(found) => found,
+        // Gone, or someone else's by now: ask where the repository went before giving up.
+        Err(e) => match current_name(client).await {
+            Ok(name) if !name.eq_ignore_ascii_case(&repo) => {
+                repo = name;
+                latest(client, &repo, current).await?
+            }
+            _ => return Err(e),
+        },
+    };
+    let Some(release) = found else { return Ok(None) };
     // Pin the binary to the signed tag even if another release becomes latest mid-download.
     // The wire name is shared with pre-rename clients, not the destination filename.
     let path = format!("download/v{}/Kicik.exe", release.version);
-    let bytes = download(client, &path, 128 * 1024 * 1024).await?;
+    let bytes = download(client, &repo, &path, 128 * 1024 * 1024).await?;
     let ready = tauri::async_runtime::spawn_blocking(move || -> Result<_> {
         use std::os::windows::fs::OpenOptionsExt;
         let mut tmp = tempfile::NamedTempFile::new()?;
@@ -119,7 +147,7 @@ pub fn start(app: &AppHandle) {
         };
         let mut newest = app.package_info().version.clone();
         loop {
-            match check(&client, &newest).await {
+            match check(&client, REPO, &newest).await {
                 Ok(Some(pending)) => {
                     newest = pending.version.clone();
                     *app.state::<Updates>().0.lock().unwrap() = Some(pending);

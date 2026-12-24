@@ -364,13 +364,15 @@ async function load(source: Source, seq: number, startAt?: number) {
 }
 
 window.addEventListener("pagehide", saveProgress);
-window.addEventListener("online", () => {
+/** Takes up a stream that gave up or is stuck waiting; one that plays is left alone. */
+export function revivePlayer() {
   const { source, phase } = player.get();
   if (!source || (phase !== "waiting" && phase !== "error")) return;
   attempts = 0;
   player.set({ intent: true, error: null, phase: "waiting" });
   reconnect(loadSeq, source.kind === "live");
-});
+}
+window.addEventListener("online", revivePlayer);
 
 function begin(source: Source, poster: string | null): number {
   loadSeq++;

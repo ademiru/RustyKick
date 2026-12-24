@@ -23,3 +23,7 @@ The script uploads these files under `vX.Y.Z`:
 | `update.json` | Version, SHA-256 digest and Ed25519 signature |
 
 The in-app updater installs only a newer stable release whose executable matches the signed digest. This is separate from Windows code signing.
+
+## Repository address
+
+The updater reads releases from `ademiru/kickflex`. If that address stops serving our signed `update.json`, it asks GitHub for the current name of repository number `1502454183` and continues there, so the repository can be renamed. Versions up to 0.1.16 know only `ademiru/RustyKick` and depend on GitHub's redirect: never create a new repository with that name.

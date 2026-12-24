@@ -206,6 +206,50 @@ pub struct Badge {
     pub sort_order: Option<u64>,
 }
 
+/// What a stream is called and filed under, as its owner and moderators edit it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamInfo {
+    pub title: String,
+    pub category: Option<Category>,
+    /// Kick's English name for it, like `Turkish`.
+    pub language: Option<String>,
+    pub mature: bool,
+}
+
+/// A channel-point request waiting for the streamer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Redemption {
+    pub id: String,
+    pub reward: String,
+    pub username: String,
+    pub color: Option<String>,
+    pub text: Option<String>,
+    pub at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RedemptionList {
+    pub items: Vec<Redemption>,
+    /// Kick has more than were read.
+    pub more: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdStatus {
+    /// Ads are switched on for the channel.
+    pub opted_in: bool,
+    /// Kick currently allows none.
+    pub blocked: bool,
+    pub remaining: u64,
+    pub max: u64,
+    /// The time `max` counts for.
+    pub period_seconds: u64,
+}
+
 /// A badge the viewer may wear in this chat.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -11,6 +11,8 @@ import { exitStreamer } from "../state/view";
 import { Avatar, Button, useNow } from "../ui/common";
 import { Icon, type IconName } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
+import { useStanding } from "./role";
+import { StreamInfoPanel } from "./StreamInfoPanel";
 
 const hm = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
 
@@ -89,6 +91,10 @@ function OnAir({ room }: { room: Room }) {
   const status = useStore(room.chat, (s) => s.status);
   const { data: ch, reload } = useQuery<Channel>(slug ? `channel:${slug}` : null, () => api.channelGet(slug!), 60_000);
   const now = useNow(1000);
+  const standing = useStanding(ch ? { id: ch.id, slug: ch.slug } : null).data;
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const close = useCallback(() => setAnchor(null), []);
+  const staff = !!standing && (standing.broadcaster || standing.moderator);
   useEffect(() => {
     const id = window.setInterval(() => {
       if (!document.hidden) reload();
@@ -107,6 +113,12 @@ function OnAir({ room }: { room: Room }) {
             : <span>{ch ? t("Offline", "Yayın kapalı") : "…"}</span>}
         </span>
       </div>
+      {ch && staff && (
+        <button type="button" className="onair-edit" aria-haspopup="dialog" aria-expanded={!!anchor} aria-label={t("Stream info", "Yayın bilgisi")}
+          data-tip={t("Title, category, subscribers and ads", "Başlık, kategori, abone ve reklam")} data-tip-side="bottom"
+          onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}><Icon name="sliders" size={15} /><span>{t("Stream info", "Yayın bilgisi")}</span></button>
+      )}
+      {ch && anchor && <StreamInfoPanel ch={ch} owner={!!standing?.broadcaster} anchor={anchor} onClose={close} />}
       {broken && (
         <button type="button" className="onair-broken" onClick={() => room.retryChat()} data-tip={t("Messages missed meanwhile are fetched once chat is back.", "Bu sırada kaçan mesajlar bağlantı gelince alınır.")} data-tip-side="bottom">
           <Icon name="wifiOff" size={14} />{status === "offline" ? t("Chat offline · Retry", "Sohbet kapalı · Yeniden dene") : t("Connecting to chat", "Sohbete bağlanıyor")}

@@ -19,6 +19,7 @@ mod presence;
 pub mod rewards;
 mod realtime;
 mod session;
+mod studio;
 mod titles;
 pub mod types;
 

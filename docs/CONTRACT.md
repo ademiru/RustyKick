@@ -109,6 +109,13 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `rewards_mark_seen` | `{ ids }` | `null` |
 | `channel_rewards` | `{ slug }` | `ChannelReward[]`: the streamer's enabled channel-point rewards, cheapest first |
 | `redeem_reward` | `{ slug, rewardId, message, transactionId /* ULID */ }` | `null`: spends channel points exactly as kick.com does. A retry of the same reward keeps its `transactionId` |
+| `stream_info` | `{ slug }` | `StreamInfo { title, category, language, mature }`, also while offline. Owner and moderators only |
+| `stream_info_set` | `{ slug, title?, categoryId?, mature? }` | The `StreamInfo` Kick then reports. Only the given parts change; a title is one line of 1–140 characters. Never retried |
+| `redemptions` | `{ slug }` | `{ items: Redemption[], more }`: channel-point requests waiting for a decision, oldest first, up to four of Kick's pages. Owner and moderators only |
+| `redemptions_decide` | `{ slug, ids /* 1–100 */, accept }` | `string[]`: the ids Kick could not settle. Rejecting gives the points back. Never retried |
+| `subscriber_count` | `{ slug }` | `number`: active subscriptions. Owner only |
+| `ad_status` | `{}` | `AdStatus { optedIn, blocked, remaining, max, periodSeconds }` for your own channel |
+| `ad_break` | `{ slug, id /* UUID */, seconds: 7 \| 15 }` | `null` once Kick takes the request. Kick always uses your own channel, so another `slug` is refused. Never retried |
 | `channel_about` | `{ slug }` | `{panels: ChannelPanel[], gifters: GiftBoard[]}`: the About panels in the streamer's order and the sub gift leaderboards that are switched on (`week`, `month`, `all`) |
 | `chat_send` | `{ channelId, content, replyTo?: string /* parent message id */ }` | `null` |
 | `chat_identity` | `{ channelId, userId }` | `ChatIdentity { color, badges: { key, selected, channel, badge }[] }`: your name color and the badges you may wear in this chat |

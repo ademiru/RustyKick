@@ -55,7 +55,10 @@ export function EmotePicker({ sets, error, onRetry, onPick, onClose, anchor, ini
   const needle = q.trim().toLowerCase();
   const groups = useMemo(() => {
     const collect = (ids: number[]) => ids.map(id => catalog.get(id)).filter((e): e is Emote => !!e);
-    const all = (sets ?? []).map(s => ({ name: s.owner || s.name, emotes: s.emotes }));
+    // The viewer's own prizes sit right under what they last used; Kick sends them at the very end.
+    const mine = (s: EmoteSet) => !s.owner && s.name === "Collectibles";
+    const all = [...(sets ?? [])].sort((a, b) => Number(mine(b)) - Number(mine(a)))
+      .map(s => ({ name: mine(s) ? t("Your collection", "Koleksiyonun") : s.owner || s.name, emotes: s.emotes }));
     const fav = { name: favoritesLabel, emotes: collect(favorites) };
     const sections = tab === "favorites" ? [fav] : tab === "recent"
       ? [{ name: recentLabel, emotes: collect(recent) }]

@@ -9,7 +9,7 @@
   width: min(332px, 100vw - 32px);
   padding: 10px;
   border: 1px solid var(--glass-line);
-  border-radius: 14px;
+  border-radius: var(--r12);
   background: var(--s2);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
   text-align: left;
@@ -108,3 +108,15 @@
   .chest-drop,
   .chest-prize img { animation: none; }
 }
+
+/* A full chest waiting to be opened. */
+.chest-ask { z-index: 70; align-items: flex-start; background: var(--s0); border-color: var(--line-strong); }
+.chest-ask .chest-text { flex: 1; padding-top: 2px; }
+.chest-ask .chest-cell { border: 0; color: var(--accent); }
+.chest-ask .open-chest { justify-self: start; margin-top: 4px; }
+.chest-ask > .ibtn { flex: none; width: 32px; height: 32px; margin: -2px -2px 0 -8px; }
+.btn.open-chest { height: 34px; border-radius: var(--r8); font-size: 13px; white-space: nowrap; }
+.kick-progress .btn.open-chest { background: var(--accent); color: var(--accent-ink); }
+.kick-progress .btn.open-chest:hover:enabled { background: color-mix(in srgb, var(--accent), white 20%); color: var(--accent-ink); }
+.lvl-panel li .btn.open-chest { height: 32px; }
+.lvl-panel li .btn.open-chest .icon { color: inherit; }

@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
-import { api } from "../api/commands";
-import type { Challenge } from "../api/types";
 import { t } from "../lib/i18n";
 import { fmtClock } from "../lib/format";
-import { useQuery } from "../lib/query";
-import { useMe } from "../state/auth";
 import { REPORT_MS, usePlayedMs, useWatch } from "../state/presence";
+import { chestName, useRewards } from "../state/rewards";
 import { useXpSession } from "../state/xpSession";
 import { useNow } from "../ui/common";
 import { Icon } from "../ui/Icon";
+import { OpenChest } from "./OpenChest";
 
 /** Fills once per report: when it is full, Kick is told and the XP is read back. */
 function Ring({ value }: { value: number }) {
@@ -27,10 +25,10 @@ function Retry({ at }: { at: number }) {
     : t("Reconnecting to Kick", "Kick'e yeniden bağlanılıyor")}</span>;
 }
 
-/** The chest that fills next, as Kick counts it. */
+/** A full chest to open, or the one that fills next, as Kick counts it. */
 function NextChest() {
-  const id = useMe()?.id;
-  const { data } = useQuery<Challenge[]>(id ? `challenges:${id}` : null, api.challenges, 2 * 60_000);
+  const { me, challenges: { data }, ready } = useRewards();
+  if (me && ready.length) return <OpenChest chest={ready[0]} viewer={me.id} label={t(`Open: ${chestName(ready[0], data!)}`, `${chestName(ready[0], data!)}: aç`)} />;
   const regular = data?.filter((c) => c.threshold > 0 && (c.recurrence === "daily" || c.recurrence === "weekly")) ?? [];
   if (!regular.length) return null;
   const next = regular.filter((c) => c.status === "in_progress").sort((a, b) => a.threshold - a.progress - (b.threshold - b.progress))[0];
@@ -41,10 +39,9 @@ function NextChest() {
       </span>
     );
   }
-  const name = next.recurrence === "daily" ? t("Daily chest", "Günlük sandık") : t("Weekly chest", "Haftalık sandık");
   return (
     <span className="xp-chest tnum" data-tip={t(`${next.threshold - next.progress} more minutes to fill it, as counted by Kick`, `Kick'in sayımına göre dolmasına ${next.threshold - next.progress} dk kaldı`)}>
-      <Icon name="gift" size={14} />{name} <b>{next.progress}/{next.threshold} {t("min", "dk")}</b>
+      <Icon name="gift" size={14} />{chestName(next, data!)} <b>{next.progress}/{next.threshold} {t("min", "dk")}</b>
     </span>
   );
 }

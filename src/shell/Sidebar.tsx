@@ -5,7 +5,7 @@ import { ReorderHandle } from "../ui/ReorderHandle";
 import { PanelEdge } from "../ui/PanelEdge";
 import type { LiveCard } from "../api/types";
 import { useDiscoveryStreams } from "../browse/useStreams";
-import { useRewards } from "../pages/Rewards";
+import { useRewards } from "../state/rewards";
 import { fmtCompact, fmtInt } from "../lib/format";
 import { locale, t } from "../lib/i18n";
 import { useStore } from "../lib/store";

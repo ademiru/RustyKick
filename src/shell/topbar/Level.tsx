@@ -6,11 +6,13 @@ import { useQuery } from "../../lib/query";
 import { useMe } from "../../state/auth";
 import { useWatch } from "../../state/presence";
 import { navigate } from "../../state/router";
+import { chestName, useRewards } from "../../state/rewards";
 import { recordXp, useXpStats } from "../../state/xpHistory";
 import { refreshProgress, useXpSession } from "../../state/xpSession";
 import { Button, IconButton, Img } from "../../ui/common";
 import { Icon } from "../../ui/Icon";
 import { Popover } from "../../ui/Popover";
+import { OpenChest } from "../OpenChest";
 
 const useLevel = (id: number | undefined) => useQuery(id ? `level:${id}` : null, api.viewerLevel, 60_000);
 
@@ -30,7 +32,7 @@ function BadgeRing({ badge, share, failed }: { badge: string | null | undefined;
 function Panel({ anchor, onClose, viewer }: { anchor: HTMLElement; onClose: () => void; viewer: number }) {
   const level = useLevel(viewer);
   const stats = useXpStats();
-  const challenges = useQuery(`challenges:${viewer}`, api.challenges, 2 * 60_000);
+  const { challenges, ready } = useRewards();
   const streak = useQuery(`streak:${viewer}`, api.streak, 5 * 60_000);
   const { playing, from } = useWatch();
   const { total } = useXpSession();
@@ -39,11 +41,6 @@ function Panel({ anchor, onClose, viewer }: { anchor: HTMLElement; onClose: () =
   const share = xp !== null && left !== null && xp + left > 0 ? xp / (xp + left) : null;
   const chests = (challenges.data ?? []).filter((c) => c.threshold > 0);
   const label = t("Kick level", "Kick seviyesi");
-  /** Kick can run two chests of a kind at once; then only its own name tells them apart. */
-  const chestName = (c: (typeof chests)[number]) => {
-    const kind = c.recurrence === "daily" ? t("Daily chest", "Günlük sandık") : c.recurrence === "weekly" ? t("Weekly chest", "Haftalık sandık") : null;
-    return kind && chests.filter((o) => o.recurrence === c.recurrence).length === 1 ? kind : c.name;
-  };
   return (
     <Popover anchor={anchor} onClose={onClose} side="bottom" align="end" className="lvl-panel" label={label}>
       <header>
@@ -64,12 +61,13 @@ function Panel({ anchor, onClose, viewer }: { anchor: HTMLElement; onClose: () =
       {chests.length > 0 && (
         <ul>
           {chests.map((c) => {
+            const open = ready.includes(c);
             const done = c.status !== "in_progress";
             return (
               <li key={`${c.id}:${c.endsAt}`} data-done={done ? "" : undefined}>
-                <Icon name={c.status === "claimed" ? "check" : "gift"} size={16} />
-                <b>{chestName(c)}</b>
-                <span className="tnum">{c.status === "claimed" ? t("Opened", "Açıldı") : c.status === "claimable" ? t("Ready", "Hazır") : `${Math.min(c.progress, c.threshold)}/${c.threshold} ${t("min", "dk")}`}</span>
+                <Icon name={done && !open ? "check" : "gift"} size={16} />
+                <b>{chestName(c, chests)}</b>
+                {open ? <OpenChest chest={c} viewer={viewer} /> : <span className="tnum">{done ? t("Opened", "Açıldı") : `${Math.min(c.progress, c.threshold)}/${c.threshold} ${t("min", "dk")}`}</span>}
                 {!done && <progress max={c.threshold} value={c.progress} />}
               </li>
             );
@@ -88,6 +86,7 @@ export function LevelButton() {
   const viewer = useMe()?.id;
   const { data, error } = useLevel(viewer);
   const { playing } = useWatch();
+  const { ready } = useRewards();
   const { total } = useXpSession();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setAnchor(null), []);
@@ -98,14 +97,14 @@ export function LevelButton() {
   const xp = data?.progressXp ?? null;
   const left = data?.xpToNextLevel ?? null;
   const earned = playing && total > 0;
-  const state = earned ? `+${fmtInt(total)} XP` : left !== null ? t(`${fmtInt(left)} XP left`, `${fmtInt(left)} XP kaldı`) : t("Kick level", "Kick seviyesi");
+  const state = ready.length ? t("Chest ready", "Sandık hazır") : earned ? `+${fmtInt(total)} XP` : left !== null ? t(`${fmtInt(left)} XP left`, `${fmtInt(left)} XP kaldı`) : t("Kick level", "Kick seviyesi");
   const name = t(`Level ${data?.level ?? "—"}`, `Seviye ${data?.level ?? "—"}`);
   return (
     <>
       <button type="button" className="lvl" aria-haspopup="dialog" aria-expanded={!!anchor} aria-label={`${name} · ${state}`}
         data-tip={`${name} · ${state}`} data-tip-side="bottom" onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}>
         <BadgeRing badge={data?.badge} share={xp !== null && left !== null && xp + left > 0 ? xp / (xp + left) : null} failed={!!error} />
-        <span className="lvl-text tnum"><b>{name}</b><span data-on={earned ? "" : undefined}>{state}</span></span>
+        <span className="lvl-text tnum"><b>{name}</b><span data-on={earned || ready.length ? "" : undefined}>{state}</span></span>
       </button>
       {anchor && <Panel anchor={anchor} onClose={close} viewer={viewer} />}
     </>

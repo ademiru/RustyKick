@@ -6,7 +6,8 @@ import { useStore } from "../lib/store";
 import { useGrabs } from "../state/grabs";
 import { prefs } from "../state/prefs";
 import { updates, updateNow } from "../state/updates";
-import { navigate, pagesAhead, refresh, travel, useNav } from "../state/router";
+import { refresh, refreshing } from "../state/refresh";
+import { navigate, pagesAhead, travel, useNav } from "../state/router";
 import { IconButton } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
@@ -130,6 +131,16 @@ function Update() {
   );
 }
 
+function RefreshButton() {
+  const busy = useStore(refreshing, (s) => s.busy);
+  const label = t("Refresh", "Yenile");
+  return (
+    <button type="button" className="tb-seg tb-refresh" aria-label={label} aria-busy={busy} data-tip={busy ? t("Refreshing", "Yenileniyor") : label} data-tip-key="F5" data-tip-side="bottom" onClick={() => void refresh()}>
+      <Icon name="refresh" size={17} />
+    </button>
+  );
+}
+
 export function TopBar() {
   const nav = useNav();
   const sidebarOpen = useStore(prefs, (s) => s.sidebarOpen);
@@ -149,9 +160,7 @@ export function TopBar() {
         <div className="tb-travel">
           <Travel way={-1} can={!!(nav & 1)} />
           <Travel way={1} can={!!(nav & 2)} />
-          <button type="button" className="tb-seg" aria-label={t("Refresh", "Yenile")} data-tip={t("Refresh", "Yenile")} data-tip-key="F5" data-tip-side="bottom" onClick={refresh}>
-            <Icon name="refresh" size={17} />
-          </button>
+          <RefreshButton />
         </div>
       </div>
       <CommandBar />

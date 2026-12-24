@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/commands";
-import type { Prize } from "../api/types";
+import type { Challenge, Prize } from "../api/types";
 import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import "../styles/chest.css";
-import { prizeLabel, rarity, useRewards } from "../pages/Rewards";
-import { matchInventory, nextReveal, openReadyChests, reveals, syncResults } from "../state/chests";
-import type { ChestResult } from "../state/chestHistory";
+import { prizeLabel, rarity } from "../pages/Rewards";
+import { matchInventory, nextReveal, noteReady, openReadyChests, reveals, syncResults } from "../state/chests";
+import { chestKey, type ChestResult } from "../state/chestHistory";
+import { chestName, useRewards } from "../state/rewards";
 import { Icon } from "../ui/Icon";
 import { usePref } from "../state/prefs";
-import { navigate } from "../state/router";
+import { navigate, useRoute } from "../state/router";
 import { toast } from "../state/toasts";
-import { Img } from "../ui/common";
+import { IconButton, Img } from "../ui/common";
+import { OpenChest } from "./OpenChest";
 
 const UNBOX = "https://static.kick.com/rewards/daily-rewards/unbox.webm";
 const CELL = 92;
@@ -152,9 +154,35 @@ function Card({ result, roulette, onDone }: { result: ChestResult; roulette: Pri
   );
 }
 
+const ASK_MS = 15_000;
+
+/** A full chest that waits for its owner. It leaves after a while; the button under the player, the level panel and Rewards keep offering it. */
+function Ask({ chest, name, viewer, onLater }: { chest: Challenge; name: string; viewer: number; onLater: () => void }) {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (held) return;
+    const id = window.setTimeout(onLater, ASK_MS);
+    return () => window.clearTimeout(id);
+  }, [held, onLater]);
+  return (
+    <section className="chest-drop chest-ask" aria-label={name} onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+      <div className="chest-window">
+        {chest.animation && !calm() ? <video src={chest.animation} autoPlay loop muted playsInline aria-hidden="true" /> : <span className="chest-cell"><Icon name="gift" size={36} /></span>}
+      </div>
+      <div className="chest-text">
+        <strong role="status">{t(`${name} is full`, `${name} doldu`)}</strong>
+        <small>{t(`${chest.threshold} minutes watched`, `${chest.threshold} dakika izledin`)}</small>
+        <OpenChest chest={chest} viewer={viewer} label={t("Open chest", "Sandığı aç")} />
+      </div>
+      <IconButton variant="glyph" icon="x" tip={t("Later", "Sonra")} onClick={onLater} />
+    </section>
+  );
+}
+
 /** Watches the chests, opens finished ones by itself and shows each prize in the top right corner. */
 export function ChestDrop() {
-  const { me, challenges, drops, claimable, ready, history } = useRewards();
+  const { me, challenges, drops, readyDrops, ready, history } = useRewards();
   const auto = usePref("autoChests");
   const list = challenges.data;
   const id = me?.id;
@@ -198,8 +226,7 @@ export function ChestDrop() {
     if (!auto || !id || !list) return;
     let timer: number | undefined;
     let alive = true;
-    const open = (wait: number) => void openReadyChests(list, id).then(({ stuck, retry }) => {
-      if (stuck) notify();
+    const open = (wait: number) => void openReadyChests(list, id).then((retry) => {
       if (retry && alive) timer = window.setTimeout(open, wait, Math.min(wait * 2, RETRY_LONGEST));
     });
     open(RETRY_FIRST);
@@ -209,15 +236,30 @@ export function ChestDrop() {
     };
   }, [auto, id, list]);
 
-  // What KickFlex does not open by itself is announced once.
-  const waiting = claimable - (auto ? ready : 0);
-  const announced = useRef(waiting);
+  const announced = useRef(readyDrops);
   useEffect(() => {
-    if (waiting > announced.current) notify();
-    announced.current = waiting;
-  }, [waiting]);
+    if (readyDrops > announced.current) notify();
+    announced.current = readyDrops;
+  }, [readyDrops]);
 
-  if (!entry || !visible) return null;
+  // A chest KickFlex doesn't open by itself is offered once, and noted for later.
+  const stuck = useStore(reveals, (s) => s.stuck);
+  const [later, setLater] = useState<ReadonlySet<string>>(new Set());
+  const route = useRoute();
+  const waiting = ready.filter((c) => !auto || stuck.has(chestKey(c)));
+  const waitingKeys = waiting.map(chestKey).join();
+  useEffect(() => {
+    if (id && list) for (const c of waiting) noteReady(c, id, chestName(c, list));
+  }, [id, waitingKeys]);
+  const offered = waiting.find((c) => !later.has(chestKey(c)));
+  const offeredKey = offered && chestKey(offered);
+  const putOff = useCallback(() => {
+    if (offeredKey) setLater((s) => new Set([...s, offeredKey]));
+  }, [offeredKey]);
+
+  if (!visible) return null;
+  if (!entry) return id && offered && route.name !== "rewards"
+    ? <Ask key={offeredKey} chest={offered} name={chestName(offered, list!)} viewer={id} onLater={putOff} /> : null;
   const result = history.find((r) => r.key === entry.result.key) ?? entry.result;
   return <Card key={`${id}:${result.key}`} result={result} roulette={entry.roulette} onDone={landed} />;
 }

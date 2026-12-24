@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pkg from '../package.json' with { type: 'json' };
 
-const repo = 'ademiru/RustyKick';
+const repo = 'ademiru/kickflex';
 const { version } = pkg;
 const run = (bin, ...args) => execFileSync(bin, args, { encoding: 'utf8' }).trim();
 const gh = (...args) => run('gh', 'release', ...args, '-R', repo);

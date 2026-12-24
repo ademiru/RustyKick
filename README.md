@@ -12,10 +12,10 @@ You can watch and read chat without an account. KickFlex is an independent proje
 
 | | |
 | --- | --- |
-| **[Installer](https://github.com/ademiru/RustyKick/releases/latest/download/RustyKick-Setup.exe)** | Recommended. Installs for your Windows account only, with desktop and Start menu shortcuts. |
-| **[Portable](https://github.com/ademiru/RustyKick/releases/latest/download/RustyKick.exe)** | A single file. Keep it in a folder you can write to, so it can update itself. |
+| **[Installer](https://github.com/ademiru/kickflex/releases/latest/download/RustyKick-Setup.exe)** | Recommended. Installs for your Windows account only, with desktop and Start menu shortcuts. |
+| **[Portable](https://github.com/ademiru/kickflex/releases/latest/download/RustyKick.exe)** | A single file. Keep it in a folder you can write to, so it can update itself. |
 
-Requires 64-bit Windows and the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The files are still named RustyKick, the project's earlier name. `Kicik.exe` and `update.json` on the [releases page](https://github.com/ademiru/RustyKick/releases/latest) are for the updater; you don't need them.
+Requires 64-bit Windows and the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The files are still named RustyKick, the project's earlier name. `Kicik.exe` and `update.json` on the [releases page](https://github.com/ademiru/kickflex/releases/latest) are for the updater; you don't need them.
 
 The files don't have a Windows code-signing certificate, so SmartScreen may warn you the first time. If you downloaded them from this page, choose **More info → Run anyway**.
 
@@ -52,7 +52,7 @@ Multi-view plays up to six streams. Click a picture to hear it and open its chat
 
 ![Streamer mode with chat, the stream and chat stats](docs/images/streamer.webp)
 
-Streamer mode turns the window into a desk: chat with large message cards, song requests, shared links, follows, subs and raids, moderation and chat stats. Arrange the panels as you like. The queue survives a restart.
+Streamer mode turns the window into a desk: chat with large message cards, song and reward requests, shared links, follows, subs and raids, moderation and chat stats. Change the title and category without opening Kick. Arrange the panels as you like. The queue survives a restart.
 
 ### Keep up with rewards
 

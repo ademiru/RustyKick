@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { language } from "../lib/i18n";
 import type {
+  AdStatus,
   ApiErrorKind,
   Category,
   Channel,
@@ -26,7 +27,9 @@ import type {
   LiveCard,
   Me,
   Page,
+  RedemptionList,
   SearchResult,
+  StreamInfo,
   Vod,
   VodSource,
 } from "./types";
@@ -137,6 +140,17 @@ export const api = {
   /** `value`: seconds for slow mode, minutes followed for followers mode. Returns the modes Kick reports. */
   chatMode: (channelId: number, mode: "slow" | "followers" | "subscribers" | "emotes", on: boolean, value: number | null) =>
     call<ChatModes>("chat_mode", { channelId, mode, on, value }),
+
+  streamInfo: (slug: string) => call<StreamInfo>("stream_info", { slug }),
+  /** Only the given parts change. */
+  setStreamInfo: (slug: string, change: { title?: string; categoryId?: number; mature?: boolean }) =>
+    call<StreamInfo>("stream_info_set", { slug, ...change }),
+  redemptions: (slug: string) => call<RedemptionList>("redemptions", { slug }),
+  /** Rejecting gives the points back. Returns the ids Kick could not settle. */
+  decideRedemptions: (slug: string, ids: string[], accept: boolean) => call<string[]>("redemptions_decide", { slug, ids, accept }),
+  subscriberCount: (slug: string) => call<number>("subscriber_count", { slug }),
+  adStatus: () => call<AdStatus>("ad_status", {}),
+  adBreak: (slug: string, seconds: number) => call<null>("ad_break", { slug, id: crypto.randomUUID(), seconds }),
 
   chatJoin: (channelId: number, chatroomId: number) => call<null>("chat_join", { channelId, chatroomId }),
   chatLeave: (channelId: number) => call<null>("chat_leave", { channelId }),

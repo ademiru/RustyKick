@@ -65,7 +65,11 @@ Multi-view plays up to six streams. Click a picture, or press `1`–`6`, to hear
 
 Open it from the channel page, or from the account menu for your own channel. Press `Esc` outside the message field to leave.
 
-**Panels.** Choose from song requests, links, channel events, the stream, moderation, message search, people and chat stats. **Panels** has four ready layouts. Drag a panel by its header to move it and the lines between panels to resize. The layout is remembered.
+**Panels.** Choose from song requests, reward requests, links, channel events, the stream, moderation, message search, people and chat stats. **Panels** has four ready layouts. Drag a panel by its header to move it and the lines between panels to resize. The layout is remembered.
+
+**Reward requests.** Channel-point rewards that wait for approval, oldest first. Accept one, or reject it to give the points back; the buttons below do the same for the whole list after a second press. Kick shows them to the channel's owner and moderators.
+
+**Stream info.** Next to the channel name: change the title, category and mature setting, live or offline. On your own channel you also see your active subscribers and can start a 7 or 15 second ad break if Kick has ads on for you.
 
 **Session bar.** The top bar shows time on air, viewers and what this session brought in. Click it for all counts or to start over.
 
@@ -89,7 +93,11 @@ Signed in, KickFlex reports live playback to Kick after every two minutes played
 
 **Rewards** in the sidebar gathers your level with an hourly XP chart, your watch streak, daily, weekly and event chests, drops and your collection. A count appears when something is ready to claim.
 
-Finished chests open automatically unless you turn this off in **Rewards**. **Chest history** keeps the last 60 results per account on this device. If Kick hasn't reported a prize yet, choose **Check results**.
+Finished chests open automatically unless you turn this off in **Rewards**. With it off, a card offers each full chest with an **Open** button. If you miss it, the same button waits under the player, in the level panel and in **Rewards**, and the bell keeps a note. **Chest history** keeps the last 60 results per account on this device. If Kick hasn't reported a prize yet, choose **Check results**.
+
+**Watch time** in **Rewards** shows how long streams really played in KickFlex today and over the last seven days, and which channels you watched most. It is kept per account on this device for 14 days. Kick's own count, the one that fills chests, is on each chest.
+
+**Refresh** (`F5`) reads the page, the sidebar and the top bar from Kick again and takes up a stopped stream or chat. A playing stream isn't interrupted. It says so when Kick doesn't answer everything.
 
 ## Settings worth knowing
 

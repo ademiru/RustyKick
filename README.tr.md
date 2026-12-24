@@ -12,10 +12,10 @@ KickFlex, [Kick](https://kick.com) izlemek için bir Windows masaüstü uygulama
 
 | | |
 | --- | --- |
-| **[Kurulum](https://github.com/ademiru/RustyKick/releases/latest/download/RustyKick-Setup.exe)** | Önerilen. Yalnızca sizin Windows hesabınıza kurulur; masaüstü ve Başlat menüsü kısayolu ekler. |
-| **[Taşınabilir](https://github.com/ademiru/RustyKick/releases/latest/download/RustyKick.exe)** | Tek dosya. Kendini güncelleyebilmesi için yazma izniniz olan bir klasörde tutun. |
+| **[Kurulum](https://github.com/ademiru/kickflex/releases/latest/download/RustyKick-Setup.exe)** | Önerilen. Yalnızca sizin Windows hesabınıza kurulur; masaüstü ve Başlat menüsü kısayolu ekler. |
+| **[Taşınabilir](https://github.com/ademiru/kickflex/releases/latest/download/RustyKick.exe)** | Tek dosya. Kendini güncelleyebilmesi için yazma izniniz olan bir klasörde tutun. |
 
-64 bit Windows ve [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) gerekir. Dosyalar hâlâ projenin eski adı olan RustyKick'i taşır. [Sürüm sayfasındaki](https://github.com/ademiru/RustyKick/releases/latest) `Kicik.exe` ve `update.json` güncelleyici içindir, indirmeniz gerekmez.
+64 bit Windows ve [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) gerekir. Dosyalar hâlâ projenin eski adı olan RustyKick'i taşır. [Sürüm sayfasındaki](https://github.com/ademiru/kickflex/releases/latest) `Kicik.exe` ve `update.json` güncelleyici içindir, indirmeniz gerekmez.
 
 Dosyalarda Windows kod imzalama sertifikası yoktur; bu yüzden ilk açılışta SmartScreen uyarabilir. Dosyayı bu sayfadan indirdiyseniz **Ek bilgi → Yine de çalıştır** seçeneğini kullanın.
 
@@ -54,7 +54,7 @@ Arayüz İngilizce açılır. Türkçe için **Settings → Appearance → Langu
 
 ![Sohbet, yayın görüntüsü ve sohbet istatistikleriyle yayıncı modu](docs/images/streamer.tr.webp)
 
-Yayıncı modu pencereyi bir masaya çevirir: büyük kutucuklu mesajlar, şarkı istekleri, paylaşılan bağlantılar, takip, abonelik ve baskınlar, moderasyon ve sohbet istatistikleri. Panelleri istediğiniz gibi dizin. Sıra, uygulama yeniden açılınca kaybolmaz.
+Yayıncı modu pencereyi bir masaya çevirir: büyük kutucuklu mesajlar, şarkı istekleri, ödül talepleri, paylaşılan bağlantılar, takip, abonelik ve baskınlar, moderasyon ve sohbet istatistikleri. Başlığı ve kategoriyi Kick'i açmadan değiştirin. Panelleri istediğiniz gibi dizin. Sıra, uygulama yeniden açılınca kaybolmaz.
 
 ### Ödüller
 

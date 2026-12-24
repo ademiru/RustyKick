@@ -5,6 +5,7 @@ import { earnerOf } from "../multi/earner";
 import { engineOf, multi } from "../multi/state";
 import { auth } from "./auth";
 import { player, video } from "./player";
+import { recordWatched, saveWatched } from "./watchTime";
 import { playbackMs } from "./xpMath";
 
 /** Kick is told about every two played minutes. */
@@ -38,6 +39,7 @@ export function initPresence() {
   let timer: number | undefined;
   let at = 0;
   let position = 0;
+  let credit: (ms: number) => void = () => {};
   let moved = 0;
   let sent = 0;
   const report = (playing: boolean) => {
@@ -59,7 +61,10 @@ export function initPresence() {
     at = now;
     if (elapsed) moved = now;
     if (elapsed || now - moved > STALL_MS) report(elapsed > 0);
-    if (elapsed) clock.set((s) => ({ ms: s.ms + elapsed }));
+    if (elapsed) {
+      clock.set((s) => ({ ms: s.ms + elapsed }));
+      credit(elapsed);
+    }
   };
   const stop = () => {
     window.clearInterval(timer);
@@ -67,6 +72,7 @@ export function initPresence() {
     media?.removeEventListener("seeked", jumped);
     media = undefined;
     report(false);
+    saveWatched();
   };
   const sync = () => {
     const { source, phase, intent } = player.get();
@@ -87,7 +93,8 @@ export function initPresence() {
       clock.set({ ms: 0 });
       presence.set(key && channel && live ? { ...idle, key, channel: channel.id, live: live.id, from: channel.name } : idle);
     }
-    if (!next) return;
+    if (!next || !me || !channel) return;
+    credit = (ms) => recordWatched(me.id, channel, ms);
     media = next;
     position = next.currentTime;
     at = moved = performance.now();

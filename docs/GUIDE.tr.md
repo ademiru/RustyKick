@@ -65,7 +65,11 @@ Altı yayına kadar aynı anda oynar. Bir görüntüye tıklayınca ya da `1`–
 
 Kanal sayfasından, kendi kanalınız için hesap menüsünden açılır. Çıkmak için mesaj kutusunun dışındayken `Esc` tuşuna basın.
 
-**Paneller.** Şarkı istekleri, bağlantılar, kanal etkinlikleri, yayın görüntüsü, moderasyon, mesaj arama, topluluk ve sohbet istatistikleri arasından seçin. **Paneller** düğmesinde dört hazır düzen vardır. Paneli başlığından sürükleyerek taşıyın, aradaki çizgilerden boyutlandırın. Düzen hatırlanır.
+**Paneller.** Şarkı istekleri, ödül talepleri, bağlantılar, kanal etkinlikleri, yayın görüntüsü, moderasyon, mesaj arama, topluluk ve sohbet istatistikleri arasından seçin. **Paneller** düğmesinde dört hazır düzen vardır. Paneli başlığından sürükleyerek taşıyın, aradaki çizgilerden boyutlandırın. Düzen hatırlanır.
+
+**Ödül talepleri.** Onay bekleyen kanal puanı ödülleri, en eskisi üstte. Talebi onaylayın ya da reddedip puanı iade edin; alttaki düğmeler ikinci basışta aynı işi bütün listeye uygular. Kick bunları kanal sahibine ve moderatörlere gösterir.
+
+**Yayın bilgisi.** Kanal adının yanındadır: başlığı, kategoriyi ve yetişkin içeriği ayarını yayındayken de kapalıyken de değiştirir. Kendi kanalınızda aktif abone sayısını görür, Kick reklamları açtıysa 7 veya 15 saniyelik reklam arası başlatırsınız.
 
 **Oturum çubuğu.** Üstte yayın süresi, izleyici ve bu oturumda gelenler görünür. Tıklayınca tüm sayılar açılır ve yeni oturum başlatılabilir.
 
@@ -90,6 +94,12 @@ Giriş yaptığınızda KickFlex oynatılan her iki dakikada bir izlediğinizi K
 Yan menüdeki **Ödüller** sayfası seviyenizi saatlik XP grafiğiyle, izleme serinizi, günlük, haftalık ve etkinlik sandıklarını, drop'ları ve koleksiyonunuzu toplar. Alınacak bir şey olduğunda yan menüde sayı çıkar.
 
 Dolan sandıklar kendiliğinden açılır; **Ödüller** sayfasından kapatabilirsiniz. **Sandık geçmişi** her hesabın son 60 sonucunu bu cihazda saklar. Kick ödülü henüz bildirmediyse **Sonuçları kontrol et** düğmesini kullanın.
+
+Kendiliğinden açma kapalıysa dolan her sandık için **Sandığı aç** düğmeli bir kart çıkar. Kaçırırsanız aynı düğme oynatıcının altında, seviye panelinde ve **Ödüller**'de bekler; zil de not tutar.
+
+**Ödüller**'deki **İzleme süresi**, yayınların KickFlex'te bugün ve son yedi günde gerçekten ne kadar oynadığını ve en çok hangi kanalları izlediğinizi gösterir. Hesaba göre bu cihazda 14 gün saklanır. Sandıkları dolduran sayım Kick'inkidir ve her sandığın üzerinde yazar.
+
+**Yenile** (`F5`) sayfayı, yan menüyü ve üst çubuğu Kick'ten yeniden okur, durmuş yayını veya sohbeti yeniden bağlar. Oynayan yayın kesilmez. Kick hepsine yanıt vermezse bunu söyler.
 
 ## Bilinmesi gereken ayarlar
 

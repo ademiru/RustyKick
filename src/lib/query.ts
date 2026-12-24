@@ -117,6 +117,25 @@ export function invalidate(prefix: string) {
   }
 }
 
+/** An answer this fresh is still the current one: pressing refresh twice must not run into Kick's limit. */
+const JUST_READ = 5_000;
+const justRead = (e: Entry | undefined) => !!e && !e.error && Date.now() - e.at < JUST_READ;
+
+/** Marks everything old. What is not on screen is asked for again when it is next shown. */
+export function expireAll() {
+  for (const e of cache.values()) if (!justRead(e)) e.at = 0;
+}
+
+/** Asks again for everything on screen; false when Kick refused any of it. */
+export async function refetchShown(): Promise<boolean> {
+  const running: Promise<unknown>[] = [];
+  for (const [key, shown] of listeners) {
+    const fn = fetchers.get(key);
+    if (shown.size && fn && !justRead(cache.get(key))) running.push(fetchQuery(key, fn));
+  }
+  return (await Promise.allSettled(running)).every((r) => r.status === "fulfilled");
+}
+
 export type Query<T> = {
   data: T | undefined;
   error: ApiError | null;

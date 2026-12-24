@@ -5,7 +5,8 @@ import { prefs } from "../state/prefs";
 import { saveScreenshot } from "../state/grabs";
 import { exitStreamer, toggleChat } from "../state/view";
 import { multi, setMain, setMultiFull, toggleMainSound } from "../multi/state";
-import { back, forward, navigate, refresh, router, selectTab, stepTab } from "../state/router";
+import { refresh } from "../state/refresh";
+import { back, forward, navigate, router, selectTab, stepTab } from "../state/router";
 import { openInTab, shutTab } from "../state/tabs";
 
 function typing(t: EventTarget | null) {
@@ -47,7 +48,7 @@ export function useShortcuts(streamer: boolean) {
       }
       if (e.key === "F5" || (e.ctrlKey && e.key.toLowerCase() === "r")) {
         e.preventDefault();
-        refresh();
+        void refresh();
         return;
       }
       if (e.ctrlKey && !e.altKey && e.key === "Tab") {
