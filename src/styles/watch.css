@@ -2,6 +2,7 @@
    shrinks; the actual title, channel and points rows reserve their own height. */
 .page.watch-page {
   --watch-inset: clamp(14px, 2.4cqw, 28px);
+  --stage-gap: 12px;
   max-width: none;
   padding: 0 0 40px;
   gap: 12px;
@@ -10,6 +11,7 @@
 .watch-screen {
   display: flex;
   flex-direction: column;
+  padding: var(--stage-gap) var(--stage-gap) 0;
 }
 
 .app[data-stage="fit"] .watch-screen {
@@ -23,8 +25,26 @@
   min-height: min(180px, 38cqh);
   aspect-ratio: 16 / 9;
   overflow: hidden;
+  border-radius: var(--r12);
   background: #000;
 }
+
+/* When the page is wider than the picture may be tall, the stage narrows to the picture, so its
+   round corners sit on the image and not on black bars. "Fill" keeps the whole width. */
+.watch-frame {
+  flex: 0 1 auto;
+  width: 100%;
+  min-height: min(180px, 38cqh);
+  aspect-ratio: 16 / 9;
+  container-type: size;
+}
+.watch-frame > .watch-stage {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  margin-inline: auto;
+}
+.app[data-fit="contain"] .watch-frame > .watch-stage { width: min(100cqw, 100cqh * 16 / 9); }
 
 .watch-loading {
   background: var(--s2);
@@ -97,7 +117,7 @@
 
 .watch-summary {
   flex: none;
-  padding: 10px var(--watch-inset);
+  padding: 10px calc(var(--watch-inset) - var(--stage-gap));
 }
 
 .watch-stage.surface {

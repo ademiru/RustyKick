@@ -42,7 +42,7 @@ function useChannel(slug: string) {
 type WatchProps = { ch: Ch; source: Source | null; latest: Vod | null };
 
 function Stage({ ch, source, latest }: WatchProps) {
-  if (source) return <VideoSurface slot="stage" className="watch-stage" />;
+  if (source) return <div className="watch-frame"><VideoSurface slot="stage" className="watch-stage" /></div>;
 
   if (ch.live)
     return (

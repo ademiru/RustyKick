@@ -12,6 +12,7 @@ KickFlex is a live-streaming client. Its visual hierarchy follows the viewer’s
 ## Watch
 
 - Put the video first and keep controls on that video, including the movable mini player. Don’t reserve a bottom strip. The tools float as separate flat islands under a full-width timeline, so the picture stays visible between them; play is the only filled button, and keys and the wheel answer with a short notice over the picture. Continue playback when moving between channel, theater, fullscreen and mini views.
+- On the channel page the picture keeps a 12px gap at the top, left and right and has 12px corners, which sit on the picture itself, not on black bars. Theater mode and full screen run edge to edge.
 - Keep the stream title, live audience, category, broadcaster and actions close to the video. Allow the chat to be resized, hidden, moved to the opposite side or overlaid in theater mode.
 - Display Kick’s own level and channel point balances. Keep unavailable balances distinct from zero. Count XP only from Kick’s own level reading; the ring shows the time to the next watch report.
 - Respect badge selections and channel-specific subscriber artwork. Reserve the image size before it loads. Preserve the user’s chat font, density and emote preferences.
