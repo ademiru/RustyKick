@@ -11,7 +11,9 @@ import {
   seekBy,
   seekTo,
   setFullscreen,
+  momentPosition,
   nudgeVolume,
+  setPodcast,
   setTheater,
   setVolume,
   toggleMute,
@@ -20,13 +22,14 @@ import {
   usePlayer,
   video,
 } from "../state/player";
+import { useMoments } from "../state/moments";
 import { prefs } from "../state/prefs";
 import { toggleChat, useChatShown, useCinema } from "../state/view";
 import { IconButton, LiveDot, useNow } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 import { ChatPulse } from "./ChatPulse";
-import { openGrabs, openPlayerPanel } from "./panels";
+import { openGrabs, openMoments, openPlayerPanel } from "./panels";
 import { fmtSeconds, fmtSpeed, fmtVolume } from "./playbackFormat";
 import { Slider } from "./Slider";
 
@@ -89,6 +92,8 @@ export function Timeline() {
   const dur = usePlayer((s) => s.duration) || 0;
   const { buffered, start, edge } = useStore(clock, (c) => c);
   const chatPulse = useStore(prefs, (s) => s.chatPulse);
+  const podcast = useStore(prefs, (s) => s.podcast);
+  const moments = useMoments();
   const live = source?.kind === "live";
   // At the live edge the bar is simply full; no need to follow every frame.
   const time = useFrameTime(playing && (!live || behind));
@@ -105,7 +110,8 @@ export function Timeline() {
         wave={chatPulse ? (shown) => <ChatPulse slug={source.channel.slug} start={start} span={span} at={shown} /> : undefined}
         disabled={edge - start < 3}
         format={(v) => (v > 0.98 ? t("Live", "Canlı") : `-${fmtClock((1 - v) * span)}`)}
-        previewTime={(v) => start + v * span}
+        marks={moments.map((m) => momentPosition(m.at)).filter((p) => p !== null).map((p) => (p - start) / span).filter((v) => v > 0.01 && v < 0.99)}
+        previewTime={podcast ? undefined : (v) => start + v * span}
         onCommit={(v) => seekTo(start + v * span)}
       />
     );
@@ -130,7 +136,8 @@ export function Timeline() {
         buffered={dur ? buffered / dur : 0}
         disabled={idle || !dur}
         format={(v) => fmtClock(v * dur)}
-        previewTime={(v) => Math.min(v * dur, Math.max(0, dur - 0.1))}
+        marks={dur ? moments.map((m) => momentPosition(m.at)! / dur).filter((v) => v <= 1) : undefined}
+        previewTime={podcast ? undefined : (v) => Math.min(v * dur, Math.max(0, dur - 0.1))}
         step={dur ? 10 / dur : 0.05}
         onCommit={(v) => seekTo(v * dur)}
       />
@@ -223,7 +230,8 @@ export function SettingsButton() {
   const levels = usePlayer((s) => s.levels);
   const shown = usePlayer((s) => (s.level === -1 ? s.activeLevel : s.level));
   const speed = usePlayer((s) => s.speed);
-  const label = [levels.find((l) => l.index === shown)?.label, speed !== 1 && fmtSpeed(speed)].filter(Boolean).join(" · ");
+  const podcast = useStore(prefs, (s) => s.podcast);
+  const label = [!podcast && levels.find((l) => l.index === shown)?.label, speed !== 1 && fmtSpeed(speed)].filter(Boolean).join(" · ");
   const tip = t("Quality, speed and picture", "Kalite, hız ve görüntü");
   return (
     <button type="button" className="pb-quality tnum" data-tip={tip} aria-label={label ? `${tip}, ${label}` : tip} data-popover-anchor="" onClick={(e) => openPlayerPanel(e.currentTarget)}>
@@ -302,6 +310,19 @@ export function CaptureButtons() {
   );
 }
 
+/** Where chat burst. */
+export function MomentsButton() {
+  const count = useMoments().length;
+  const hidden = useStore(prefs, (s) => s.playerHidden.includes("moments"));
+  const clip = usePlayer((s) => s.source?.kind === "clip");
+  if (hidden || clip) return null;
+  const tip = t("Highlights", "Öne çıkan anlar");
+  return (
+    <IconButton variant="glyph" className="vc-moments" icon="star" tip={count ? `${tip} · ${count}` : tip} data-count={count ? Math.min(99, count) : undefined} data-popover-anchor=""
+      onClick={(e) => openMoments(e.currentTarget)} />
+  );
+}
+
 /** Recordings and downloads of this session; only there once something was started. */
 export function GrabsButton() {
   const list = useGrabs();
@@ -329,6 +350,7 @@ export function ViewButtons() {
   const cinema = useCinema();
   const chatShown = useChatShown();
   const available = useChatOpen();
+  const podcast = useStore(prefs, (s) => s.podcast);
   const hidden = useStore(prefs, (s) => s.playerHidden);
   return (
     <>
@@ -341,6 +363,16 @@ export function ViewButtons() {
         active={chatShown}
         disabled={!available}
         onClick={toggleChat}
+      />}
+      {!hidden.includes("podcast") && <IconButton
+        variant="glyph"
+        icon="podcast"
+        className="vc-podcast"
+        tip={podcast ? t("Show the picture", "Görüntüyü aç") : t("Podcast mode · sound only", "Podcast modu · yalnızca ses")}
+        tipKey="A"
+        active={podcast}
+        disabled={idle}
+        onClick={() => setPodcast(!podcast)}
       />}
       {!hidden.includes("pip") && <IconButton
         variant="glyph"

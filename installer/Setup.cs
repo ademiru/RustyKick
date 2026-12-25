@@ -10,8 +10,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 [assembly: AssemblyTitle("KickFlex Setup")]
 [assembly: AssemblyProduct("KickFlex")]
@@ -22,6 +22,9 @@ sealed class Setup {
     internal Stage State { get; private set; }
     readonly Button primary, dismiss, minimize, language;
     readonly TextBlock heading, detail;
+    readonly Button[] hits;
+    readonly Scene scene = new Scene { Still = !SystemParameters.ClientAreaAnimation };
+    readonly WriteableBitmap picture = new WriteableBitmap(Scene.W, Scene.H, 96, 96, PixelFormats.Bgra32, null);
     bool turkish;
     bool Busy { get { return State >= Stage.Checking && State <= Stage.Verifying; } }
 
@@ -36,15 +39,15 @@ sealed class Setup {
 
     internal Setup() {
         using (var xaml = Install.Resource("Setup.xaml")) Window = (Window)XamlReader.Load(xaml);
-        var mark = Get<Image>("Mark");
         using (var logo = Install.Resource("logo.png")) {
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
             bitmap.StreamSource = logo;
             bitmap.EndInit();
-            mark.Source = Window.Icon = bitmap;
+            Window.Icon = bitmap;
         }
+        Get<Image>("Picture").Source = picture;
         primary = Get<Button>("Primary");
         dismiss = Get<Button>("Dismiss");
         minimize = Get<Button>("Minimize");
@@ -58,31 +61,43 @@ sealed class Setup {
         Window.Closing += (s, e) => e.Cancel = Busy;
         Window.KeyDown += (s, e) => { if (e.Key == Key.Escape) Window.Close(); };
         Window.MouseLeftButtonDown += (s, e) => { if (e.LeftButton == MouseButtonState.Pressed) Window.DragMove(); };
-        Window.Loaded += delegate {
-            Enter(mark, 0);
-            Enter(Get<StackPanel>("Body"), 65);
-            Enter(Get<Grid>("Footer"), 110);
-        };
+        hits = new[] { primary, language, minimize, dismiss };
+        for (int i = 0; i < hits.Length; i++) {
+            var place = Scene.Hits[i];
+            hits[i].Margin = new Thickness(place[0] * 3, place[1] * 3, 0, 0);
+            hits[i].Width = place[2] * 3;
+            hits[i].Height = place[3] * 3;
+        }
+        Window.SourceInitialized += delegate { FitPixels(); };
+        var beat = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(80) };
+        beat.Tick += delegate { Paint(); };
+        Window.Loaded += delegate { beat.Start(); };
+        Window.Closed += delegate { beat.Stop(); };
         Render(Stage.Welcome);
     }
 
-    static void Enter(FrameworkElement item, int delay) {
-        bool motion = SystemParameters.ClientAreaAnimation;
-        var duration = TimeSpan.FromMilliseconds(motion ? 360 : 140);
-        var fade = new DoubleAnimation(0, 1, duration) {
-            BeginTime = TimeSpan.FromMilliseconds(motion ? delay : 0),
-            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-        };
-        item.Opacity = 0;
-        item.BeginAnimation(UIElement.OpacityProperty, fade);
-        if (!motion) return;
-        var slide = new TranslateTransform(0, 10);
-        item.RenderTransform = slide;
-        var move = fade.Clone();
-        move.From = 10;
-        move.To = 0;
-        slide.BeginAnimation(TranslateTransform.YProperty, move);
+    /// <summary>Makes every picture pixel the same whole number of screen pixels, whatever Windows' scaling is.</summary>
+    void FitPixels() {
+        double dpi = PresentationSource.FromVisual(Window).CompositionTarget.TransformToDevice.M11;
+        double size = Math.Max(2, Math.Round(3 * dpi)) / dpi / 3;
+        Get<Grid>("Stage").LayoutTransform = new ScaleTransform(size, size);
     }
+
+    /// <summary>One frame: the pointer and the keyboard are read here, so the picture is all there is to draw.</summary>
+    void Paint() {
+        scene.Hot = scene.Down = scene.Focus = -1;
+        for (int i = 0; i < hits.Length; i++) {
+            if (!hits[i].IsVisible || !hits[i].IsEnabled) continue;
+            if (hits[i].IsMouseOver) scene.Hot = i;
+            if (hits[i].IsPressed) scene.Down = i;
+            if (hits[i].IsKeyboardFocused && InputManager.Current.MostRecentInputDevice is KeyboardDevice) scene.Focus = i;
+        }
+        scene.Advance();
+        picture.WritePixels(new Int32Rect(0, 0, Scene.W, Scene.H), scene.Pixels, Scene.W * 4, 0);
+    }
+
+    /// <summary>The whole room at once, for a picture of a settled window.</summary>
+    internal void Settle() { while (scene.Level < scene.Goal) Paint(); for (int i = 0; i < 24; i++) Paint(); }
 
     internal async Task Act() {
         if (Busy) return;
@@ -104,28 +119,29 @@ sealed class Setup {
         State = stage;
         Window.Title = Text("KickFlex Setup", "KickFlex Kurulumu");
         Window.Language = XmlLanguage.GetLanguage(Text("en-US", "tr-TR"));
-        Get<TextBlock>("Version").Text = "v" + Package.Version + "   ·   Windows x64";
-        Get<TextBlock>("LanguageName").Text = Text("Türkçe", "English");
+        scene.Version = "V" + Package.Version;
+        scene.Language = Text("TR", "EN");
+        scene.Turkish = turkish;
+        scene.Busy = Busy;
         AutomationProperties.SetName(language, Text("Türkçe", "English"));
         AutomationProperties.SetName(dismiss, Text("Close", "Kapat"));
         AutomationProperties.SetName(minimize, Text("Minimize", "Simge durumuna küçült"));
         dismiss.IsEnabled = !Busy;
         primary.Visibility = Busy ? Visibility.Collapsed : Visibility.Visible;
-        Get<Grid>("Meter").Visibility = Busy ? Visibility.Visible : Visibility.Collapsed;
-        if (Busy) {
-            var fill = Get<Border>("Fill");
-            int completed = (int)stage - (int)Stage.Checking;
-            fill.Width = Get<Grid>("Footer").ActualWidth * completed / 5;
-            heading.Text = Text("Installing KickFlex", "KickFlex kuruluyor");
-        } else {
-            heading.Text = Text("Setup couldn’t finish", "Kurulum tamamlanamadı");
+        scene.Failed = stage > Stage.Ready;
+        // A missing runtime is one more thing to fetch, not a further step.
+        scene.Goal = stage == Stage.Ready ? 5 : stage == Stage.Verifying ? 4 : stage == Stage.Installing ? 3
+            : stage == Stage.Extracting ? 2 : Busy ? 1 : 0;
+        if (Busy) heading.Text = Text("Installing KickFlex", "KickFlex kuruluyor");
+        else {
+            heading.Text = Text("Setup stopped", "Kurulamadı");
             primary.Content = Text("Try again", "Tekrar dene");
         }
         switch (stage) {
             case Stage.Welcome:
                 heading.Text = "KickFlex";
                 detail.Text = Text("Setup adds shortcuts to your desktop and Start menu.", "Masaüstüne ve Başlat menüsüne kısayol eklenir.");
-                primary.Content = File.Exists(Install.App) ? Text("Reinstall KickFlex", "KickFlex’i yeniden kur") : Text("Install KickFlex", "KickFlex’i kur");
+                primary.Content = File.Exists(Install.App) ? Text("Reinstall", "Yeniden kur") : Text("Install", "Kur");
                 break;
             case Stage.Checking: detail.Text = Text("Checking your system…", "Sistem denetleniyor…"); break;
             case Stage.Runtime: detail.Text = Text("Downloading and installing Microsoft WebView2…", "Microsoft WebView2 indirilip kuruluyor…"); break;
@@ -134,28 +150,37 @@ sealed class Setup {
             case Stage.Verifying: detail.Text = Text("Verifying the installed files…", "Kurulan dosyalar doğrulanıyor…"); break;
             case Stage.Ready:
                 heading.Text = Text("KickFlex is ready", "KickFlex hazır");
-                detail.Text = Text("Open it here or from your desktop or Start menu.", "Buradan, masaüstünden veya Başlat menüsünden açabilirsiniz.");
+                detail.Text = Text("Open it here or from your desktop or Start menu.", "Buradan, masaüstünden veya Başlat menüsünden açabilirsin.");
                 primary.Content = Text("Open KickFlex", "KickFlex’i aç");
                 break;
             case Stage.Locked:
-                heading.Text = Text("Close KickFlex", "KickFlex’i kapatın");
-                detail.Text = Text("The app is in use. Close it and try again.", "Uygulama kullanımda. Kapatıp yeniden deneyin.");
+                heading.Text = Text("Close KickFlex", "KickFlex’i kapat");
+                detail.Text = Text("The app is in use. Close it and try again.", "Uygulama kullanımda. Kapatıp yeniden dene.");
                 break;
-            case Stage.Busy: detail.Text = Text("Another setup is running. Wait for it to finish.", "Diğer kurulumun bitmesini bekleyin."); break;
-            case Stage.Conflict: detail.Text = Text("Another app is using this folder. Move its files first.", "Bu klasörü başka bir uygulama kullanıyor. Önce dosyalarını taşıyın."); break;
+            case Stage.Busy: detail.Text = Text("Another setup is running. Wait for it to finish.", "Diğer kurulumun bitmesini bekle."); break;
+            case Stage.Conflict: detail.Text = Text("Another app is using this folder. Move its files first.", "Bu klasörü başka bir uygulama kullanıyor. Önce dosyalarını taşı."); break;
             case Stage.Newer:
-                heading.Text = Text("Newer version installed", "Daha yeni sürüm kurulu");
-                detail.Text = Text("You can keep using your current version.", "Mevcut sürümü kullanmaya devam edebilirsiniz.");
+                heading.Text = Text("Already newer", "Daha yenisi kurulu");
+                detail.Text = Text("You can keep using your current version.", "Mevcut sürümü kullanmaya devam edebilirsin.");
                 primary.Content = Text("Close", "Kapat");
                 break;
-            case Stage.RuntimeFailed: detail.Text = Text("Microsoft WebView2 couldn’t be installed. Check your internet connection and try again.", "Microsoft WebView2 kurulamadı. İnternet bağlantınızı kontrol edip yeniden deneyin."); break;
-            case Stage.WriteFailed: detail.Text = Text("Check available disk space and folder permissions, then try again.", "Disk alanını ve klasör izinlerini kontrol edip yeniden deneyin."); break;
-            case Stage.RegistrationFailed: detail.Text = Text("Windows couldn’t register the app or create shortcuts. Check folder permissions and try again.", "Uygulama kaydı veya kısayollar oluşturulamadı. Klasör izinlerini kontrol edip yeniden deneyin."); break;
-            case Stage.Invalid: detail.Text = Text("File verification failed. Download a fresh copy of setup.", "Dosya doğrulanamadı. Kurulumu yeniden indirin."); break;
+            case Stage.RuntimeFailed: detail.Text = Text("Microsoft WebView2 couldn’t be installed. Check your internet connection and try again.", "Microsoft WebView2 kurulamadı. İnternet bağlantını kontrol edip yeniden dene."); break;
+            case Stage.WriteFailed: detail.Text = Text("Check available disk space and folder permissions, then try again.", "Disk alanını ve klasör izinlerini kontrol edip yeniden dene."); break;
+            case Stage.RegistrationFailed: detail.Text = Text("Windows couldn’t register the app or create shortcuts. Check folder permissions and try again.", "Uygulama kaydı veya kısayollar oluşturulamadı. Klasör izinlerini kontrol edip yeniden dene."); break;
+            case Stage.Invalid: detail.Text = Text("File verification failed. Download a fresh copy of setup.", "Dosya doğrulanamadı. Kurulumu yeniden indir."); break;
             case Stage.LaunchFailed:
-                heading.Text = Text("Couldn’t open KickFlex", "KickFlex açılamadı");
-                detail.Text = Text("Try again or open it from the Start menu.", "Yeniden deneyin veya Başlat menüsünden açın.");
+                heading.Text = Text("Couldn’t open it", "Açılamadı");
+                detail.Text = Text("Try again or open it from the Start menu.", "Yeniden dene veya Başlat menüsünden aç.");
                 break;
         }
+        AutomationProperties.SetName(primary, (string)primary.Content);
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(Text("en-US", "tr-TR"));
+        scene.Heading = Capitals(heading.Text, culture);
+        scene.Action = Capitals((string)primary.Content, culture);
+    }
+
+    // The name keeps its own letters in Turkish: KICKFLEX, not KİCKFLEX.
+    static string Capitals(string text, System.Globalization.CultureInfo culture) {
+        return text.Replace("KickFlex", "KICKFLEX").Replace('’', '\'').ToUpper(culture);
     }
 }

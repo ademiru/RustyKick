@@ -37,6 +37,9 @@ Güncellemeden sonra **Yenilikler** penceresi değişiklikleri bir kez gösterir
 
 - Kanal açılınca canlı an oynar. **Baştan izle**, yayıncı kayıt tutuyorsa süren yayını en başından açar; **Canlı izle** ile geri dönersiniz.
 - Kanaldan ayrılınca yayın, sohbetin üstündeki mini oynatıcıda devam eder ve hiçbir şeyi kapatmaz. Sürükleyip istediğiniz yere bırakabilir, iğne düğmesiyle geri koyabilirsiniz. **Ayarlar → Sinema ve mini** bölümünden kenar çubuğunun altına alabilir veya oynatmanın durmasını seçebilirsiniz.
+- **Podcast modu** (`A` ya da kulaklık) görüntüyü kapatır. Sohbet ve sayfanın geri kalanı durur, sesi küçük bir kart çalar; kartı istediğiniz yere sürükleyin. Kick yalnızca ses içeren bir akış vermediği için en küçük akış yüklenir. **Masaüstüne al**, pencerenin tamamını bu karta dönüştürür ve diğer programların üstünde tutar; `Esc` uygulamayı geri getirir. **Büyüt**, kartı sayfanın tamamına yayar.
+- Oynatıcıdaki yıldız, **Öne çıkan anlar**, siz izlerken sohbetin birden hızlandığı anları ve çoğunluğun ne yazdığını listeler. Birine tıklayınca o ana dönülür: yeniyse hemen, değilse yayıncı kayıt tutuyorsa yayının kaydında. Bu anlar zaman çizgisinde de işaretlidir.
+- Sinemada, sohbette, podcast modunda ve çoklu izlemede yayıncının adına veya resmine tıklayınca kanalı açılır.
 - Oynatıcıdaki dişli; kaliteyi, geçmiş yayınlarda hızı, canlı gecikmesini, oynatmayı duraklatan uyku zamanlayıcısını, parlaklığı, kontrastı ve çevirmeyi açar.
 - Zaman çizgisinin ucundaki ok çizgiyi gizler; yerinde kalan küçük tutamaç geri getirir.
 - Okun yanındaki **Oynatıcıyı özelleştir**; çizginin yerini, görünüşünü, kalınlığını ve rengini, düğmelerin boyunu, rengini ve hangilerinin görüneceğini, camın koyuluğunu ve bulanıklığını, denetimlerin ne kadar sonra gizleneceğini değiştirir. Hazır görünümler ve geri alma vardır.
@@ -148,6 +151,7 @@ Kendiliğinden açma kapalıysa dolan her sandık için **Sandığı aç** düğ
 | `P` | Görüntüyü diğer programların üstünde yüzdür |
 | `↑` `↓` | Sinema modunda ve tam ekranda ses |
 | `C` | Sohbeti göster veya gizle |
+| `A` | Podcast modu |
 | `S` | O anki kareyi PNG olarak kaydet |
 | `Ctrl+E` | Mesaj kutusunda favori emote'lar |
 | `1`–`6` | Çoklu izlemede yayın seç |

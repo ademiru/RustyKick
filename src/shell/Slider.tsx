@@ -18,6 +18,7 @@ export function Slider({
   step = 0.05,
   className,
   wave,
+  marks,
 }: {
   value: number;
   buffered?: number;
@@ -31,6 +32,8 @@ export function Slider({
   className?: string;
   /** Drawn on top of the line; gets the position being shown. */
   wave?: (shown: number) => ReactNode;
+  /** Places worth noticing, 0..1. */
+  marks?: readonly number[];
 }) {
   const el = useRef<HTMLDivElement | null>(null);
   const [drag, setDrag] = useState<number | null>(null);
@@ -115,6 +118,7 @@ export function Slider({
         {buffered !== undefined && <div className="slider-buffer" />}
         <div className="slider-fill" />
       </div>
+      {marks?.map((at) => <i key={at} className="slider-mark" style={{ left: `${at * 100}%` }} />)}
       <div className="slider-knob" />
       {format && !disabled && (drag ?? hover) !== null && (
         <div className="slider-bubble tnum" style={{ left: previewTime

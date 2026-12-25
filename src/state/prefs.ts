@@ -12,7 +12,7 @@ export type StageSize = "fit" | "wide";
 export type Density = "tight" | "normal" | "airy";
 export type DeletedStyle = "label" | "dim" | "hide";
 /** Parts of the player that can be put away. */
-export type PlayerPart = "delay" | "skip" | "camera" | "record" | "chat" | "pip" | "theater" | "title";
+export type PlayerPart = "delay" | "skip" | "camera" | "record" | "moments" | "podcast" | "chat" | "pip" | "theater" | "title";
 /** Where the small player rests: above chat, at the foot of the sidebar, or wherever it is dragged. */
 export type MiniDock = "chat" | "sidebar" | "float";
 
@@ -152,9 +152,13 @@ export const prefs = createStore({
   glassBlur: load("glassBlur", VIEW_DEFAULTS.glassBlur, between(0, 24)),
   playColor: load("playColor", VIEW_DEFAULTS.playColor, isColor),
   controlsHide: load("controlsHide", VIEW_DEFAULTS.controlsHide, between(1, 10)),
-  playerHidden: load("playerHidden", VIEW_DEFAULTS.playerHidden, arrayOf(oneOf<PlayerPart>("delay", "skip", "camera", "record", "chat", "pip", "theater", "title"))),
+  playerHidden: load("playerHidden", VIEW_DEFAULTS.playerHidden, arrayOf(oneOf<PlayerPart>("delay", "skip", "camera", "record", "moments", "podcast", "chat", "pip", "theater", "title"))),
   chatPulse: load("chatPulse", VIEW_DEFAULTS.chatPulse, isBool),
   chatOpen: load("chatOpen", true, isBool),
+  /** Sound without the picture. */
+  podcast: load("podcast", false, isBool),
+  /** Podcast card: distance from the right and bottom edges, or null for the page's corner. */
+  podcastBox: load("podcastBox", null, isBox),
   volume: load("volume", 0.8, between(0, 1)),
   muted: load("muted", false, isBool),
   /** Preferred video height in pixels; 0 = automatic. */

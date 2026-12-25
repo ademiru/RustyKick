@@ -504,6 +504,7 @@ function createRoom(id: number) {
       on("chat:message", (p) => {
         if (!mine(p.channelId)) return;
         heardAt = Math.max(heardAt, Date.parse(p.message.at) || 0);
+        hearMessage(p.channelId, p.message);
         const add = () => {
           logMessage(p.message);
           enqueue({ t: "add", row: msgRow(p.message) });
@@ -657,4 +658,5 @@ export const useRoom = () => useContext(RoomContext);
 
 export function useChat<T>(select: (s: ChatState) => T): T {
   return useStore(useRoom().chat, select);
-}
+}import { hearMessage } from "./moments";
+

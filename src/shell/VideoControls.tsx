@@ -5,11 +5,11 @@ import { useStore } from "../lib/store";
 import { hud, nudgeVolume, playbackStats, setFullscreen, setTheater, sourceTitle, usePlayer, type PlaybackStats } from "../state/player";
 import { prefs, usePref } from "../state/prefs";
 import "../state/playerLook";
-import { useCinema } from "../state/view";
+import { openStreamer, useCinema } from "../state/view";
 import { Avatar, IconButton } from "../ui/common";
 import { GlassLens } from "../ui/Glass";
 import { Icon } from "../ui/Icon";
-import { BackToLive, CaptureButtons, Duration, Elapsed, GrabsButton, LiveDelay, PlayButton, SettingsButton, SkipButton, Timeline, useBehindLive, ViewButtons, Volume } from "./controls";
+import { BackToLive, CaptureButtons, Duration, Elapsed, GrabsButton, LiveDelay, MomentsButton, PlayButton, SettingsButton, SkipButton, Timeline, useBehindLive, ViewButtons, Volume } from "./controls";
 import { openPlayerLook } from "./panels";
 import { fmtBitrate, fmtSeconds, fmtSpeed, fmtVolume } from "./playbackFormat";
 
@@ -74,8 +74,10 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
         <div className="vc-top" data-tauri-drag-region={fullscreen ? undefined : ""} {...own}>
           {source && !hidden.includes("title") && (
             <div className="vc-island vc-title">
-              <Avatar src={source.channel.avatar} name={source.channel.name} size={26} />
-              <strong>{source.channel.name}</strong>
+              <button type="button" className="vc-streamer" data-tip={t("Go to channel", "Kanala git")} data-tip-side="bottom" onClick={() => openStreamer(source.channel.slug)}>
+                <Avatar src={source.channel.avatar} name={source.channel.name} size={26} />
+                <strong>{source.channel.name}</strong>
+              </button>
               <span>{sourceTitle(source)}</span>
             </div>
           )}
@@ -137,6 +139,7 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
                 onClick={() => setExpanded(!expanded)}
               />
               <div className="vc-tools-row">
+                <MomentsButton />
                 <CaptureButtons />
                 <GrabsButton />
                 <SettingsButton />

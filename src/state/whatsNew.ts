@@ -10,6 +10,21 @@ export type Notes = { version: string; items: { icon: IconName; title: string; t
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 const NOTES: Notes[] = [
   {
+    version: "0.2.0",
+    items: [
+      { icon: "podcast", title: t("Podcast mode", "Podcast modu"),
+        text: t("Press A or the headphones: the picture goes and a small card you can drag anywhere plays the sound, using about 97% less data than 1080p. It can also leave the app and float over your desktop.", "A tuşuna veya kulaklığa bas: görüntü gider, sesi istediğin yere sürükleyebildiğin küçük bir kart çalar. 1080p'ye göre yaklaşık %97 daha az internet kullanır. İstersen uygulamadan çıkıp masaüstünde yüzer.") },
+      { icon: "star", title: t("Highlights", "Öne çıkan anlar"),
+        text: t("When chat suddenly speeds up, the moment is kept behind the star on the player. Click it to watch it again.", "Sohbet birden hızlanınca o an oynatıcıdaki yıldızın altında saklanır. Tıklayıp yeniden izle.") },
+      { icon: "check", title: t("Lighter on your computer", "Bilgisayarını daha az yorar"),
+        text: t("Small animations kept the whole page redrawing. Watching now takes clearly less of the processor.", "Küçük animasyonlar bütün sayfayı durmadan yeniden çizdiriyordu. İzlerken işlemci artık belirgin biçimde daha az çalışıyor.") },
+      { icon: "eye", title: t("No more brightness jumps", "Parlaklık artık zıplamıyor"),
+        text: t("On HDR screens the picture changed brightness whenever the controls appeared. It stays the same now.", "HDR ekranlarda denetimler belirince görüntünün parlaklığı değişiyordu. Artık sabit kalıyor.") },
+      { icon: "user", title: t("Straight to the channel", "Tek tıkla kanala"),
+        text: t("Click a streamer's name or picture in theater, chat, podcast or multi-view to open their channel.", "Sinemada, sohbette, podcast'te veya çoklu izlemede yayıncının adına ya da resmine tıklayınca kanalı açılır.") },
+    ],
+  },
+  {
     version: "0.1.20",
     items: [
       { icon: "play", title: t("A new player", "Yeni oynatıcı"),

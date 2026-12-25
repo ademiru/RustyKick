@@ -44,9 +44,11 @@ static class Verify {
         if (!ok) throw new InvalidOperationException(reason);
     }
 
-    static void Capture(Window window, string path) {
+    static void Capture(Setup setup, string path) {
+        setup.Settle();
+        var window = setup.Window;
         window.UpdateLayout();
-        var capture = new RenderTargetBitmap((int)window.Width, (int)window.Height, 96, 96, PixelFormats.Pbgra32);
+        var capture = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         capture.Render(window);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(capture));
@@ -68,12 +70,12 @@ static class Verify {
         Directory.CreateDirectory(Path.GetDirectoryName(Start));
         await Task.Delay(550); // Inspect the settled, live WPF window after its entrance.
         var window = setup.Window;
-        Capture(window, Path.Combine(output, "welcome.png"));
+        Capture(setup, Path.Combine(output, "welcome.png"));
         ((Button)window.FindName("LanguageSwitch")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Capture(window, Path.Combine(output, "turkish.png"));
+        Capture(setup, Path.Combine(output, "turkish.png"));
         await setup.Act();
         Assert(setup.State == Stage.Ready, "Install: " + setup.State);
-        Capture(window, Path.Combine(output, "installed.png"));
+        Capture(setup, Path.Combine(output, "installed.png"));
         CheckRegistration();
         var unrelated = Path.Combine(Install.Folder, "personal.txt");
         File.WriteAllText(unrelated, "keep");
@@ -96,7 +98,7 @@ static class Verify {
                 Assert(Install.Run(remove, args) == 11, "In-use uninstall should be blocked");
                 Assert(!child.HasExited, "Setup terminated the running app");
                 CheckRegistration();
-                Capture(repair.Window, Path.Combine(output, "locked.png"));
+                Capture(repair, Path.Combine(output, "locked.png"));
             } finally {
                 child.StandardInput.Close();
                 Assert(child.WaitForExit(5000), "Isolated process did not exit");

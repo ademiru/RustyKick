@@ -193,7 +193,11 @@ function Standing({ data }: { data: ChannelStanding }) {
 
 /** Who the streamer is, where else to find them, what they play and your history with them, in one card. */
 export function ChannelAbout({ ch }: { ch: Channel }) {
-  const open = usePref("aboutOpen");
+  // Its moving pictures would cost more than the sound does, so while only listening it waits folded.
+  const podcast = usePref("podcast");
+  const kept = usePref("aboutOpen");
+  const [peek, setPeek] = useState(false);
+  const open = podcast ? peek : kept;
   const about = useQuery<About>(open ? `about:${ch.slug}` : null, () => api.channelAbout(ch.slug), 5 * 60_000);
   const { data: standing } = useStanding(ch);
   const you = !!standing && (!!standing.followingSince || !!standing.subscription || standing.subscribedMonths > 0 || standing.giftedSubs > 0);
@@ -212,7 +216,7 @@ export function ChannelAbout({ ch }: { ch: Channel }) {
 
   return (
     <section className="about" data-open={open ? "" : undefined} aria-label={t(`About ${ch.name}`, `${ch.name} hakkında`)}>
-      <button type="button" className="about-head" aria-expanded={open} onClick={() => prefs.set({ aboutOpen: !open })}>
+      <button type="button" className="about-head" aria-expanded={open} onClick={() => (podcast ? setPeek(!open) : prefs.set({ aboutOpen: !open }))}>
         <Avatar src={ch.avatar} name={ch.name} size={40} />
         <span className="about-title">
           <h2>

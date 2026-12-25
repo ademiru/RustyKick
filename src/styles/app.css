@@ -2055,6 +2055,21 @@ kbd {
   inset: 0;
 }
 
+/* Windows shows a bare video through a hardware overlay and drops that as soon as glass covers it.
+   The two paths differ in color, most of all with HDR on, so the picture would change brightness
+   every time the controls come and go. One pixel of glass keeps it on the same path throughout.
+   It sits in the middle: a corner can be the black bar beside the picture, which does not count. */
+:is(.surface-video, .mt-video)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  backdrop-filter: blur(1px);
+  pointer-events: none;
+}
+
 .kv-video {
   width: 100%;
   height: 100%;
@@ -3451,3 +3466,8 @@ body:has(.usercard) .toasts {
 .whats-new li p { margin: 3px 0 0; color: var(--t2); font-size: 13px; line-height: 1.5; }
 .whats-new footer { display: flex; justify-content: flex-end; padding: 14px 24px 18px; border-top: 1px solid var(--line); }
 .whats-new footer .btn { height: 36px; min-width: 96px; justify-content: center; }
+
+.to-streamer { display: block; border-radius: 50%; }
+.to-streamer:hover { filter: brightness(1.15); }
+.chat-streamer { position: relative; min-width: 0; overflow: hidden; color: inherit; font: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.chat-streamer:hover { color: var(--t1); }

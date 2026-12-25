@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { closeMenu } from "../ui/Menu";
-import { player, seekBy, seekTo, setFullscreen, setTheater, setVolume, showVolume, toggleMute, togglePip, togglePlay } from "../state/player";
+import { leaveDesk, podcastDesk } from "../state/podcastDesk";
+import { player, seekBy, seekTo, setFullscreen, setPodcast, setTheater, setVolume, showVolume, toggleMute, togglePip, togglePlay } from "../state/player";
 import { prefs } from "../state/prefs";
 import { openKick } from "../state/kickLinks";
 import { parseKickLink } from "../lib/kickLink";
@@ -16,7 +17,7 @@ function typing(t: EventTarget | null) {
 }
 
 /**
- * Space/K play, M mute, F fullscreen, T theater, P floating window, C chat, S screenshot, ←/→ seek (Shift: 1 s), J/L seek, 0–9 tenths of a recording, ↑/↓ volume in theater,
+ * Space/K play, M mute, F fullscreen, T theater, P floating window, C chat, S screenshot, A podcast mode, ←/→ seek (Shift: 1 s), J/L seek, 0–9 tenths of a recording, ↑/↓ volume in theater,
  * Ctrl+T/W new and close tab, Ctrl+Tab next tab, Ctrl+1–9 a tab, 1–6 the main stream of the multi view,
  * Ctrl+V outside a text field opens a copied Kick link, Esc leaves fullscreen/theater, Alt+←/→ and mouse back/forward navigate, Ctrl+K / "/" search, F5 refresh.
  */
@@ -37,6 +38,11 @@ export function useShortcuts(streamer: boolean) {
         if (e.key === "ArrowLeft") back();
         else forward();
         return;
+      }
+      if (podcastDesk.get().on) {
+        // Only what the card itself can do.
+        if (e.key === "Escape") void leaveDesk();
+        if (e.ctrlKey || e.altKey || e.metaKey || !/^( |[kmajl\d]|arrowleft|arrowright)$/i.test(e.key)) return;
       }
       if ((e.ctrlKey && e.key.toLowerCase() === "k") || (e.key === "/" && !typing(e.target))) {
         e.preventDefault();
@@ -108,6 +114,7 @@ export function useShortcuts(streamer: boolean) {
       else if (k === "p") void togglePip();
       else if (k === "c") toggleChat();
       else if (k === "s") void saveScreenshot();
+      else if (k === "a" && player.get().source) setPodcast(!prefs.get().podcast);
       else if ((k === "arrowup" || k === "arrowdown") && player.get().slot === "cinema" && !onControl) {
         e.preventDefault();
         setVolume(prefs.get().volume + (k === "arrowup" ? 0.05 : -0.05));

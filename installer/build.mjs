@@ -70,7 +70,7 @@ try {
     ...['PresentationFramework', 'PresentationCore', 'WindowsBase'].map(name => `/r:${join(framework, 'WPF', name + '.dll')}`),
     '/r:System.Xaml.dll',
     ...(verify ? ['/target:exe', '/define:VERIFY', '/main:Verify', resolve('installer/Verify.cs')] : ['/target:winexe']),
-    'Package.cs', resolve('installer/Setup.cs'), resolve('installer/Install.cs'),
+    'Package.cs', resolve('installer/Setup.cs'), resolve('installer/Scene.cs'), resolve('installer/Install.cs'),
   ]);
   if (verify) {
     run(join(work, setup), [output]);

@@ -9,8 +9,8 @@ import { VideoSurface } from "../shell/VideoSurface";
 import { RoomContext, useRooms, type Room } from "../state/chat";
 import { carry, setDeck, startCarry, togglePanel, useDeck } from "../state/deck";
 import { has, PANELS, PRESETS, rects, resize, type Deck as Layout, type PanelId, type Rect } from "../state/deckLayout";
-import { playLive, usePlayer } from "../state/player";
-import { prefs } from "../state/prefs";
+import { playLive, setPodcast, usePlayer } from "../state/player";
+import { prefs, usePref } from "../state/prefs";
 import { Button, IconButton } from "../ui/common";
 import { Switch } from "../ui/form";
 import { Icon, type IconName } from "../ui/Icon";
@@ -96,6 +96,8 @@ export function PanelsButton() {
 function Video({ slug }: { slug: string }) {
   const { data: ch } = useQuery<Channel>(`channel:${slug}`, () => api.channelGet(slug), 60_000);
   const playing = usePlayer((s) => s.source?.channel.slug === slug);
+  const podcast = usePref("podcast");
+  if (playing && podcast) return <div className="deck-idle"><Button icon="film" onClick={() => setPodcast(false)}>{t("Show the picture", "Görüntüyü aç")}</Button></div>;
   if (playing) return <VideoSurface slot="stage" className="deck-video" />;
   return (
     <div className="deck-idle">

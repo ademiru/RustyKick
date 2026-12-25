@@ -25,6 +25,7 @@ import { Grabs } from "./Grabs";
 import { NetworkSettings } from "./NetworkSettings";
 import { NotificationSettings } from "./NotificationSettings";
 import { closePanel, panels, type SettingsTab } from "./panels";
+import { MomentsPanel } from "./Moments";
 import { LookFields, PlayerLookPanel } from "./PlayerLook";
 import { PlayerPanel } from "./PlayerPanel";
 import { Choice, DEFAULTS, FitField, LatencyField, pct, PictureFields, Slide, Toggle, type Setting } from "./settingFields";
@@ -381,6 +382,7 @@ export function PanelHost() {
   const open = useStore(panels, (s) => s.open);
   if (!open) return null;
   if (open.type === "settings") return <Settings tab={open.tab} anchor={open.anchor} />;
+  if (open.type === "moments") return <MomentsPanel anchor={open.anchor} />;
   if (open.type === "playerLook") return <PlayerLookPanel anchor={open.anchor} />;
   if (open.type === "player") return <PlayerPanel anchor={open.anchor} />;
   if (open.type === "grabs") return <Grabs anchor={open.anchor} />;

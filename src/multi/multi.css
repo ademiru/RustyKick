@@ -353,3 +353,6 @@
 @media (prefers-reduced-motion: reduce) {
   .mt { transition: none; }
 }
+
+.mt-name { min-width: 0; overflow: hidden; pointer-events: auto; }
+.mt-name:hover { color: var(--accent); }

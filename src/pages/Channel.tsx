@@ -13,7 +13,8 @@ import { addToMulti, openMulti, useMulti } from "../multi/state";
 import { library, refreshRef, toggleBell, useVisible } from "../state/library";
 import { noteChannel } from "../state/live";
 import { notificationsQuiet } from "../state/notifications";
-import { playClip, playFromStart, playLive, playVod, player, sourceTitle, usePlayer, type Source } from "../state/player";
+import { playClip, playFromStart, playLive, playVod, player, setPodcast, sourceTitle, usePlayer, type Source } from "../state/player";
+import { usePref } from "../state/prefs";
 import { navigate, scrollToTop } from "../state/router";
 import { enterStreamer } from "../state/view";
 import { toast } from "../state/toasts";
@@ -43,6 +44,15 @@ function useChannel(slug: string) {
 type WatchProps = { ch: Ch; source: Source | null; latest: Vod | null };
 
 function Stage({ ch, source, latest }: WatchProps) {
+  const podcast = usePref("podcast");
+  if (source && podcast)
+    return (
+      <div className="watch-podcast">
+        <Icon name="podcast" size={18} />
+        <span>{t("Listening in podcast mode", "Podcast modunda dinliyorsun")}</span>
+        <Button icon="film" onClick={() => setPodcast(false)}>{t("Show the picture", "Görüntüyü aç")}</Button>
+      </div>
+    );
   if (source) return <div className="watch-frame"><VideoSurface slot="stage" className="watch-stage" /></div>;
 
   if (ch.live)

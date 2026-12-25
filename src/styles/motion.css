@@ -47,16 +47,6 @@
   }
 }
 
-@keyframes live-ring {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 55%, transparent);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 5px transparent;
-  }
-}
-
 @keyframes fill {
   from {
     transform: scaleX(0);
@@ -109,12 +99,6 @@
 
 .ibtn .icon {
   transition: transform var(--med) var(--ease-out);
-}
-
-/* ---------------------------------------------------------------- live */
-
-.live-dot {
-  animation: live-ring 2s var(--ease) infinite;
 }
 
 /* ---------------------------------------------------------------- loading */
@@ -185,7 +169,6 @@
     animation: none;
   }
 
-  .live-dot { animation: none; }
 
   .about-tiers li:hover {
     transform: none;

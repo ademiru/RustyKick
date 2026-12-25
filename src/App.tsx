@@ -24,6 +24,8 @@ import { router, setScroller, useEntry, type Route } from "./state/router";
 import { MultiPage } from "./multi/MultiPage";
 import { initTabClicks } from "./state/tabs";
 import { TabStrip } from "./shell/TabStrip";
+import { PodcastCard } from "./shell/PodcastCard";
+import { usePodcastDesk } from "./state/podcastDesk";
 import { MiniPlayer } from "./shell/Overlays";
 import { player, stop } from "./state/player";
 import { useNetworkWarnings } from "./shell/NetworkSettings";
@@ -67,12 +69,13 @@ function PageFor({ route }: { route: Route }) {
 function Island() {
   const entry = useEntry();
   const miniOnLeave = usePref("miniOnLeave");
+  const podcast = usePref("podcast");
   useLayoutEffect(() => {
     const playing = player.get().source;
-    if (playing && !miniOnLeave && (entry.route.name !== "channel" || entry.route.slug !== playing.channel.slug)) {
+    if (playing && !miniOnLeave && !podcast && (entry.route.name !== "channel" || entry.route.slug !== playing.channel.slug)) {
       stop();
     }
-  }, [entry.route, miniOnLeave]);
+  }, [entry.route, miniOnLeave, podcast]);
   const scroller = useRef<HTMLDivElement>(null);
   const cinema = useCinema();
 
@@ -111,6 +114,8 @@ export default function App() {
   const fit = usePref("fit");
   const stage = usePref("stageSize");
   const theme = usePref("theme");
+  const podcast = usePref("podcast");
+  const desk = usePodcastDesk();
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -124,7 +129,9 @@ export default function App() {
   useChatTargetSync();
   useNetworkWarnings();
   useShortcuts(streamer);
-  useZoom();
+  useZoom(desk);
+
+  if (desk) return <PodcastCard desk />;
 
   return (
     <div
@@ -145,7 +152,7 @@ export default function App() {
         {streamer ? <Deck /> : <Island />}
         {!streamer && showChat && <ChatPanel overlay={overlay} streamer={false} />}
       </div>
-      {!cinema && !streamer && <MiniPlayer />}
+      {!cinema && !streamer && (podcast ? <PodcastCard /> : <MiniPlayer />)}
       <PanelHost />
       <MenuHost />
       <TooltipHost />

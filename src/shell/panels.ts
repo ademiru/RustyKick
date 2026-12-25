@@ -3,6 +3,7 @@ import { createStore } from "../lib/store";
 export type SettingsTab = "view" | "player" | "theater" | "chat" | "messages" | "moderation" | "filters" | "app";
 export type Panel =
   | { type: "settings"; tab: SettingsTab; anchor: DOMRect }
+  | { type: "moments"; anchor: DOMRect }
   | { type: "grabs"; anchor: DOMRect }
   | { type: "player"; anchor: DOMRect }
   | { type: "playerLook"; anchor: DOMRect }
@@ -26,6 +27,11 @@ export function openPlayerPanel(el: HTMLElement) {
 export function openPlayerLook(el: HTMLElement) {
   if (panels.get().open?.type === "playerLook") closePanel();
   else panels.set({ open: { type: "playerLook", anchor: el.getBoundingClientRect() } });
+}
+
+export function openMoments(el: HTMLElement) {
+  if (panels.get().open?.type === "moments") closePanel();
+  else panels.set({ open: { type: "moments", anchor: el.getBoundingClientRect() } });
 }
 
 export function openGrabs(el: HTMLElement) {

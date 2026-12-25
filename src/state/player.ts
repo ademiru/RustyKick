@@ -126,7 +126,17 @@ const slots = new Map<SlotName, HTMLElement>();
 
 type MovableHost = HTMLElement & { moveBefore(node: Node, before: Node | null): void };
 
+/** Where the element plays on unseen: out of the page it would stop. */
+const parking = document.createElement("div");
+parking.className = "video-parking";
+document.body.append(parking);
+
 function placeVideo() {
+  if (prefs.get().podcast) {
+    if (video.parentElement !== parking) parking.append(video);
+    player.set({ slot: slots.has("cinema") ? "cinema" : null });
+    return;
+  }
   const name = SLOT_ORDER.find((n) => slots.has(n)) ?? null;
   const host = name ? slots.get(name)! : null;
   // appendChild moves the element in one step, so playback never pauses or restarts.
@@ -233,11 +243,42 @@ function startPlayback(seq: number) {
   });
 }
 
+/** The quality asked for, among those this stream has; -1 = automatic. */
+function wantedLevel(levels: Quality[]): number {
+  const want = prefs.get().quality;
+  return want ? (levels.find((l) => l.height <= want) ?? levels[levels.length - 1])?.index ?? -1 : -1;
+}
+
+/** Kick has no stream with sound alone; the smallest one carries the same sound with a tiny picture. */
+const smallest = (h: Hls) => h.levels.reduce((low, l, i) => (l.bitrate < h.levels[low].bitrate ? i : low), 0);
+
+/** Sound without the picture, or back. The sound goes on: only what is loaded next changes. */
+export function setPodcast(on: boolean) {
+  if (prefs.get().podcast === on) return;
+  if (on && player.get().pip) void togglePip();
+  prefs.set({ podcast: on });
+  placeVideo();
+  if (on) {
+    if (player.get().fullscreen) void setFullscreen(false);
+    setTheater(false);
+  }
+  if (!hls?.levels.length) return;
+  const { level } = player.get();
+  if (sync) sync.setLevel(on ? smallest(hls) : level);
+  else if (on) hls.loadLevel = smallest(hls);
+  else {
+    hls.bandwidthEstimate = prefs.get().bandwidth;
+    // What is held ahead is minutes of the tiny picture; start over from here with the real one.
+    hls.currentLevel = level;
+  }
+}
+
 function attachHls(url: string, seq: number, opts: { live: boolean; startAt?: number }) {
   const h = new Hls({
     enableWorker: true,
     lowLatencyMode: false, // LiveSync holds the distance to live; hls.js would fight it
-    backBufferLength: opts.live ? 30 : 90,
+    // Long enough to go back to what chat has just reacted to.
+    backBufferLength: 90,
     maxBufferLength: opts.live ? 60 : 30,
     startPosition: opts.startAt ?? -1,
     abrEwmaDefaultEstimate: prefs.get().bandwidth,
@@ -274,14 +315,14 @@ function attachHls(url: string, seq: number, opts: { live: boolean; startAt?: nu
       }))
       .filter((l) => l.height > 0)
       .sort((a, b) => b.height - a.height || b.fps - a.fps);
-    const want = prefs.get().quality;
-    const pick = want ? (levels.find((l) => l.height <= want) ?? levels[levels.length - 1]) : undefined;
-    if (sync) sync.setLevel(pick ? pick.index : -1);
-    else if (pick) {
-      h.startLevel = pick.index;
-      h.loadLevel = pick.index;
+    const level = wantedLevel(levels);
+    const load = prefs.get().podcast ? smallest(h) : level;
+    if (sync) sync.setLevel(load);
+    else if (load >= 0) {
+      h.startLevel = load;
+      h.loadLevel = load;
     }
-    player.set({ levels, level: pick ? pick.index : -1 });
+    player.set({ levels, level });
     startPlayback(seq);
   });
   h.on(Events.LEVEL_SWITCHED, (_e, d) => {
@@ -290,7 +331,8 @@ function attachHls(url: string, seq: number, opts: { live: boolean; startAt?: nu
   if (!opts.live) {
     h.on(Events.FRAG_BUFFERED, () => {
       const bps = h.bandwidthEstimate;
-      if (Number.isFinite(bps) && bps > 0) prefs.set({ bandwidth: Math.round(bps) });
+      // The tiny pieces of podcast mode say nothing about how fast the connection is.
+      if (!prefs.get().podcast && Number.isFinite(bps) && bps > 0) prefs.set({ bandwidth: Math.round(bps) });
     });
   }
   h.on(Events.ERROR, (_e, d) => {
@@ -410,7 +452,7 @@ export function playLive(channel: Channel) {
     return;
   }
   attachHls(live.playbackUrl, seq, { live: true });
-  if (prefs.get().autoTheater) player.set({ theater: true });
+  if (prefs.get().autoTheater && !prefs.get().podcast) player.set({ theater: true });
 }
 
 /** `from`: seconds, ahead of where you left off. */
@@ -432,7 +474,8 @@ export async function playVod(channel: PlayChannel, vod: Vod, from?: number) {
     if (seq !== loadSeq) return;
     const saved = library.get().progress[vod.id];
     const dur = src.durationMs / 1000;
-    const startAt = from !== undefined && from < dur ? from : saved && saved.t > 10 && saved.t < dur - 30 ? saved.t : undefined;
+    // A broadcast that is still on has no length yet.
+    const startAt = from !== undefined && (!dur || from < dur) ? Math.max(0, from) : saved && saved.t > 10 && saved.t < dur - 30 ? saved.t : undefined;
     player.set({ duration: dur || player.get().duration });
     attachHls(src.playbackUrl, seq, { live: false, startAt });
   } catch (e) {
@@ -443,14 +486,14 @@ export async function playVod(channel: PlayChannel, vod: Vod, from?: number) {
 /** The recording of a broadcast that is still on, and how long it was when it last ran out. */
 let running: { id: string; end: number } | null = null;
 
-/** Plays a live broadcast from its beginning; opening a channel always starts at the live moment. */
-export async function playFromStart(channel: Channel) {
+/** Plays a live broadcast from its beginning, or from the moment `at`; opening a channel always starts at the live moment. */
+export async function playFromStart(channel: Channel, at?: number) {
   const before = player.get().source;
   try {
     const vod = await api.liveRecording(channel.id);
     if (player.get().source !== before) return;
     running = { id: vod.id, end: 0 };
-    await playVod(channel, vod);
+    await playVod(channel, vod, at === undefined ? undefined : (at - Date.parse(vod.startedAt)) / 1000);
   } catch (e) {
     if (player.get().source !== before) return;
     toast(toApiError(e).kind === "notFound"
@@ -483,6 +526,8 @@ function continueRunning(source: Extract<Source, { kind: "vod" }>, end: number) 
 }
 
 export async function playClip(channel: Channel, clip: Clip) {
+  // A clip is opened to be seen.
+  setPodcast(false);
   const pc = toPlayChannel(channel);
   const seq = begin({ kind: "clip", channel: pc, clip }, clip.thumbnail);
   addRecent({
@@ -651,6 +696,28 @@ export function seekBy(dt: number) {
   hud.set({ last: { kind: "seek", value: run + by, at } });
 }
 
+/** Chat answers a little after it happened. */
+const LEAD_MS = 10_000;
+
+/** Where in what is loaded the picture shows the moment `at`; null when it would have to be fetched. */
+export function momentPosition(at: number): number | null {
+  const { source } = player.get();
+  if (source?.kind === "vod") return Math.max(0, (at - LEAD_MS - Date.parse(source.vod.startedAt)) / 1000);
+  if (source?.kind !== "live") return null;
+  const behind = (Date.now() - (at - LEAD_MS)) / 1000 - (liveLatency() ?? 3);
+  const position = video.currentTime - behind;
+  return position >= clock.get().start - 2 ? Math.max(position, clock.get().start) : null;
+}
+
+/** Goes back to a moment: at once while it is still held, otherwise in the broadcast's recording. */
+export function playMoment(at: number) {
+  const { source } = player.get();
+  if (!source) return;
+  const position = momentPosition(at);
+  if (position !== null) seekTo(position);
+  else void withChannel(source.channel.slug, (ch) => playFromStart(ch, at - LEAD_MS));
+}
+
 export function goLive() {
   if (!sync) return;
   sync.jump();
@@ -728,6 +795,7 @@ export async function togglePip() {
     return;
   }
   if (!player.get().source || video.readyState < 1) return;
+  setPodcast(false);
   video.disablePictureInPicture = false;
   try {
     await video.requestPictureInPicture();

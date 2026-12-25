@@ -47,7 +47,9 @@
 .xp-chest .icon { color: var(--t3); }
 .xp-ring { width: 18px; height: 18px; flex: none; transform: rotate(-90deg); fill: none; stroke-width: 3; }
 .xp-ring circle:first-child { stroke: var(--s4); }
-.xp-ring circle:last-child { stroke: var(--accent); transition: stroke-dasharray 1s linear; }
+/* Moves once a second, in steps too small to see. A transition would never end, and would have the
+   whole page redrawn at every screen refresh. */
+.xp-ring circle:last-child { stroke: var(--accent); }
 .kick-xp:not([data-connected]) .xp-ring circle:last-child { stroke: none; }
 .xp-total { display: inline-block; animation: xp-land 420ms var(--ease-out); }
 

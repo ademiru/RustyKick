@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
-import { setLevel, setSpeed, usePlayer } from "../state/player";
+import { usePref } from "../state/prefs";
+import { setLevel, setPodcast, setSpeed, usePlayer } from "../state/player";
 import { sleepIn, sleepTimer } from "../state/sleepTimer";
 import { IconButton, useNow } from "../ui/common";
-import { Field, Group, Segmented } from "../ui/form";
+import { Field, Group, Segmented, Switch } from "../ui/form";
 import { Icon } from "../ui/Icon";
 import { Popover } from "../ui/Popover";
 import { closePanel, panels } from "./panels";
@@ -42,6 +43,7 @@ export function PlayerPanel({ anchor }: { anchor: DOMRect }) {
   const level = usePlayer((s) => s.level);
   const activeLevel = usePlayer((s) => s.activeLevel);
   const speed = usePlayer((s) => s.speed);
+  const podcast = usePref("podcast");
   const [more, setMore] = useState(false);
   const now = levels.find((l) => l.index === activeLevel)?.label;
   const quality = t("Quality", "Kalite");
@@ -57,7 +59,7 @@ export function PlayerPanel({ anchor }: { anchor: DOMRect }) {
         <button type="button" className="pp-look" onClick={() => panels.set({ open: { type: "playerLook", anchor } })}>
           <Icon name="sliders" size={16} />{t("Customize player", "Oynatıcıyı özelleştir")}<Icon name="chevronRight" size={14} />
         </button>
-        {levels.length > 0 && (
+        {!podcast && levels.length > 0 && (
           <Group title={level === -1 && now ? `${quality} · ${now}` : quality}>
             <Grid label={quality} value={level} onChange={setLevel}
               options={[[-1, t("Auto", "Otomatik")] as const, ...levels.map((l) => [l.index, l.label] as const)]} />
@@ -69,6 +71,9 @@ export function PlayerPanel({ anchor }: { anchor: DOMRect }) {
           </Group>
         )}
         <Group title={t("Playback", "Oynatma")}>
+          <Field label={t("Podcast mode", "Podcast modu")} hint={t("Sound only; uses far less data.", "Yalnızca ses; çok daha az internet kullanır.")}>
+            <Switch on={podcast} label={t("Podcast mode", "Podcast modu")} onChange={setPodcast} />
+          </Field>
           {live && <LatencyField stack hint={t("Pick Stable if it stutters.", "Takılıyorsa Kararlı seç.")} />}
           <Sleep />
           <Toggle k="statsOpen" label={t("Stream stats", "Yayın istatistikleri")} />

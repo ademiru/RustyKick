@@ -40,6 +40,8 @@ export function Popover({
       let y = side === "left" ? at.top - 8 : side === "bottom" ? at.bottom + 6 : at.top - h - 10;
       if (side === "top" && y < 8) y = at.bottom + 8;
       if (side === "left" && x < 8) x = at.right + 8;
+      // Over the page rather than the sidebar beside it.
+      if (align === "center") x = Math.max(x, (document.querySelector(".island")?.getBoundingClientRect().left ?? 0) + 8);
       x = Math.min(Math.max(8, x), innerWidth - w - 8);
       y = Math.min(Math.max(8, y), innerHeight - h - 8);
       setPos({ x: Math.round(x), y: Math.round(y) });

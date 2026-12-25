@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, toApiError } from "../api/commands";
 import type { Channel, ChatMessage, ChatModes, Emote, EmoteSet } from "../api/types";
 import { fmtClock, fmtDate, fmtSpan } from "../lib/format";
@@ -17,7 +17,7 @@ import { commandChoices, insertChoice, suggestions, type Choice } from "./comple
 import { isFiltered, isMention } from "../state/mentions";
 import { quietRows } from "./quiet";
 import { prefs, usePref } from "../state/prefs";
-import { enterStreamer, toggleChat, useCinema } from "../state/view";
+import { enterStreamer, openStreamer, toggleChat, useCinema } from "../state/view";
 import { player } from "../state/player";
 import { useRoute } from "../state/router";
 import { toast } from "../state/toasts";
@@ -65,6 +65,12 @@ export function useChatTargetSync() {
   useLayoutEffect(() => {
     setChatTargets(first ?? null, first ? second ?? null : null, replay);
   }, [first, second, replay]);
+}
+
+/** The picture beside a chat leads to its channel. */
+function ToStreamer({ slug, name, children }: { slug: string; name: string; children: ReactNode }) {
+  const label = t(`Go to ${name}'s channel`, `${name} kanalına git`);
+  return <button type="button" className="to-streamer" aria-label={label} data-tip={label} onClick={() => openStreamer(slug)}>{children}</button>;
 }
 
 function ModeIcons({ modes }: { modes: ChatModes | null }) {
@@ -782,7 +788,7 @@ function ReplayPane({ source, overlay }: { source: ReplaySource; overlay: boolea
   return (
     <section className="chat-pane chat-replay" aria-label={channel.name}>
       <header className="chat-head">
-        <Avatar src={channel.avatar} name={channel.name} size={34} />
+        <ToStreamer slug={channel.slug} name={channel.name}><Avatar src={channel.avatar} name={channel.name} size={34} /></ToStreamer>
         <div className="chat-identity">
           <h2>{t("Chat replay", "Sohbet tekrarı")}</h2>
           <div className="chat-subtitle">
@@ -902,12 +908,15 @@ function ChatPane({ overlay, place, other, streamer }: { overlay: boolean; place
       <header className="chat-head">
         {streamer && <PanelGrip id="chat" name={t("Chat", "Sohbet")} />}
         <div className="chat-portrait" data-state={status} data-tip={STATUS_TEXT[status] ?? t("Connected", "Bağlı")}>
-          <Avatar src={channel?.avatar ?? null} name={target.name} size={34} />
+          {streamer ? <Avatar src={channel?.avatar ?? null} name={target.name} size={34} />
+            : <ToStreamer slug={target.slug} name={target.name}><Avatar src={channel?.avatar ?? null} name={target.name} size={34} /></ToStreamer>}
         </div>
         <div className="chat-identity">
           <h2>{tool ? t("Chat tools", "Sohbet araçları") : place === "only" ? t("Stream chat", "Yayın sohbeti") : target.name}</h2>
           <div className="chat-subtitle" role="status">
-            <span data-tip={target.name}>{status !== "connected" ? STATUS_TEXT[status] : place === "only" ? target.name : t("Connected", "Bağlı")}</span>
+            {status === "connected" && place === "only" && !streamer
+              ? <button type="button" className="chat-streamer" data-tip={t("Go to channel", "Kanala git")} onClick={() => openStreamer(target.slug)}>{target.name}</button>
+              : <span data-tip={target.name}>{status !== "connected" ? STATUS_TEXT[status] : place === "only" ? target.name : t("Connected", "Bağlı")}</span>}
             {status === "connected" && channel?.verified && <Verified size={14} />}
             <ModeIcons modes={modes} />
           </div>

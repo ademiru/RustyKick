@@ -3,7 +3,7 @@ import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { isChatOpen, useChatOpen } from "./chat";
 import { multi, useMulti } from "../multi/state";
-import { player, stop, usePlayer } from "./player";
+import { player, setFullscreen, setTheater, stop, usePlayer } from "./player";
 import { prefs, usePref } from "./prefs";
 import { createStore, useStore } from "../lib/store";
 import { navigate, useRoute } from "./router";
@@ -15,6 +15,13 @@ export function enterStreamer(slug: string) {
   // Chat may be following the mini-player on a different page.
   navigate({ name: "channel", slug });
   streamer.set({ slug });
+}
+
+/** The channel page of somebody being watched or heard, out of any mode that would hide it. */
+export function openStreamer(slug: string) {
+  if (player.get().fullscreen) void setFullscreen(false);
+  setTheater(false);
+  navigate({ name: "channel", slug });
 }
 
 export const exitStreamer = () => streamer.set({ slug: null });
@@ -64,8 +71,10 @@ export function toggleChat() {
 }
 
 /** Interface zoom: what the user chose, or larger on big screens that Windows doesn't scale. */
-export function useZoom() {
-  const zoom = usePref("zoom");
+export function useZoom(card: boolean) {
+  const chosen = usePref("zoom");
+  // The podcast card is as large as its window, whatever the app is zoomed to.
+  const zoom = card ? 1 : chosen;
   useEffect(() => {
     let alive = true;
     const win = getCurrentWindow();

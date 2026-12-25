@@ -37,6 +37,9 @@ After an update, **What's new** lists the changes once. **Settings → App and c
 
 - Opening a channel plays the live moment. **From the start** plays the running broadcast from its beginning if the streamer keeps recordings; **Watch live** returns.
 - Leaving a channel moves the stream to a mini player above chat, where it covers nothing. Drag it out to float anywhere; its pin button puts it back. **Settings → Theater and mini** can also place it under the sidebar, or stop playback instead.
+- **Podcast mode** (`A`, or the headphones) turns the picture off. The page keeps chat and everything else, and a small card plays the sound; drag it anywhere. It loads the smallest stream Kick has, since there is none with sound alone. **Float over the desktop** turns the whole window into that card, above other programs; `Esc` brings the app back. **Large view** fills the page with it.
+- **Highlights**, the star on the player, lists the moments chat suddenly sped up while you were watching, with what most people wrote. Click one to go back: at once if it is recent, otherwise in the broadcast's recording, if the streamer keeps one. They also mark the timeline.
+- Click a streamer's name or picture in theater, chat, podcast mode or multi-view to open their channel.
 - The gear on the player opens quality, speed for past broadcasts, live latency, a sleep timer that pauses playback, and brightness, contrast and flipping.
 - The arrow at the end of the timeline hides it; the small handle left in its place brings it back.
 - **Customize player**, beside that arrow, changes the timeline's place, look, thickness and color, the size and color of the buttons and which of them show, how dark and blurred the glass is, and how soon the controls hide. It has ready-made looks and an undo.
@@ -146,6 +149,7 @@ Type in **Find a setting** to search all sections. **Reset section** can be undo
 | `P` | Float the picture above other programs |
 | `↑` `↓` | Volume, in theater mode and full screen |
 | `C` | Show or hide chat |
+| `A` | Podcast mode |
 | `S` | Save the current frame as a PNG |
 | `Ctrl+E` | Favorite emotes, in the message field |
 | `1`–`6` | Choose a stream in multi-view |

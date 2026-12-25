@@ -140,6 +140,13 @@ const desktopIcons = {
       <circle cx="8" cy="8" r="2.5" fill="currentColor" stroke="none" />
     </>
   ),
+  podcast: (
+    <>
+      <path d="M2.75 10V8.25a5.25 5.25 0 0 1 10.5 0V10" />
+      <rect x="1.9" y="9.25" width="3" height="4.5" rx="1.2" fill="currentColor" />
+      <rect x="11.1" y="9.25" width="3" height="4.5" rx="1.2" fill="currentColor" />
+    </>
+  ),
   stop: <rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor" stroke="none" />,
   folder: S("M2.5 4.75c0-.7.55-1.25 1.25-1.25h2.4l1.4 1.5h4.7c.7 0 1.25.55 1.25 1.25v5c0 .7-.55 1.25-1.25 1.25h-8.5c-.7 0-1.25-.55-1.25-1.25Z"),
 };

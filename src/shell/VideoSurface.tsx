@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { t } from "../lib/i18n";
 import { useFrameSamples } from "./FramePreview";
 import { player, playVod, registerSlot, setFullscreen, togglePlay, usePlayer, type SlotName } from "../state/player";
+import { usePref } from "../state/prefs";
 import { Button } from "../ui/common";
 import { Icon } from "../ui/Icon";
+import { Podcast } from "./Podcast";
 import { Feedback, StatsOverlay, useAwake, VideoControls, wheelVolume } from "./VideoControls";
 
 function StateOverlay({ compact }: { compact?: boolean }) {
@@ -88,7 +90,8 @@ export function VideoSurface({
   const wasPlaying = useRef(false);
   const awake = useAwake(root);
   const ownsVideo = usePlayer(s => s.slot === slot);
-  useFrameSamples(ownsVideo && !compact);
+  const podcast = usePref("podcast") && ownsVideo;
+  useFrameSamples(ownsVideo && !compact && !podcast);
 
   // Scrolled out of sight, the page's player gives the video up and it moves to the corner.
   const [inView, setInView] = useState(true);
@@ -107,7 +110,8 @@ export function VideoSurface({
     <div
       ref={root}
       className={`surface ${className ?? ""}`}
-      data-awake={awake ? "" : undefined}
+      data-podcast={podcast ? "" : undefined}
+      data-awake={awake || podcast ? "" : undefined}
       onWheel={slot === "cinema" ? wheelVolume : undefined}
       // A click answers at once; when it turns out to be half of a double click, that one undoes it.
       onClick={(e) => {
@@ -121,6 +125,7 @@ export function VideoSurface({
       }}
     >
       <div ref={host} className="surface-video" />
+      {podcast && <Podcast />}
       <StateOverlay compact={compact} />
       {ownsVideo && <Feedback />}
       {!compact && <StatsOverlay />}

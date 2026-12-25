@@ -57,6 +57,8 @@ const PARTS: [PlayerPart, string][] = [
   ["skip", t("10 s skip", "10 sn sarma")],
   ["camera", t("Screenshot", "Ekran görüntüsü")],
   ["record", t("Record, download", "Kayıt, indirme")],
+  ["moments", t("Highlights", "Öne çıkan anlar")],
+  ["podcast", t("Podcast mode", "Podcast modu")],
   ["chat", t("Chat", "Sohbet")],
   ["pip", t("Floating window", "Yüzen pencere")],
   ["theater", t("Theater", "Sinema")],

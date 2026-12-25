@@ -1,3 +1,4 @@
+import { openStreamer } from "../state/view";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
@@ -138,7 +139,7 @@ function Tile({ channel, rect, main, alone }: { channel: ChannelRef; rect: Rect;
       <Status slug={slug} name={name} />
       <div className="mt-top">
         <Avatar src={tile?.channel?.avatar ?? channel.avatar} name={name} size={small ? 20 : 26} />
-        <strong>{name}</strong>
+        <button type="button" className="mt-name" data-tip={t("Go to channel", "Kanala git")} onClick={(e) => (e.stopPropagation(), openStreamer(slug))}><strong>{name}</strong></button>
         {main && !alone && !small && (
           <span className="mt-tag">
             <Icon name="chat" size={12} />
