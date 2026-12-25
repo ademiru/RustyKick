@@ -28,6 +28,8 @@ export const VIEW_DEFAULTS = {
   sidebarWidth: 232,
   sidebarCompact: false,
   livePreviews: true,
+  /** Kick addresses in chat and About open here instead of the browser. */
+  kickLinksHere: true,
   ambientLight: false,
   latency: "low" as LatencyMode,
   fit: "contain" as Fit,
@@ -107,6 +109,7 @@ export const prefs = createStore({
   sidebarWidth: load("sidebarWidth", VIEW_DEFAULTS.sidebarWidth, between(196, 340)),
   sidebarCompact: load("sidebarCompact", VIEW_DEFAULTS.sidebarCompact, isBool),
   livePreviews: load("livePreviews", VIEW_DEFAULTS.livePreviews, isBool),
+  kickLinksHere: load("kickLinksHere", VIEW_DEFAULTS.kickLinksHere, isBool),
   ambientLight: load("ambientLight", VIEW_DEFAULTS.ambientLight, isBool),
   chatOpen: load("chatOpen", true, isBool),
   volume: load("volume", 0.8, between(0, 1)),

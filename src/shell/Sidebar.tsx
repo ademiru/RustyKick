@@ -80,8 +80,9 @@ function ChannelRow({ channel, stream, active }: {
     <button
       type="button"
       className="rk-channel"
+      data-offline={stream === null ? "" : undefined}
       aria-current={active ? "page" : undefined}
-      aria-label={channel.name}
+      aria-label={[channel.name, stream ? t("Live", "Canlı") : stream === null && t("Offline", "Çevrimdışı"), audience].filter(Boolean).join(", ")}
       data-tip={preview ? undefined : [channel.name, stream?.title, audience].filter(Boolean).join(" · ")}
       onPointerEnter={e => { if (preview && e.pointerType === "mouse") setAnchor(e.currentTarget.getBoundingClientRect()); }}
       onPointerLeave={() => setAnchor(null)}
@@ -108,8 +109,9 @@ function ChannelRow({ channel, stream, active }: {
         {subtitle && <span>{subtitle}</span>}
       </span>
       {stream && (
-        <span className="rk-count" aria-label={audience ?? undefined}>
-          {stream.viewersHidden ? <Icon name="eyeOff" size={13} /> : fmtCompact(stream.viewers)}
+        <span className="rk-live">
+          <LiveDot />
+          {stream.viewersHidden ? t("Live", "Canlı") : fmtCompact(stream.viewers)}
         </span>
       )}
     </button>

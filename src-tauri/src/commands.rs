@@ -60,6 +60,16 @@ pub async fn clip_source(state: State<'_, AppState>, id: String) -> Res<ClipSour
 }
 
 #[tauri::command]
+pub async fn clip_get(state: State<'_, AppState>, id: String) -> Res<Clip> {
+    state.kick.clip_get(&id).await
+}
+
+#[tauri::command]
+pub async fn vod_get(state: State<'_, AppState>, slug: String, id: String) -> Res<Vod> {
+    state.kick.vod_get(&slug, &id).await
+}
+
+#[tauri::command]
 pub async fn livestreams(
     state: State<'_, AppState>,
     category: Option<String>,
@@ -258,9 +268,10 @@ pub async fn chat_send(
     state: State<'_, AppState>,
     channel_id: u64,
     content: String,
+    client_ref: String,
     reply_to: Option<String>,
 ) -> Res<()> {
-    let result = state.kick.chat_send(channel_id, &content, reply_to.as_deref()).await;
+    let result = state.kick.chat_send(channel_id, &content, &client_ref, reply_to.as_deref()).await;
     auth::check_unauthorized(&app, result).await
 }
 

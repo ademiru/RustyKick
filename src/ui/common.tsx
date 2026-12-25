@@ -64,7 +64,7 @@ export function Avatar({
   name: string;
   size: number;
   live?: boolean;
-  /** Larger pictures: a ring that opens for a pulsing live dot. */
+  /** A red ring with a live tag at its foot. */
   onAir?: boolean;
   className?: string;
 }) {
@@ -80,7 +80,7 @@ export function Avatar({
         }
       />
       {live && <span className="live-dot avatar-live" />}
-      {onAir && <span className="on-air" role="img" aria-label={t("Live", "Canlı")} />}
+      {onAir && <span className="on-air">{t("LIVE", "CANLI")}</span>}
     </span>
   );
 }

@@ -333,19 +333,19 @@ function StreamHeader({ ch, source, latest, refresh, shelf, onShelf }: WatchProp
           </div>
         )}
         <div className="watch-channel">
-          <Avatar src={ch.avatar} name={ch.name} size={54} onAir={!!live} />
+          <Avatar src={ch.avatar} name={ch.name} size={58} onAir={!!live} />
           <div className="watch-info">
             <div className="watch-name">
               <strong>{ch.name}</strong>
-              {ch.verified && <Verified size={17} />}
-              <span className="watch-followers" data-tip={fmtInt(ch.followers)}>
-                {fmtCompact(ch.followers)} {t(ch.followers === 1 ? "follower" : "followers", "takipçi")}
-              </span>
+              {ch.verified && <Verified size={18} />}
             </div>
             <div className="watch-meta">
               {category?.slug && <button type="button" data-tip={category.name} onClick={() => navigate({ name: "category", slug: category.slug })}>{category.name}</button>}
               {live?.mature && <span className="watch-mature">18+</span>}
               {language && <span>{LANGUAGES[language] ?? language}</span>}
+              <span data-tip={fmtInt(ch.followers)}>
+                {fmtCompact(ch.followers)} {t(ch.followers === 1 ? "follower" : "followers", "takipçi")}
+              </span>
               {tags && <span className="watch-tags" data-tip={tags}>{tags}</span>}
               {replay?.kind === "clip" && replay.clip.creator && <span>{t("Clipped by", "Klibi oluşturan")} {replay.clip.creator}</span>}
               {!ch.live && <span>{t("Offline", "Çevrimdışı")}{latest && ` · ${t("last live", "son yayın")} ${fmtAgo(latest.startedAt, now)}`}</span>}

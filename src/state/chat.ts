@@ -14,12 +14,13 @@ import { createTools } from "./chatTools";
 import { addNote, claimInbox } from "./inbox";
 import { chime, isMention } from "./mentions";
 import { multiLatency } from "../multi/state";
+import { createOutbox, tokensOf, type Fate } from "./outbox";
 import { liveLatency, player, type Source } from "./player";
 import { prefs } from "./prefs";
 import { redemptionSeen } from "./redemptions";
 
 export type Row =
-  | { kind: "msg"; id: string; m: ChatMessage; deleted?: boolean; odd: boolean }
+  | { kind: "msg"; id: string; m: ChatMessage; deleted?: boolean; fate?: Fate; odd: boolean }
   | { kind: "sys"; id: string; text: string; link?: { label: string; slug: string } }
   | ActivityRow
   | ModRow;
@@ -109,17 +110,22 @@ function createRoom(id: number) {
   let seq = 0;
   let parity = false;
   /** Alternates with every message, so stripes stay put while old rows drop off the top. */
-  const msgRow = (m: ChatMessage): Row => ({ kind: "msg", id: m.id, m, odd: (parity = !parity) });
+  const msgRow = (m: ChatMessage): Extract<Row, { kind: "msg" }> => ({ kind: "msg", id: m.id, m, odd: (parity = !parity) });
   let historyDone = false;
 
   // ---------------------------------------------------------------- frame batching
 
   type Op =
     | { t: "add"; row: Row }
-    | { t: "delete"; id: string }
+    | { t: "delete"; id: string; fate: Fate }
+    /** A row that turned out to be wrong. */
+    | { t: "drop"; id: string }
     | { t: "ban"; username: string }
     | { t: "retire"; row: ModRow }
     | { t: "clear" };
+
+  /** Deletions of messages not on screen (yet): Kick can remove one before the feed brings it. */
+  const gone = new Map<string, Fate>();
 
   let queue: Op[] = [];
   let frame = 0;
@@ -149,8 +155,10 @@ function createRoom(id: number) {
       own();
       if (op.t === "add") {
         if (rows.some((r) => r.id === op.row.id) || pending.some((r) => r.id === op.row.id)) continue;
-        const row = op.row;
-        if (row.kind === "msg") feed.capture(row.m);
+        let row = op.row;
+        const fate = gone.get(row.id);
+        if (row.kind === "msg" && fate) row = { ...row, deleted: true, fate };
+        if (row.kind === "msg" && !row.deleted) feed.capture(row.m);
         if (row.kind === "activity") row.parts = feed.captureActivity(row.id, row.a, row.at);
         (s.paused ? pending : rows).push(row);
       } else if (op.t === "retire") {
@@ -158,9 +166,14 @@ function createRoom(id: number) {
           const index = list.findIndex((r) => r.id === op.row.id);
           if (index >= 0) list[index] = op.row;
         }
+      } else if (op.t === "drop") {
+        rows = rows.filter((r) => r.id !== op.id);
+        pending = pending.filter((r) => r.id !== op.id);
       } else if (op.t === "delete") {
         feed.deleted(op.id);
-        const mark = (r: Row): Row => (r.kind === "msg" && r.id === op.id ? { ...r, deleted: true } : r);
+        gone.set(op.id, op.fate);
+        if (gone.size > 200) gone.delete(gone.keys().next().value!);
+        const mark = (r: Row): Row => (r.kind === "msg" && r.id === op.id ? { ...r, deleted: true, fate: r.fate ?? op.fate } : r);
         rows = rows.map(mark);
         pending = pending.map(mark);
       } else if (op.t === "ban") {
@@ -217,6 +230,43 @@ function createRoom(id: number) {
 
   function sys(text: string, link?: { label: string; slug: string }) {
     enqueue({ t: "add", row: { kind: "sys", id: `sys-${++sysSeq}`, text, link } });
+  }
+
+  // ---------------------------------------------------------------- your own messages
+
+  const outbox = createOutbox({
+    show: (m, fate) => enqueue({ t: "add", row: { ...msgRow(m), deleted: true, fate } }),
+    drop: (id) => enqueue({ t: "drop", id }),
+    async history() {
+      const my = seq;
+      const target = chat.get().target;
+      const msgs = target && (await api.chatHistory(target.channelId).catch(() => null));
+      if (!msgs || my !== seq) return null;
+      const me = auth.get().me?.id;
+      const have = new Set([...chat.get().rows, ...chat.get().pending].map((r) => r.id));
+      for (const m of msgs) {
+        if (m.user.id !== me || have.has(m.id) || log.byId.has(m.id)) continue;
+        logMessage(m);
+        enqueue({ t: "add", row: msgRow(m) });
+        outbox.arrived(m);
+      }
+      return msgs;
+    },
+  });
+
+  /** Keeps a message in sight until chat shows it. Returns the reference to send it with. */
+  function sending(content: string, reply: ChatMessage | null): string {
+    const id = crypto.randomUUID();
+    const me = auth.get().me!;
+    // Name color and badges as chat last showed them; Kick alone knows what you wear here.
+    let last: ChatMessage | undefined;
+    for (let i = log.entries.length - 1; i >= 0 && !last; i--) if (log.entries[i].m.user.id === me.id) last = log.entries[i].m;
+    outbox.open({
+      id, at: new Date().toISOString(), badges: last?.badges ?? [], tokens: tokensOf(content),
+      user: last?.user ?? { id: me.id, username: me.username, slug: me.username.toLowerCase(), color: null },
+      replyTo: reply && { id: reply.id, user: reply.user.username, text: reply.tokens.map((tk) => ("emote" in tk ? tk.emote.name : tk.text)).join("") },
+    });
+    return id;
   }
 
   /** What `username` last wrote among the rows still kept, as plain text. */
@@ -311,6 +361,7 @@ function createRoom(id: number) {
     const have = new Set([...rows, ...pending].map((r) => r.id));
     for (const m of msgs) {
       if (have.has(m.id) || log.byId.has(m.id) || Date.parse(m.at) < since) continue;
+      if (m.user.id === auth.get().me?.id) outbox.arrived(m);
       logMessage(m);
       enqueue({ t: "add", row: msgRow(m) });
     }
@@ -332,6 +383,8 @@ function createRoom(id: number) {
     const my = ++seq;
     if (prev) api.chatLeave(prev.channelId).catch(() => {});
     queue = [];
+    gone.clear();
+    outbox.reset();
     dropWaiting();
     resetLog(t?.channelId ?? null);
     feed.reset();
@@ -440,10 +493,10 @@ function createRoom(id: number) {
     for (const line of modesText(prev, next)) sys(line);
   }
 
-  function markDeleted(channelId: number, id: string) {
+  function markDeleted(channelId: number, id: string, fate: Fate = { by: "you", rules: [] }) {
     if (!mine(channelId)) return;
     logDeleted(id);
-    enqueue({ t: "delete", id });
+    enqueue({ t: "delete", id, fate });
   }
 
   function listen() {
@@ -464,11 +517,19 @@ function createRoom(id: number) {
           if (prefs.get().chatSound) chime();
         };
         // Your own words should appear when you send them, not when the video catches up.
-        if (p.message.user.id === auth.get().me?.id) add();
-        else atVideoTime(add);
+        if (p.message.user.id === auth.get().me?.id) {
+          outbox.arrived(p.message);
+          add();
+        } else atVideoTime(add);
       }),
       on("chat:deleted", (p) => {
-        if (mine(p.channelId)) atVideoTime(() => markDeleted(p.channelId, p.messageId));
+        if (!mine(p.channelId)) return;
+        const remove = () => markDeleted(p.channelId, p.messageId, { by: p.automatic ? "automatic" : "person", rules: p.rules });
+        if (log.byId.get(p.messageId)?.m.user.id === auth.get().me?.id) remove();
+        else atVideoTime(remove);
+      }),
+      on("chat:withheld", (p) => {
+        if (mine(p.channelId)) outbox.withheld(p.clientRef);
       }),
       on("chat:userBanned", (p) => {
         if (!mine(p.channelId)) return;
@@ -531,6 +592,7 @@ function createRoom(id: number) {
 
   return {
     id, chat, log, logVersion, tools, setTarget, setPaused, retryChat, applyModes, applyOwnBan, markDeleted, listen,
+    sending, accepted: outbox.accepted, refused: outbox.cancel,
     links: feed.links, dismissLink: feed.dismissLink, clearLinks: feed.clearLinks, markOpened: feed.markOpened,
     promote: feed.promote, clearOpened: feed.clearOpened, setAccepting: feed.setAccepting,
     events: strip.events, countFollowers: strip.countFollowers, onEvent: strip.onEvent,

@@ -413,7 +413,8 @@ export function playLive(channel: Channel) {
   if (prefs.get().autoTheater) player.set({ theater: true });
 }
 
-export async function playVod(channel: PlayChannel, vod: Vod) {
+/** `from`: seconds, ahead of where you left off. */
+export async function playVod(channel: PlayChannel, vod: Vod, from?: number) {
   const pc = toPlayChannel(channel);
   const seq = begin({ kind: "vod", channel: pc, vod }, vod.thumbnail);
   addRecent({
@@ -431,7 +432,7 @@ export async function playVod(channel: PlayChannel, vod: Vod) {
     if (seq !== loadSeq) return;
     const saved = library.get().progress[vod.id];
     const dur = src.durationMs / 1000;
-    const startAt = saved && saved.t > 10 && saved.t < dur - 30 ? saved.t : undefined;
+    const startAt = from !== undefined && from < dur ? from : saved && saved.t > 10 && saved.t < dur - 30 ? saved.t : undefined;
     player.set({ duration: dur || player.get().duration });
     attachHls(src.playbackUrl, seq, { live: false, startAt });
   } catch (e) {

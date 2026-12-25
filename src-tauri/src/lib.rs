@@ -1,6 +1,7 @@
 mod auth;
 mod commands;
 mod grabs;
+mod links;
 mod media;
 mod network;
 mod updates;
@@ -45,7 +46,12 @@ const SHOW_FALLBACK: Duration = Duration::from_secs(3);
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    // A development build runs beside the installed app and leaves its links alone.
+    if !cfg!(debug_assertions) {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _| links::from_second_start(app, args)));
+    }
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -88,7 +94,11 @@ pub fn run() {
             auth::restore(&state, &app.config().identifier);
             app.manage(state);
             app.manage(updates::Updates::default());
+            app.manage(links::from_start());
             if !cfg!(debug_assertions) {
+                if let Err(e) = links::register() {
+                    log::warn!("kickflex: links are not registered: {e}");
+                }
                 updates::start(app.handle());
             }
 
@@ -124,6 +134,9 @@ pub fn run() {
             commands::vod_source,
             commands::channel_clips,
             commands::clip_source,
+            commands::clip_get,
+            commands::vod_get,
+            links::link_take,
             commands::livestreams,
             commands::categories_top,
             commands::search,

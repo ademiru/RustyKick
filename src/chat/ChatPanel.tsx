@@ -175,7 +175,7 @@ function MessageList({ actions, personal, rows: all, pending = 0, paused, histor
     return all.filter((r) => {
       if (r.kind === "mod") return notices && !(r.at === personal && r.action !== "unban" && r.user.toLowerCase() === actions.me?.toLowerCase());
       if (r.kind === "activity") return activity && !(r.a.user && users.includes(r.a.user.toLowerCase()));
-      return r.kind === "sys" ? notices || !!r.link : !isFiltered(r.m, f);
+      return r.kind === "sys" ? notices || !!r.link : r.m.user.username.toLowerCase() === actions.me?.toLowerCase() || !isFiltered(r.m, f);
     });
   }, [all, users, words, bots, commands, notices, activity, personal, actions.me]);
   const rows = useMemo(() => {
@@ -427,13 +427,16 @@ function Composer({
     setCaret(-1);
     setText("");
     setReply(null);
-    const job = line.current.then(() => api.chatSend(channelId, content, reply?.id));
+    const ref = room.sending(content, reply);
+    const job = line.current.then(() => api.chatSend(channelId, content, ref, reply?.id));
     line.current = job.catch(() => {});
     try {
       await job;
+      room.accepted(ref);
       if (!input.current) return;
       if (slow) setCooldown(slow);
     } catch (e) {
+      room.refused(ref);
       if (!input.current) return;
       if (input.current.value) setFailed({ text, reply });
       else {
@@ -444,14 +447,19 @@ function Composer({
       if (err.kind === "rateLimited") toast(t("You're sending messages too fast. Wait a moment.", "Çok hızlı yazıyorsun, biraz bekle."));
       else if (err.kind === "blocked" || err.kind === "invalid") {
         const detail = err.message.toLowerCase();
-        if (detail.includes("follower")) toast(t("Only followers can chat in this channel.", "Bu kanalda yalnızca takipçiler yazabilir."));
+        const why = err.message.replace(/^HTTP \d+(: )?/, "");
+        if (detail.includes("no_links")) toast(t("This chat doesn't allow links.", "Bu sohbette bağlantı paylaşılamıyor."));
+        else if (detail.includes("special_char")) toast(t("Too many special characters for this chat.", "Bu sohbet için çok fazla özel karakter var."));
+        else if (detail.includes("account_age")) toast(t("Your account is too new for this chat.", "Hesabın bu sohbet için henüz çok yeni."));
+        else if (detail.includes("original_message")) toast(t("The message you replied to is gone.", "Yanıtladığın mesaj artık yok."));
+        else if (detail.includes("follower")) toast(t("Only followers can chat in this channel.", "Bu kanalda yalnızca takipçiler yazabilir."));
         else if (detail.includes("subscriber")) toast(t("Only subscribers can chat in this channel.", "Bu kanalda yalnızca aboneler yazabilir."));
         else if (detail.includes("emote")) toast(t("Check this channel's emote restrictions.", "Kanalın emote kısıtlamalarını kontrol et."));
         else if (detail.includes("slow")) toast(t("Slow mode is on. Wait a moment.", "Yavaş mod açık. Biraz bekle."));
         else if (detail.includes("banned")) {
           refreshStanding(slug);
           toast(t("You can't send messages in this channel.", "Bu kanalda mesaj gönderme iznin yok."));
-        } else toast(t("Kick rejected your message. It's still in your draft.", "Kick mesajı reddetti. Mesajın taslakta kaldı."));
+        } else toast(t("Kick rejected your message. It's still in your draft.", "Kick mesajı reddetti. Mesajın taslakta kaldı.") + (why ? ` (${why})` : ""));
       } else handleSessionError(err, t("Couldn't send message", "Mesaj gönderilemedi"));
     } finally {
       setSending((n) => n - 1);

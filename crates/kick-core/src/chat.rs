@@ -36,8 +36,9 @@ impl Kick {
         map_vod_chat(&v, start)
     }
 
-    pub async fn chat_send(&self, channel_id: u64, content: &str, reply_to: Option<&str>) -> Result<()> {
-        let (url, body) = send_request(channel_id, content, reply_to)?;
+    /// `client_ref` (a UUID) comes back with the message, or with Kick's word that it was withheld.
+    pub async fn chat_send(&self, channel_id: u64, content: &str, client_ref: &str, reply_to: Option<&str>) -> Result<()> {
+        let (url, body) = send_request(channel_id, content, client_ref, reply_to)?;
         let token = self.require_session()?;
         // Never retry an ambiguous POST: the first copy may already be in chat.
         let v = self.http.send(Method::POST, &url, Some(&body), Some(&token)).await?;
@@ -45,7 +46,7 @@ impl Kick {
     }
 }
 
-fn send_request(channel_id: u64, content: &str, reply_to: Option<&str>) -> Result<(String, Value)> {
+fn send_request(channel_id: u64, content: &str, client_ref: &str, reply_to: Option<&str>) -> Result<(String, Value)> {
     let content = content.trim();
     if content.is_empty() {
         return Err(ApiError::invalid("empty message"));
@@ -53,13 +54,14 @@ fn send_request(channel_id: u64, content: &str, reply_to: Option<&str>) -> Resul
     if content.chars().count() > MAX_MESSAGE_CHARS {
         return Err(ApiError::invalid(format!("messages are limited to {MAX_MESSAGE_CHARS} characters")));
     }
+    let client_ref = uuid::Uuid::parse_str(client_ref).map_err(|_| ApiError::invalid("invalid message reference"))?;
     let mut url = format!("{WEB}/api/v1/channels/{channel_id}/chat/messages");
     if let Some(id) = reply_to {
         let id = check_segment("message id", id)?;
         url.push_str(&format!("/{id}/reply"));
     }
     Ok((url, serde_json::json!({
-        "client_ref": uuid::Uuid::new_v4().to_string(),
+        "client_ref": client_ref.to_string(),
         "content": content,
     })))
 }
@@ -141,6 +143,7 @@ fn message_at(v: &Value, at_time: String) -> Option<ChatMessage> {
         badges,
         reply_to,
         tokens: tokenize(at(v, "/content").as_str().unwrap_or_default()),
+        client_ref: str_at(&metadata, "/message_ref"),
     })
 }
 
@@ -199,17 +202,18 @@ mod tests {
 
     #[test]
     fn channel_send_and_reply() {
-        let (url, first) = send_request(25602397, "  merhaba [emote:1:x]  ", None).unwrap();
+        const REF: &str = "2e3383f7-bab7-4661-9aaa-7cf20865c5c1";
+        let (url, first) = send_request(25602397, "  merhaba [emote:1:x]  ", REF, None).unwrap();
         assert_eq!(url, "https://web.kick.com/api/v1/channels/25602397/chat/messages");
         assert_eq!(first["content"], "merhaba [emote:1:x]");
-        assert_eq!(uuid::Uuid::parse_str(first["client_ref"].as_str().unwrap()).unwrap().get_version_num(), 4);
-        let (reply, second) = send_request(25602397, "yanıt", Some("msg-1")).unwrap();
+        assert_eq!(first["client_ref"], REF);
+        let (reply, _) = send_request(25602397, "yanıt", REF, Some("msg-1")).unwrap();
         assert_eq!(reply, format!("{url}/msg-1/reply"));
-        assert_ne!(first["client_ref"], second["client_ref"]);
-        assert!(send_request(1, "hi", Some("../path")).is_err());
-        assert!(send_request(1, "  ", None).is_err());
-        assert!(send_request(1, &"ş".repeat(501), None).is_err());
-        assert_eq!(send_request(1, &"ş".repeat(500), None).unwrap().1["content"], "ş".repeat(500));
+        assert!(send_request(1, "hi", REF, Some("../path")).is_err());
+        assert!(send_request(1, "hi", "not-a-uuid", None).is_err());
+        assert!(send_request(1, "  ", REF, None).is_err());
+        assert!(send_request(1, &"ş".repeat(501), REF, None).is_err());
+        assert_eq!(send_request(1, &"ş".repeat(500), REF, None).unwrap().1["content"], "ş".repeat(500));
     }
 
     #[test]
@@ -246,6 +250,7 @@ mod tests {
         let line = include_str!("../tests/fixtures/realtime.jsonl").lines().next().unwrap();
         let push: Value = serde_json::from_str(line).unwrap();
         let message = map_message(&json_of(at(&push, "/push/pub/data/data"))).unwrap();
+        assert_eq!(message.client_ref.as_deref(), Some("1797559070061"));
         let badges = &message.badges;
         assert_eq!((badges[0].kind.as_str(), badges[0].count), ("level", Some(29)));
         assert_eq!(badges[1].kind, "DEDsafioNutria");

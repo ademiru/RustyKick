@@ -19,6 +19,10 @@
 
 **Command bar.** Press `Ctrl+K`. It lists live channels you follow, finds channels and categories as you type, and runs commands such as `theater`, `record` or `oled`. `Ctrl+Enter` opens a result in a new tab.
 
+**Kick links.** Paste a kick.com address into the command bar or anywhere on the page (`Ctrl+V`) and the channel, clip, past broadcast or category opens at once. Kick links you click in chat and **About** open in KickFlex too; `Ctrl`+click or middle click uses a new tab, and the right-click menu offers the browser. Turn this off in **Settings → Appearance → Kick links**. In streamer mode links open in the browser.
+
+**From your browser.** Press **Settings → Appearance → Button for your browser → Copy**, then create a bookmark in your browser and paste it as the address. Clicking that bookmark on a Kick page pauses the video there and opens the page in KickFlex. `kickflex://channelname` addresses work as well.
+
 **Bell and level.** The bell keeps live alerts, mentions in open chats and chest prizes. The level button shows XP, streak and chests.
 
 **Home.** Use **Arrange Home** to reorder shelves. Channels with up to 100 viewers that match your filters get their own shelf.
@@ -52,6 +56,7 @@ Multi-view plays up to six streams. Click a picture, or press `1`–`6`, to hear
 - **Settings → Chat → Framed messages** puts moderator messages in a labelled frame, and those of the broadcaster, VIPs, subscribers and others if you pick them. Off by default.
 - A message shows about three badges; point at **+2** to see the rest. **Settings → Chat → Badges per message** changes that.
 - Redeemed rewards, new and gifted subs, KICKs and raids appear in chat.
+- If a message of yours never appears or is deleted, you still see it, with what happened: Kick blocked it, automatic moderation (with the rule, if Kick names it) or a moderator deleted it, or Kick gave no reason.
 - If you are banned, timed out or blocked by a chat mode, the message field says so as soon as you enter.
 - Click your channel points under the player to spend them on the streamer's rewards.
 

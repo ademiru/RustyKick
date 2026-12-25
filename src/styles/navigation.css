@@ -192,15 +192,46 @@
 .rail-pin { display: flex; align-items: center; }
 .rail-pin .rk-channel { min-width: 0; flex: 1; }
 .rail-pin .reorder-grip { width: 20px; }
-/* The ring alone says live here; the viewer count sits right beside it. */
-.sidebar .rk-channel .avatar[data-on-air]::before { inset: -3px; border: 1.5px solid var(--accent); mask: none; }
-.sidebar .rk-channel .on-air { display: none; }
+/* Live is red here: a ring on the picture and a tag holding the viewer count.
+   The compact rail has no room for the tag, so the picture carries a dot. */
+.sidebar .rk-channel .avatar[data-on-air]::before { inset: -3px; }
+:is(.sidebar .rk-channel, .search-hit) .on-air { display: none; }
+[data-compact] .sidebar .rk-channel .on-air {
+  display: block;
+  left: auto;
+  right: -5px;
+  bottom: -4px;
+  translate: none;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-color: var(--s0);
+  border-radius: 50%;
+  font-size: 0;
+}
+.sidebar .rk-live {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--r4);
+  background: color-mix(in srgb, var(--live) 20%, transparent);
+  color: var(--t1);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sidebar .rk-channel[data-offline] .avatar { filter: grayscale(1); opacity: .5; }
+.sidebar .rk-channel[data-offline]:not([aria-current]) strong { color: var(--t3); }
+.sidebar .rk-channel[data-offline] .rk-channel-info > span { color: var(--t3); }
 [data-compact] .sidebar :is(.rk-channel, .rk-destination, .rail-toggle, .rk-more) {
   justify-content: center;
   width: 100%;
   padding-inline: 0;
 }
-[data-compact] .sidebar :is(.rk-channel-info, .rk-count, .rk-destination span, .reorder-grip, h2.rk-rail-heading, .rk-rail-heading .ibtn) { display: none; }
+[data-compact] .sidebar :is(.rk-channel-info, .rk-live, .rk-count, .rk-destination span, .reorder-grip, h2.rk-rail-heading, .rk-rail-heading .ibtn) { display: none; }
 [data-compact] .sidebar :is(.rk-rail-heading, .rk-rail-heading button, .rk-more) {
   font-size: 0;
   justify-content: center;
@@ -376,7 +407,6 @@
 }
 
 .sidebar .rk-count .live-dot { width: 7px; height: 7px; }
-.sidebar .rk-channel .rk-count { color: var(--t2); }
 
 .sidebar .rk-more {
   padding-inline: 10px;

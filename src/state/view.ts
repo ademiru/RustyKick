@@ -18,6 +18,7 @@ export function enterStreamer(slug: string) {
 }
 
 export const exitStreamer = () => streamer.set({ slug: null });
+export const inStreamer = () => streamer.get().slug !== null;
 
 export function useStreamer() {
   const route = useRoute();

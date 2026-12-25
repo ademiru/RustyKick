@@ -80,6 +80,7 @@ async fn forget(app: &AppHandle) -> Result<(), ApiError> {
         let _ = window.destroy();
     }
     if had_session {
+        state.realtime.viewer(None);
         state.realtime.session_changed();
     }
     emit_changed(app, None);
@@ -114,8 +115,9 @@ pub async fn status(app: &AppHandle) -> Result<Option<Me>, ApiError> {
         state.realtime.session_changed();
     }
     let account = verify_account(|| state.kick.me(), Duration::from_secs(2)).await?;
-    if account.is_none() {
-        forget(app).await?;
+    match &account {
+        Some(me) => state.realtime.viewer(Some(me.id)),
+        None => forget(app).await?,
     }
     Ok(account)
 }
@@ -440,6 +442,7 @@ async fn watch(app: AppHandle, epoch: u64) {
                     return;
                 }
                 state.kick.set_session(Some(token));
+                state.realtime.viewer(Some(me.id));
                 state.realtime.session_changed();
                 emit_changed(&app, Some(&me));
                 let _ = window.destroy();

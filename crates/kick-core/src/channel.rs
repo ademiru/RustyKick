@@ -67,15 +67,27 @@ impl Kick {
 
     /// Finished broadcasts, newest first.
     pub async fn channel_videos(&self, slug: &str) -> Result<Vec<Vod>> {
+        let (web, list) = self.video_lists(slug).await?;
+        Ok(map_videos(&web, &list))
+    }
+
+    /// The finished broadcast a kick.com address names, by either of its ids.
+    pub async fn vod_get(&self, slug: &str, id: &str) -> Result<Vod> {
+        let id = check_segment("video id", id)?;
+        let (web, list) = self.video_lists(slug).await?;
+        find_video(&web, &list, id).ok_or_else(|| ApiError::not_found("video not found"))
+    }
+
+    /// web.kick.com's list has the ids `vod_source` takes (older VODs have another uuid in v2)
+    /// and each VOD's own thumbnail; v2 adds the view counts and category images.
+    async fn video_lists(&self, slug: &str) -> Result<(Value, Value)> {
         let slug = check_segment("slug", slug)?;
         let list = self.http.get(&format!("{KICK}/api/v2/channels/{slug}/videos"), &[], None).await?;
         let Some(channel_id) = list.as_array().and_then(|items| items.iter().find_map(|v| u64_at(v, "/channel_id"))) else {
-            return Ok(Vec::new());
+            return Ok((Value::Null, list));
         };
-        // web.kick.com's list has the ids `vod_source` takes (older VODs have another uuid in v2)
-        // and each VOD's own thumbnail; v2 adds the view counts and category images.
         let web = self.http.get(&format!("{WEB}/api/v1/channels/{channel_id}/videos"), &[], None).await?;
-        Ok(map_videos(&web, &list))
+        Ok((web, list))
     }
 
     /// The running broadcast's recording so far. Not found when the streamer keeps none.
@@ -113,6 +125,12 @@ impl Kick {
         let id = check_segment("clip id", id)?;
         let v = self.http.get(&format!("{KICK}/api/v2/clips/{id}"), &[], None).await?;
         map_clip_source(at(&v, "/clip"))
+    }
+
+    pub async fn clip_get(&self, id: &str) -> Result<Clip> {
+        let id = check_segment("clip id", id)?;
+        let v = self.http.get(&format!("{KICK}/api/v2/clips/{id}"), &[], None).await?;
+        map_clip(at(&v, "/clip")).ok_or_else(|| ApiError::not_found("clip not found"))
     }
 
     pub async fn channel_emotes(&self, slug: &str) -> Result<Vec<EmoteSet>> {
@@ -396,6 +414,19 @@ pub(crate) fn map_videos(web: &Value, v2: &Value) -> Vec<Vod> {
     map_videos_where(web, v2, false)
 }
 
+fn find_video(web: &Value, v2: &Value, id: &str) -> Option<Vod> {
+    let started = || {
+        let v = v2.as_array()?.iter().find(|v| str_at(v, "/video/uuid").as_deref() == Some(id))?;
+        str_at(v, "/start_time").or_else(|| str_at(v, "/created_at")).and_then(|s| parse_time(&s)).map(|t| t.timestamp())
+    };
+    let mut vods = map_videos(web, v2);
+    let index = vods.iter().position(|vod| vod.id == id).or_else(|| {
+        let started = started()?;
+        vods.iter().position(|vod| parse_time(&vod.started_at).is_some_and(|t| t.timestamp() == started))
+    })?;
+    Some(vods.swap_remove(index))
+}
+
 fn map_videos_where(web: &Value, v2: &Value, live: bool) -> Vec<Vod> {
     let details: HashMap<i64, &Value> = v2
         .as_array()
@@ -676,6 +707,20 @@ mod tests {
     }
 
     #[test]
+    fn a_video_is_found_by_either_id() {
+        let (web, v2) = (fixture("videos_web"), fixture("videos_v2"));
+        let found = |id: &str| find_video(&web, &v2, id).map(|vod| vod.id);
+        let recent = "01a2819f-75e8-7a5f-aa76-bbb6d787dd5f";
+        assert_eq!(found(recent).as_deref(), Some(recent));
+        // An older broadcast: its address may carry v2's id, the player needs web's.
+        let old = "01a25d3b-8ed0-7caf-8dd1-42e5aed02af5";
+        assert_eq!(found("9b9cfccc-10b4-4420-9e86-4250702e6f4c").as_deref(), Some(old));
+        assert_eq!(found(old).as_deref(), Some(old));
+        assert_eq!(found("unknown"), None);
+        assert!(find_video(&Value::Null, &Value::Null, recent).is_none());
+    }
+
+    #[test]
     fn clips_from_recording() {
         let v = fixture("clips");
         let clips: Vec<Clip> = at(&v, "/clips").as_array().unwrap().iter().filter_map(map_clip).collect();
@@ -685,6 +730,8 @@ mod tests {
         assert_eq!(clip.channel_slug, "xqc");
         assert!(clip.views > 0 && clip.duration_s > 0);
         assert!(clip.thumbnail.as_deref().unwrap().starts_with("https://clips.kick.com/"));
+        let one = map_clip(at(&fixture("clip"), "/clip")).unwrap();
+        assert!(one.channel_slug == "xqc" && !one.creator.is_empty());
         let source = map_clip_source(at(&fixture("clip"), "/clip")).unwrap();
         assert!(source.video_url.ends_with(".m3u8"));
     }

@@ -18,6 +18,7 @@ import { initXpSession } from "./state/xpSession";
 import { initChatEvents } from "./state/chat";
 import { initLiveWatch } from "./state/live";
 import { initGrabs } from "./state/grabs";
+import { initKickLinks } from "./state/kickLinks";
 import { prefs, usePref } from "./state/prefs";
 import { router, setScroller, useEntry, type Route } from "./state/router";
 import { MultiPage } from "./multi/MultiPage";
@@ -115,7 +116,7 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const offs = [initAuth(), initChatEvents(), initLiveWatch(), initGrabs(), initPresence(), initXpSession(), initTabClicks()];
+    const offs = [initAuth(), initChatEvents(), initLiveWatch(), initGrabs(), initPresence(), initXpSession(), initTabClicks(), initKickLinks()];
     return () => offs.forEach((off) => off());
   }, []);
 

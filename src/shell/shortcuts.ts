@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { closeMenu } from "../ui/Menu";
 import { player, seekBy, setFullscreen, setTheater, setVolume, showVolume, toggleMute, togglePip, togglePlay } from "../state/player";
 import { prefs } from "../state/prefs";
+import { openKick } from "../state/kickLinks";
+import { parseKickLink } from "../lib/kickLink";
 import { saveScreenshot } from "../state/grabs";
 import { exitStreamer, toggleChat } from "../state/view";
 import { multi, setMain, setMultiFull, toggleMainSound } from "../multi/state";
@@ -16,7 +18,7 @@ function typing(t: EventTarget | null) {
 /**
  * Space/K play, M mute, F fullscreen, T theater, P floating window, C chat, S screenshot, ←/→ seek (Shift: 1 s), ↑/↓ volume in theater,
  * Ctrl+T/W new and close tab, Ctrl+Tab next tab, Ctrl+1–9 a tab, 1–6 the main stream of the multi view,
- * Esc leaves fullscreen/theater, Alt+←/→ and mouse back/forward navigate, Ctrl+K / "/" search, F5 refresh.
+ * Ctrl+V outside a text field opens a copied Kick link, Esc leaves fullscreen/theater, Alt+←/→ and mouse back/forward navigate, Ctrl+K / "/" search, F5 refresh.
  */
 export function useShortcuts(streamer: boolean) {
   useEffect(() => {
@@ -127,11 +129,19 @@ export function useShortcuts(streamer: boolean) {
         forward();
       }
     };
+    const paste = (e: ClipboardEvent) => {
+      const target = !streamer && !typing(e.target) && parseKickLink(e.clipboardData?.getData("text/plain") ?? "");
+      if (!target) return;
+      e.preventDefault();
+      openKick(target);
+    };
     window.addEventListener("keydown", key);
     window.addEventListener("mouseup", mouse);
+    window.addEventListener("paste", paste);
     return () => {
       window.removeEventListener("keydown", key);
       window.removeEventListener("mouseup", mouse);
+      window.removeEventListener("paste", paste);
     };
   }, [streamer]);
 }

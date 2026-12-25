@@ -6,8 +6,8 @@ import { useQuery } from "../lib/query";
 import { useStore } from "../lib/store";
 import { useAuthReady, useMe } from "../state/auth";
 import { library } from "../state/library";
-import { playClip, usePlayer, withChannel } from "../state/player";
-import { navigate } from "../state/router";
+import { openClip } from "../state/kickLinks";
+import { usePlayer } from "../state/player";
 import { ClipTile } from "../ui/cards";
 import { EmptyState, ErrorState, PageHeader, SignInLine } from "../ui/common";
 import { Page, TileSkeletons, useFollowed } from "./shared";
@@ -20,13 +20,6 @@ const TIMES: { value: ClipTime; label: string }[] = [
 ];
 
 const MAX_CHANNELS = 10;
-
-export function playClipOf(clip: Clip) {
-  void withChannel(clip.channelSlug, (ch) => {
-    void playClip(ch, clip);
-    navigate({ name: "channel", slug: ch.slug });
-  });
-}
 
 export function Clips() {
   const me = useMe();
@@ -117,7 +110,7 @@ export function Clips() {
                 clip={c}
                 current={current === c.id}
                 showChannel={names.get(c.channelSlug) ?? c.channelSlug}
-                onPlay={() => playClipOf(c)}
+                onPlay={() => openClip(c)}
               />
             ))
           ) : (

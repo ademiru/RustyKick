@@ -361,26 +361,28 @@ kbd {
   color: var(--t3);
 }
 
-/* On air: the ring opens at the top right and the live dot sits in the gap. */
+/* On air: a red ring with a live tag at its foot. */
 .avatar[data-on-air]::before {
   content: "";
   position: absolute;
-  inset: -5px;
-  border: 2px solid var(--accent);
+  inset: -4px;
+  border: 2px solid var(--live);
   border-radius: 50%;
-  mask: radial-gradient(circle at 85.4% 14.6%, transparent 10px, #000 10.5px);
 }
 
 .on-air {
   position: absolute;
-  left: calc(85.4% + 3.5px);
-  top: calc(14.6% - 3.5px);
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
-  border-radius: 50%;
+  left: 50%;
+  bottom: -9px;
+  translate: -50% 0;
+  padding: 0 5px;
+  border: 2px solid var(--s1);
+  border-radius: var(--r6);
   background: var(--live);
-  animation: live-ring 2s var(--ease) infinite;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 15px;
 }
 
 .avatar-live {
@@ -1662,9 +1664,22 @@ kbd {
   box-shadow: inset 2px 0 0 #8fa9cf;
 }
 
-.msg[data-deleted] .msg-text {
+.msg[data-deleted]:not([data-own]) .msg-text {
   opacity: 0.45;
 }
+
+.msg[data-deleted][data-own] .msg-text { color: var(--t3); }
+
+.msg-fate {
+  display: flex;
+  gap: 5px;
+  color: color-mix(in srgb, var(--live), white 38%);
+  font-size: max(11px, .88em);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.msg-fate .icon { flex: none; margin-top: .15em; }
 
 .msg-time {
   margin-right: 6px;
@@ -2725,7 +2740,7 @@ kbd {
   color: var(--t4);
 }
 
-.msg[data-deleted] .msg-name {
+.msg[data-deleted]:not([data-own]) .msg-name {
   opacity: 0.5;
 }
 

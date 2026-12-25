@@ -19,12 +19,14 @@ VIAddVersionKey "LegalCopyright" "KickFlex"
   !define START "${SANDBOX}\Start"
   !define DESK "${SANDBOX}\Desktop"
   !define KEY "Software\RustyKick-Setup-Test-${TEST_ID}"
+  !define LINKS "${KEY}\kickflex"
   !define MUTEX "Local\RustyKick-Setup-${TEST_ID}"
 !else
   !define ROOT "$LOCALAPPDATA\Programs\RustyKick"
   !define START "$SMPROGRAMS"
   !define DESK "$DESKTOP"
   !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RustyKick"
+  !define LINKS "Software\Classes\kickflex"
   !define MUTEX "Local\RustyKick-Setup"
 !endif
 !define APP "$INSTDIR\RustyKick.exe"
@@ -121,6 +123,11 @@ Section "Uninstall"
   Delete "${START}\RustyKick.lnk"
   Delete "${DESK}\RustyKick.lnk"
   IfErrors failed
+  ; The app registers its links itself. Another copy may own them by now.
+  ReadRegStr $0 HKCU "${LINKS}\shell\open\command" ""
+  StrCmp $0 '"${APP}" "%1"' 0 +2
+  DeleteRegKey HKCU "${LINKS}"
+  ClearErrors
   DeleteRegKey HKCU "${KEY}"
   IfErrors failed
   Delete "${REMOVE}"

@@ -111,7 +111,16 @@ fn map_activity(event: &str, feed: &str, data: &Value) -> Option<Activity> {
 #[derive(Debug, Clone, PartialEq)]
 pub enum RealtimeEvent {
     Message { channel_id: u64, message: ChatMessage },
-    Deleted { channel_id: u64, message_id: String },
+    Deleted {
+        channel_id: u64,
+        message_id: String,
+        /// Kick's own moderation took it down, not a person.
+        automatic: bool,
+        /// Kick's names for the rules it broke, e.g. `hate` or `spam`.
+        rules: Vec<String>,
+    },
+    /// Kick accepted the viewer's own message but kept it from the chat; only the viewer is told.
+    Withheld { channel_id: u64, client_ref: String },
     UserBanned {
         channel_id: u64,
         username: String,
@@ -139,6 +148,7 @@ impl RealtimeEvent {
         match self {
             Self::Message { .. } => "chat:message",
             Self::Deleted { .. } => "chat:deleted",
+            Self::Withheld { .. } => "chat:withheld",
             Self::UserBanned { .. } => "chat:userBanned",
             Self::UserUnbanned { .. } => "chat:userUnbanned",
             Self::Cleared { .. } => "chat:cleared",
@@ -155,7 +165,10 @@ impl RealtimeEvent {
     pub fn payload(&self) -> Value {
         match self {
             Self::Message { channel_id, message } => json!({ "channelId": channel_id, "message": message }),
-            Self::Deleted { channel_id, message_id } => json!({ "channelId": channel_id, "messageId": message_id }),
+            Self::Deleted { channel_id, message_id, automatic, rules } => {
+                json!({ "channelId": channel_id, "messageId": message_id, "automatic": automatic, "rules": rules })
+            }
+            Self::Withheld { channel_id, client_ref } => json!({ "channelId": channel_id, "clientRef": client_ref }),
             Self::UserBanned { channel_id, username, permanent, expires_at, minutes, moderator, reason } => json!({
                 "channelId": channel_id, "username": username, "permanent": permanent,
                 "expiresAt": expires_at, "minutes": minutes, "moderator": moderator,
@@ -187,6 +200,7 @@ enum Command {
     Leave { channel_id: u64 },
     LeaveAll,
     Staff { channel_id: u64, staff: bool },
+    Viewer { user_id: Option<u64> },
     SessionChanged,
 }
 
@@ -206,6 +220,7 @@ impl Realtime {
             commands: receiver,
             chats: BTreeMap::new(),
             staff: HashSet::new(),
+            viewer: None,
             states: HashMap::new(),
             client_id: new_client_id(),
             failures: 0,
@@ -227,6 +242,11 @@ impl Realtime {
     /// Whether the viewer runs or moderates a channel. Kick names new followers only to them.
     pub fn staff(&self, channel_id: u64, staff: bool) {
         let _ = self.commands.send(Command::Staff { channel_id, staff });
+    }
+
+    /// Who is signed in. Kick reports messages it withheld on a feed of the viewer's own.
+    pub fn viewer(&self, user_id: Option<u64>) {
+        let _ = self.commands.send(Command::Viewer { user_id });
     }
 
     /// Leaves every chat (the UI that joined them is gone, e.g. the page reloaded).
@@ -255,9 +275,38 @@ fn feeds(channel_id: u64, chatroom_id: u64) -> [String; 5] {
     ]
 }
 
-/// The channel's own events; Kick signs a token for it only for the channel's staff.
-fn staff_feed(channel_id: u64) -> String {
-    format!("private-channel_{channel_id}")
+/// A feed that needs a token Kick signs for this session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Private {
+    /// A channel's own events, only for its staff.
+    Staff(u64),
+    /// The viewer's own events, whatever channel they are about.
+    Viewer(u64),
+}
+
+impl Private {
+    fn feed(self) -> String {
+        match self {
+            Self::Staff(channel_id) => format!("private-channel_{channel_id}"),
+            Self::Viewer(user_id) => format!("private-{user_id}"),
+        }
+    }
+
+    fn parse(feed: &str) -> Option<Self> {
+        let name = feed.strip_prefix("private-")?;
+        match name.strip_prefix("channel_") {
+            Some(id) => id.parse().ok().map(Self::Staff),
+            None => name.parse().ok().map(Self::Viewer),
+        }
+    }
+
+    /// What the feed is filed under; the viewer's belongs to no channel, so leaving one keeps it.
+    fn channel(self) -> u64 {
+        match self {
+            Self::Staff(channel_id) => channel_id,
+            Self::Viewer(_) => 0,
+        }
+    }
 }
 
 /// Centrifugo's disconnect codes 3500–3999 and 4500–4999 mean "don't reconnect as before".
@@ -284,7 +333,7 @@ enum Outcome {
 
 enum Pending {
     Subscribe { feed: String },
-    StaffRefresh { channel_id: u64 },
+    PrivateRefresh { feed: Private },
     Refresh,
     Unsubscribe,
 }
@@ -302,7 +351,7 @@ struct Conn {
     last_frame: Instant,
     refresh_at: Option<Instant>,
     refreshing: bool,
-    staff_tokens: mpsc::UnboundedSender<(u64, String)>,
+    private_tokens: mpsc::UnboundedSender<(Private, String)>,
 }
 
 impl Conn {
@@ -369,6 +418,8 @@ struct Driver {
     chats: BTreeMap<u64, u64>,
     /// Channels the viewer runs or moderates, joined or not.
     staff: HashSet<u64>,
+    /// The signed-in viewer's user id.
+    viewer: Option<u64>,
     /// Last state announced per chat.
     states: HashMap<u64, ChatState>,
     client_id: String,
@@ -480,6 +531,10 @@ impl Driver {
                 self.set_staff(channel_id, staff);
                 None
             }
+            Command::Viewer { user_id } => {
+                self.viewer = user_id;
+                None
+            }
             Command::SessionChanged => None,
         }
     }
@@ -492,23 +547,30 @@ impl Driver {
         }
     }
 
-    /// Asks for the token of a channel's staff feed; `connection` subscribes, or renews, once it is here.
-    fn request_staff_token(&self, conn: &Conn, channel_id: u64, after: Duration) {
-        if !self.staff.contains(&channel_id) || !self.chats.contains_key(&channel_id) {
+    fn wants(&self, feed: Private) -> bool {
+        match feed {
+            Private::Staff(channel_id) => self.staff.contains(&channel_id) && self.chats.contains_key(&channel_id),
+            Private::Viewer(user_id) => self.viewer == Some(user_id),
+        }
+    }
+
+    /// Asks for the token of a private feed; `connection` subscribes, or renews, once it is here.
+    fn request_token(&self, conn: &Conn, feed: Private, after: Duration) {
+        if !self.wants(feed) {
             return;
         }
         let kick = self.kick.clone();
-        let tx = conn.staff_tokens.clone();
+        let tx = conn.private_tokens.clone();
         tokio::spawn(async move {
             tokio::select! {
                 _ = tx.closed() => return,
                 _ = tokio::time::sleep(after) => {}
             }
-            match staff_token(&kick, channel_id).await {
+            match private_token(&kick, feed).await {
                 Ok(token) => {
-                    let _ = tx.send((channel_id, token));
+                    let _ = tx.send((feed, token));
                 }
-                Err(err) => log::info!("no staff feed for channel {channel_id}: {err}"),
+                Err(err) => log::info!("no token for {feed:?}: {err}"),
             }
         });
     }
@@ -531,8 +593,8 @@ impl Driver {
     }
 
     async fn connection(&mut self) -> Outcome {
-        let (staff_tx, mut staff_rx) = mpsc::unbounded_channel();
-        let mut conn = match self.connect(staff_tx).await {
+        let (private_tx, mut private_rx) = mpsc::unbounded_channel();
+        let mut conn = match self.connect(private_tx).await {
             Ok(conn) => conn,
             Err(failure) => return Outcome::Failed(failure),
         };
@@ -540,7 +602,10 @@ impl Driver {
         let mut subscribe = Vec::new();
         for (channel_id, chatroom_id) in chats {
             subscribe.extend(conn.subscribe_commands(channel_id, chatroom_id));
-            self.request_staff_token(&conn, channel_id, Duration::ZERO);
+            self.request_token(&conn, Private::Staff(channel_id), Duration::ZERO);
+        }
+        if let Some(user_id) = self.viewer {
+            self.request_token(&conn, Private::Viewer(user_id), Duration::ZERO);
         }
         if let Err(failure) = conn.send(&subscribe).await {
             return Outcome::Failed(failure);
@@ -605,12 +670,20 @@ impl Driver {
                         if let Err(failure) = conn.send(&commands).await {
                             return Outcome::Failed(failure);
                         }
-                        self.request_staff_token(&conn, channel_id, Duration::ZERO);
+                        self.request_token(&conn, Private::Staff(channel_id), Duration::ZERO);
+                    }
+                    Some(Command::Viewer { user_id }) => {
+                        self.viewer = user_id;
+                        if let Some(feed) = user_id.map(Private::Viewer)
+                            && !conn.feeds.contains_key(&feed.feed())
+                        {
+                            self.request_token(&conn, feed, Duration::ZERO);
+                        }
                     }
                     Some(Command::Staff { channel_id, staff }) => {
                         self.set_staff(channel_id, staff);
-                        if !conn.feeds.contains_key(&staff_feed(channel_id)) {
-                            self.request_staff_token(&conn, channel_id, Duration::ZERO);
+                        if !conn.feeds.contains_key(&Private::Staff(channel_id).feed()) {
+                            self.request_token(&conn, Private::Staff(channel_id), Duration::ZERO);
                         }
                     }
                     Some(Command::Leave { channel_id }) => {
@@ -628,14 +701,14 @@ impl Driver {
                         }
                     }
                 },
-                Some((channel_id, token)) = staff_rx.recv() => {
-                    if !self.chats.contains_key(&channel_id) {
+                Some((private, token)) = private_rx.recv() => {
+                    if !self.wants(private) {
                         continue;
                     }
-                    let feed = staff_feed(channel_id);
-                    let command = if conn.feeds.insert(feed.clone(), channel_id).is_some() {
+                    let feed = private.feed();
+                    let command = if conn.feeds.insert(feed.clone(), private.channel()).is_some() {
                         let body = json!({ "sub_refresh": { "channel": feed, "token": token } });
-                        conn.command(Pending::StaffRefresh { channel_id }, body)
+                        conn.command(Pending::PrivateRefresh { feed: private }, body)
                     } else {
                         let body = json!({ "subscribe": { "channel": feed, "token": token } });
                         conn.command(Pending::Subscribe { feed }, body)
@@ -680,7 +753,7 @@ impl Driver {
         }
     }
 
-    async fn connect(&mut self, staff_tokens: mpsc::UnboundedSender<(u64, String)>) -> std::result::Result<Conn, Failure> {
+    async fn connect(&mut self, private_tokens: mpsc::UnboundedSender<(Private, String)>) -> std::result::Result<Conn, Failure> {
         let channel_id = *self.chats.keys().next().ok_or(Failure::Retry)?;
         let url = connection_url(&self.kick, channel_id, &self.client_id).await.map_err(|err| {
             log::warn!("realtime connection request failed: {err}");
@@ -714,7 +787,7 @@ impl Driver {
             last_frame: Instant::now(),
             refresh_at: None,
             refreshing: false,
-            staff_tokens,
+            private_tokens,
         };
         conn.send(&[json!({ "id": 1, "connect": { "token": token, "name": "js" } })]).await?;
 
@@ -752,9 +825,9 @@ impl Driver {
         }
     }
 
-    fn renew_staff_token(&self, conn: &Conn, channel_id: u64, granted: &Value) {
+    fn renew_token(&self, conn: &Conn, feed: Private, granted: &Value) {
         if let (true, Some(ttl)) = (bool_at(granted, "/expires"), u64_at(granted, "/ttl")) {
-            self.request_staff_token(conn, channel_id, Duration::from_secs(ttl).saturating_sub(REFRESH_MARGIN).max(Duration::from_secs(5)));
+            self.request_token(conn, feed, Duration::from_secs(ttl).saturating_sub(REFRESH_MARGIN).max(Duration::from_secs(5)));
         }
     }
 
@@ -788,11 +861,11 @@ impl Driver {
         } else if let Some(unsub) = push.get("unsub") {
             let code = u64_at(unsub, "/code").unwrap_or(0);
             if let Some(&channel_id) = conn.feeds.get(&feed) {
-                if feed.starts_with("private-") {
-                    // Its token is spent; a new one also says whether the viewer is still staff.
+                if let Some(private) = Private::parse(&feed) {
+                    // Its token is spent; a new one also says whether the viewer may still read it.
                     conn.feeds.remove(&feed);
                     if (2500..=2999).contains(&code) && conn.resubscribed.insert(feed) {
-                        self.request_staff_token(conn, channel_id, Duration::from_secs(1));
+                        self.request_token(conn, private, Duration::from_secs(1));
                     }
                     return Ok(());
                 }
@@ -827,8 +900,11 @@ impl Driver {
                     conn.feeds.remove(&feed);
                     return Ok(());
                 }
-                if feed.starts_with("private-") {
-                    self.renew_staff_token(conn, channel_id, at(reply, "/subscribe"));
+                if let Some(private) = Private::parse(&feed) {
+                    self.renew_token(conn, private, at(reply, "/subscribe"));
+                    if let Private::Viewer(_) = private {
+                        log::info!("listening for withheld messages");
+                    }
                 }
                 if feed.ends_with(".v2") {
                     self.failures = 0;
@@ -836,12 +912,12 @@ impl Driver {
                     self.announce(channel_id, ChatState::Connected);
                 }
             }
-            Pending::StaffRefresh { channel_id } => {
+            Pending::PrivateRefresh { feed } => {
                 if let Some(error) = error {
-                    log::info!("staff feed of channel {channel_id} not renewed: {error}");
-                    conn.feeds.remove(&staff_feed(channel_id));
+                    log::info!("{feed:?} not renewed: {error}");
+                    conn.feeds.remove(&feed.feed());
                 } else {
-                    self.renew_staff_token(conn, channel_id, at(reply, "/sub_refresh"));
+                    self.renew_token(conn, feed, at(reply, "/sub_refresh"));
                 }
             }
             Pending::Refresh => {
@@ -928,11 +1004,11 @@ async fn connection_token(kick: &Kick, client_id: &str) -> Result<String> {
     str_at(&v, "/data/token").ok_or_else(|| ApiError::internal("no realtime token"))
 }
 
-async fn staff_token(kick: &Kick, channel_id: u64) -> Result<String> {
+async fn private_token(kick: &Kick, feed: Private) -> Result<String> {
     let session = kick.require_session()?;
-    let body = json!({ "channel": staff_feed(channel_id) });
+    let body = json!({ "channel": feed.feed() });
     let v = kick.http.send(Method::POST, &format!("{WEB}/api/v1/realtime/auth/channel"), Some(&body), Some(&session)).await?;
-    str_at(&v, "/data/token").ok_or_else(|| ApiError::internal("no channel token"))
+    str_at(&v, "/data/token").ok_or_else(|| ApiError::internal("no feed token"))
 }
 
 /// Maps one publication to contract events. Kick's envelope is `{event, data}` with `data` a JSON string.
@@ -945,8 +1021,17 @@ pub(crate) fn map_publication(channel_id: u64, feed: &str, envelope: &Value) -> 
     let event = match event.as_str() {
         "ChatMessageEvent" if is_chat_feed => map_message(&data).map(|message| RealtimeEvent::Message { channel_id, message }),
         "MessageDeletedEvent" => {
-            str_at(&data, "/message/id").map(|message_id| RealtimeEvent::Deleted { channel_id, message_id })
+            str_at(&data, "/message/id").map(|message_id| RealtimeEvent::Deleted {
+                channel_id,
+                message_id,
+                automatic: bool_at(&data, "/aiModerated"),
+                rules: at(&data, "/violatedRules").as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect(),
+            })
         }
+        // The feed is the viewer's; the event names its channel.
+        "ChatMessageModerated" if feed.starts_with("private-") => u64_at(&data, "/channel_id")
+            .zip(str_at(&data, "/client_ref"))
+            .map(|(channel_id, client_ref)| RealtimeEvent::Withheld { channel_id, client_ref }),
         "UserBannedEvent" => str_at(&data, "/user/username").map(|username| RealtimeEvent::UserBanned {
             channel_id,
             username,
@@ -1053,7 +1138,7 @@ mod tests {
         assert_eq!((&renewed["kind"], &renewed["amount"]), (&json!("resub"), &json!(5)));
 
         let follow = json!({"user":{"id":4,"username":"Ada"},"created_at":"2026-12-22T16:00:00Z"});
-        assert_eq!(seen(&staff_feed(7), "FollowerAdded", &follow)[0].payload()["activity"]["kind"], "follow");
+        assert_eq!(seen(&Private::Staff(7).feed(), "FollowerAdded", &follow)[0].payload()["activity"]["kind"], "follow");
         assert!(seen("channel_7", "FollowerAdded", &follow).is_empty());
 
         let raid = json!({"user":{"username":"Ada"},"message":{"numberOfViewers":120}});
@@ -1102,11 +1187,30 @@ mod tests {
         );
         assert_eq!(unbanned, vec![RealtimeEvent::UserUnbanned { channel_id: 7, username: "Troll".into(), moderator: Some("Mod".into()) }]);
         assert_eq!(unbanned[0].payload(), json!({"channelId": 7, "username": "Troll", "moderator": "Mod"}));
-        let deleted = map_publication(7, "chatrooms.1.v2", &publication("App\\Events\\MessageDeletedEvent", json!({"id": "d", "message": {"id": "m1"}, "aiModerated": true})));
-        assert_eq!(deleted, vec![RealtimeEvent::Deleted { channel_id: 7, message_id: "m1".into() }]);
+        let deleted = map_publication(7, "chatrooms.1.v2", &publication("App\\Events\\MessageDeletedEvent", json!({"id": "d", "message": {"id": "m1"}, "aiModerated": true, "violatedRules": ["hate", "spam"]})));
+        assert_eq!(deleted[0].payload(), json!({"channelId": 7, "messageId": "m1", "automatic": true, "rules": ["hate", "spam"]}));
+        let by_hand = map_publication(7, "chatrooms.1.v2", &publication("App\\Events\\MessageDeletedEvent", json!({"id": "d", "message": {"id": "m2"}})));
+        assert_eq!(by_hand[0].payload(), json!({"channelId": 7, "messageId": "m2", "automatic": false, "rules": []}));
         let cleared = map_publication(7, "chatrooms.1.v2", &publication("App\\Events\\ChatroomClearEvent", json!({"id": "c"})));
         assert_eq!(cleared, vec![RealtimeEvent::Cleared { channel_id: 7 }]);
         assert_eq!(cleared[0].payload(), json!({"channelId": 7}));
+    }
+
+    #[test]
+    fn a_withheld_message_names_its_own_channel() {
+        let event = publication("ChatMessageModerated", json!({"channel_id": 9, "client_ref": "r1"}));
+        let told = map_publication(0, &Private::Viewer(42).feed(), &event);
+        assert_eq!((told[0].name(), told[0].payload()), ("chat:withheld", json!({"channelId": 9, "clientRef": "r1"})));
+        assert!(map_publication(7, "chatrooms.1.v2", &event).is_empty());
+    }
+
+    #[test]
+    fn private_feeds_are_told_apart_by_name() {
+        for feed in [Private::Staff(7), Private::Viewer(42)] {
+            assert_eq!(Private::parse(&feed.feed()), Some(feed));
+        }
+        assert_eq!(Private::parse("chatrooms.7.v2"), None);
+        assert_eq!(Private::parse("private-channelpoints-42"), None);
     }
 
     #[test]

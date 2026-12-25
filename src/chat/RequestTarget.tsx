@@ -1,6 +1,6 @@
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
-import { openExternal } from "../state/actions";
+import { openLink, opensHere } from "../state/kickLinks";
 import { useRoom, type Room } from "../state/chat";
 import type { CapturedLink } from "../state/chatLinks";
 import { Icon, type IconName } from "../ui/Icon";
@@ -22,12 +22,12 @@ export function describe(entry: CapturedLink): { icon: IconName; youtube: boolea
     youtube,
     name: youtube ? t("YouTube video", "YouTube videosu") : `${host}${rest}`,
     site: host,
-    action: t(`Open in browser: ${entry.url}`, `Tarayıcıda aç: ${entry.url}`),
+    action: opensHere(entry.url) ? t(`Open in KickFlex: ${entry.url}`, `KickFlex'te aç: ${entry.url}`) : t(`Open in browser: ${entry.url}`, `Tarayıcıda aç: ${entry.url}`),
   };
 }
 
 export const openEntry = (entry: CapturedLink, done: () => void) =>
-  openExternal(entry.url ?? `https://www.youtube.com/results?search_query=${encodeURIComponent(entry.request)}`, done);
+  openLink(entry.url ?? `https://www.youtube.com/results?search_query=${encodeURIComponent(entry.request)}`, done);
 
 /** A request inside the chat itself. It stays there even after the streamer removes it from the queue. */
 export function ActivityTarget({ entry: original }: { entry: CapturedLink }) {

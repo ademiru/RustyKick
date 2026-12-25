@@ -101,6 +101,11 @@ export const api = {
   channelClips: (slug: string, sort: ClipSort, time: ClipTime) =>
     call<Clip[]>("channel_clips", { slug, sort, time }),
   clipSource: (id: string) => call<ClipSource>("clip_source", { id }),
+  clipGet: (id: string) => call<Clip>("clip_get", { id }),
+  /** `id` as in the broadcast's kick.com address. */
+  vodGet: (slug: string, id: string) => call<Vod>("vod_get", { slug, id }),
+  /** The address KickFlex was opened with from outside, once. */
+  linkTake: () => call<string | null>("link_take"),
   livestreams: (opts: { category?: string; language?: string; cursor?: string } = {}) =>
     call<Page<LiveCard>>("livestreams", opts),
   categoriesTop: () => call<Category[]>("categories_top", {}),
@@ -127,8 +132,9 @@ export const api = {
   followedList: () => call<FollowedChannel[]>("followed_list", {}),
   followSet: (slug: string, follow: boolean) => call<null>("follow_set", { slug, follow }),
   followConfirm: (slug: string, follow: boolean) => call<null>("follow_confirm", { slug, follow, language }),
-  chatSend: (channelId: number, content: string, replyTo?: string) =>
-    call<null>("chat_send", { channelId, content, replyTo: replyTo ?? null }),
+  /** `clientRef` is a UUID that comes back with the message. */
+  chatSend: (channelId: number, content: string, clientRef: string, replyTo?: string) =>
+    call<null>("chat_send", { channelId, content, clientRef, replyTo: replyTo ?? null }),
   chatIdentity: (channelId: number, userId: number) => call<ChatIdentity>("chat_identity", { channelId, userId }),
   /** `color: null` keeps the current one. `badges` are the keys worn from now on. */
   setChatIdentity: (channelId: number, userId: number, color: string | null, badges: string[]) =>

@@ -4,7 +4,8 @@ import { nameColor } from "../lib/color";
 import { fmtClock } from "../lib/format";
 import { locale, t } from "../lib/i18n";
 import { openUser } from "../shell/panels";
-import { copyText, openExternal } from "../state/actions";
+import { copyText } from "../state/actions";
+import { linkMenu, openLink, openLinkAside, opensHere } from "../state/kickLinks";
 import { isMention } from "../state/mentions";
 import type { DeletedStyle } from "../state/prefs";
 import { navigate } from "../state/router";
@@ -16,26 +17,43 @@ import { ActivityTarget } from "./RequestTarget";
 import { Icon, type IconName } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 import { BadgeRow, roleLabel } from "./Badges";
+import { fateText } from "./fate";
 import { frameOf } from "./frames";
 import { isProtected, minutesText, punish } from "./modActions";
 import { toggleUser } from "./UserCard";
 
-const SPLIT = /(@[\p{L}\p{N}_]{2,25}|https?:\/\/[^\s]+)/gu;
+const SPLIT = /(@[\p{L}\p{N}_]{2,25}|https?:\/\/[^\s]+|(?<![\p{L}\p{N}_./-])(?:www\.)?kick\.com\/[^\s]+)/giu;
 
 function ChatAnchor({ url, id }: { url: string; id?: string }) {
   const room = useRoom();
+  const href = /^https?:/i.test(url) ? url : `https://${url}`;
+  const open = () => {
+    const entry = id && room.links.get().entries.find((item) => item.id === id);
+    if (entry && entry.url) openLink(entry.url, () => room.markOpened(entry));
+    else openLink(href);
+  };
   return (
-    <a className="msg-link" href={url} onClick={(e) => {
-      e.preventDefault();
-      const entry = id && room.links.get().entries.find((item) => item.id === id);
-      if (entry && entry.url) openExternal(entry.url, () => room.markOpened(entry));
-      else openExternal(url);
-    }}>{url}</a>
+    <a className="msg-link" href={href} data-tip={opensHere(href) ? t("Open in KickFlex", "KickFlex'te aç") : undefined}
+      onClick={(e) => {
+        e.preventDefault();
+        if (e.ctrlKey) openLinkAside(href);
+        else open();
+      }}
+      onAuxClick={(e) => {
+        if (e.button !== 1) return;
+        e.preventDefault();
+        openLinkAside(href);
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openMenu(e.currentTarget, linkMenu(href, open));
+      }}>{url}</a>
   );
 }
 
 function Text({ text, messageId, token = 0 }: { text: string; messageId?: string; token?: number }) {
-  if (!text.includes("@") && !text.includes("http")) return <>{text}</>;
+  if (!/@|http|kick\.com/i.test(text)) return <>{text}</>;
   const parts = text.split(SPLIT);
   let offset = 0;
   return (
@@ -232,7 +250,9 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
     );
 
   const m = row.m;
-  if (row.deleted && actions.deleted === "hide") return null;
+  // Your own words stay readable to you, with what became of them.
+  const own = m.user.username.toLowerCase() === actions.me?.toLowerCase();
+  if (row.deleted && actions.deleted === "hide" && !own) return null;
   const mention = isMention(m, actions.me);
   const friend = actions.friends.includes(m.user.username.toLowerCase());
 
@@ -245,7 +265,7 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
     const anchor = e.currentTarget.querySelector<HTMLElement>(".msg-name") ?? e.currentTarget;
     openMenu(anchor, [
       { header: name },
-      ...(actions.onReply ? [{ label: replyLabel, icon: "reply" as const, onSelect: () => actions.onReply!(m) }] : []),
+      ...(actions.onReply && !row.deleted ? [{ label: replyLabel, icon: "reply" as const, onSelect: () => actions.onReply!(m) }] : []),
       ...(actions.me && actions.onMention ? [{ label: t("Mention", "Bahset"), icon: "chat" as const, onSelect: () => actions.onMention!(name) }] : []),
       { label: t("Copy message", "Mesajı kopyala"), icon: "copy", onSelect: () => void copyText(plainText(m.tokens), t("Message copied", "Mesaj kopyalandı")) },
       { label: t("Copy username", "Kullanıcı adını kopyala"), icon: "copy", onSelect: () => void copyText(name, t("Username copied", "Kullanıcı adı kopyalandı")) },
@@ -296,7 +316,7 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
   );
 
   return (
-    <div className="msg" data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-frame={frame} data-odd={row.odd ? "" : undefined} data-deleted={row.deleted ? "" : undefined} onContextMenu={menu}>
+    <div className="msg" data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-frame={frame} data-odd={row.odd ? "" : undefined} data-deleted={row.deleted ? "" : undefined} data-own={own ? "" : undefined} onContextMenu={menu}>
       {m.replyTo && (
         <div className="msg-reply">
           <Icon name="reply" size={12} />
@@ -329,8 +349,11 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
             </button>
           )}
         </span>
-        <span className="msg-text">{row.deleted && actions.deleted === "label" ? <em className="msg-gone">{t("message deleted", "mesaj silindi")}</em> : <Tokens message={m} />}</span>
+        <span className="msg-text">{row.deleted && actions.deleted === "label" && !own ? <em className="msg-gone">{t("message deleted", "mesaj silindi")}</em> : <Tokens message={m} />}</span>
       </div>
+      {own && row.fate && (
+        <div className="msg-fate"><Icon name={row.fate.by === "unconfirmed" ? "clock" : "ban"} size={13} /><span>{fateText(row.fate)}</span></div>
+      )}
       {!always && acts}
     </div>
   );

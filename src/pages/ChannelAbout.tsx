@@ -6,6 +6,7 @@ import { fmtDate, fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { copyText, openExternal } from "../state/actions";
+import { openLink, opensHere } from "../state/kickLinks";
 import { prefs, usePref } from "../state/prefs";
 import { navigate } from "../state/router";
 import { Avatar, Img, Skel, Verified } from "../ui/common";
@@ -32,7 +33,7 @@ function RichText({ text }: { text: string }) {
     const token = m[0];
     parts.push(
       token.includes("://") ? (
-        <button key={at} type="button" className="rich-link" onClick={() => openExternal(token)}>
+        <button key={at} type="button" className="rich-link" onClick={() => openLink(token)}>
           {token.replace(/^https?:\/\/(www\.)?/, "")}
         </button>
       ) : (
@@ -96,14 +97,14 @@ function Panel({ panel }: { panel: ChannelPanel }) {
       {panel.link && (
         <span className="panel-host">
           {host(panel.link)}
-          <Icon name="external" size={12} />
+          <Icon name={opensHere(panel.link) ? "forward" : "external"} size={12} />
         </span>
       )}
     </>
   );
   const link = panel.link;
   return link ? (
-    <button type="button" className="panel" onClick={() => openExternal(link)} title={link}>
+    <button type="button" className="panel" onClick={() => openLink(link)} title={link}>
       {body}
     </button>
   ) : (

@@ -108,6 +108,10 @@ static class Verify {
         Assert(repair.State == Stage.Ready, "Reinstall: " + repair.State);
         repair.Window.Close();
         CheckRegistration();
+        // Links that belong to another copy stay; the installed app's own go.
+        const string Links = Key + @"\kickflex";
+        using (var command = Registry.CurrentUser.CreateSubKey(Links + @"\shell\open\command"))
+            command.SetValue("", "\"" + Install.App + "\" \"%1\"");
         Assert(Install.Run(remove, args) == 0, "Uninstall failed");
         Assert(!File.Exists(Install.App) && !File.Exists(Uninstaller), "Files left installed");
         Assert(!File.Exists(Start) && !File.Exists(Desktop), "Shortcuts left installed");

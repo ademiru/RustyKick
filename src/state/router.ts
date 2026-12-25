@@ -25,10 +25,13 @@ const MAX_TABS = 12;
 let seq = 0;
 const entry = (route: Route): Entry => ({ route, key: ++seq, scroll: 0 });
 const newTab = (route: Route): Tab => ({ id: ++seq, stack: [entry(route)], index: 0 });
+/** The tabs came back after an update. */
+export let restored = false;
 function initialTabs(): State {
   const saved = load<Record<string, unknown> | null>("updateTabs", null, isObj);
   const handoff = readHandoff(saved, version, MAX_TABS);
   if (saved) forget("updateTabs");
+  restored = !!handoff;
   const tabs = handoff ? handoff.routes.map(newTab) : [newTab({ name: "home" })];
   return { tabs, active: tabs[handoff?.active ?? 0].id };
 }

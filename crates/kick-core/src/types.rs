@@ -310,6 +310,9 @@ pub struct ChatMessage {
     pub badges: Vec<Badge>,
     pub reply_to: Option<ReplyTo>,
     pub tokens: Vec<Token>,
+    /// The reference its sender's client gave it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_ref: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

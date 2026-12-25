@@ -19,6 +19,10 @@
 
 **Komut çubuğu.** `Ctrl+K` ile açılır. Takip ettiğiniz canlı kanalları listeler, yazdıkça kanal ve kategori bulur, `sinema`, `kayıt` veya `oled` gibi komutları çalıştırır. `Ctrl+Enter` sonucu yeni sekmede açar.
 
+**Kick bağlantıları.** Bir kick.com adresini komut çubuğuna veya sayfaya yapıştırın (`Ctrl+V`): kanal, klip, geçmiş yayın veya kategori hemen açılır. Sohbette ve **Hakkında** bölümünde tıkladığınız Kick bağlantıları da KickFlex'te açılır; `Ctrl` ile veya orta tıklama yeni sekmede açar, sağ tık menüsünde tarayıcı seçeneği vardır. **Ayarlar → Görünüm → Kick bağlantıları** ile kapatabilirsiniz. Yayıncı modunda bağlantılar tarayıcıda açılır.
+
+**Tarayıcıdan KickFlex'e.** **Ayarlar → Görünüm → Tarayıcın için düğme → Kopyala**'ya basın, tarayıcınızda yeni bir yer imi oluşturup adresine yapıştırın. Bir Kick sayfasındayken bu yer imine tıklayınca oradaki video durur ve sayfa KickFlex'te açılır. `kickflex://kanaladi` adresleri de çalışır.
+
 **Zil ve seviye.** Zil; yayın bildirimlerini, açık sohbetlerde sizden bahsedilen mesajları ve sandık ödüllerini saklar. Seviye düğmesi XP'yi, seriyi ve sandıkları gösterir.
 
 **Ana sayfa.** Sıralama düğmesiyle bölümlerin yerini değiştirin. Filtrelerinize uyan, en fazla 100 izleyicili kanallar ayrı bölümde gösterilir.
@@ -52,6 +56,7 @@ Altı yayına kadar aynı anda oynar. Bir görüntüye tıklayınca ya da `1`–
 - **Ayarlar → Sohbet → Çerçeveli mesajlar** moderatör mesajlarını etiketli bir çerçevede gösterir; isterseniz yayıncı, VIP, abone ve diğer rozetleri de ekleyebilirsiniz. Başlangıçta kapalıdır.
 - Mesajlarda yaklaşık üç rozet görünür; kalanlar için **+2** yazısının üzerine gelin. Sayıyı **Ayarlar → Sohbet → Mesaj başına rozet** belirler.
 - Alınan ödüller, yeni ve hediye abonelikler, KICKs ve baskınlar sohbette görünür.
+- Yazdığınız mesaj sohbete düşmezse ya da silinirse size görünmeye devam eder; altında ne olduğu yazar: Kick engelledi, otomatik moderasyon (Kick bildirirse kuralıyla) ya da bir moderatör sildi, veya Kick neden bildirmedi.
 - Yasaklıysanız, susturulduysanız ya da sohbet modu yüzünden yazamıyorsanız mesaj kutusu bunu kanala girer girmez söyler.
 - Kanal puanınızı yayıncının ödüllerine harcamak için oynatıcının altındaki puana tıklayın.
 

@@ -5,6 +5,8 @@ import { toast } from "../state/toasts";
 import { fmtClock } from "../lib/format";
 import { useStore } from "../lib/store";
 import { clearFinished, pauseGrab, reveal, stopGrab, useGrabs } from "../state/grabs";
+import { copyText } from "../state/actions";
+import { BOOKMARK } from "../state/kickLinks";
 import { hideCategory, hideChannel, library } from "../state/library";
 import { picture, PICTURE_DEFAULTS } from "../state/player";
 import { CHAT_DEFAULTS, prefs, VIEW_DEFAULTS, type Prefs } from "../state/prefs";
@@ -97,6 +99,15 @@ function ViewTab() {
             min={196} max={340} step={1} format={px} onChange={(sidebarWidth) => prefs.set({ sidebarWidth })} />
         </Field>
       )}
+      <h3>{t("Kick links", "Kick bağlantıları")}</h3>
+      <Toggle k="kickLinksHere" label={t("Open in KickFlex", "KickFlex'te aç")}
+        hint={t("Links in chat and About. Streamer mode always uses the browser.", "Sohbet ve Hakkında'daki bağlantılar. Yayıncı modu hep tarayıcıyı kullanır.")} />
+      <Field label={t("Button for your browser", "Tarayıcın için düğme")}
+        hint={t("Add a bookmark in your browser and paste this as its address. Click it on any Kick page to continue here.", "Tarayıcında yer imi ekle, adresine bunu yapıştır. Bir Kick sayfasındayken tıklayınca burada açılır.")}>
+        <button type="button" className="btn btn-secondary" onClick={() => void copyText(BOOKMARK, t("Copied. Paste it as the bookmark's address.", "Kopyalandı. Yer iminin adresine yapıştır."))}>
+          {t("Copy", "Kopyala")}
+        </button>
+      </Field>
       <h3>{t("Theater and full screen", "Sinema ve tam ekran")}</h3>
       <Field label={t("Chat position", "Sohbetin yeri")}>
         <Segmented

@@ -3,10 +3,13 @@ import { api } from "../../api/commands";
 import type { Channel, SearchResult } from "../../api/types";
 import { fmtCompact } from "../../lib/format";
 import { t } from "../../lib/i18n";
+import { parseKickLink, type KickTarget } from "../../lib/kickLink";
 import { useQuery } from "../../lib/query";
 import { useStore } from "../../lib/store";
 import { useFollowed } from "../../pages/shared";
 import { addSearch, library, removeSearch, useVisible, type ChannelRef } from "../../state/library";
+import { openExternal } from "../../state/actions";
+import { openKick } from "../../state/kickLinks";
 import { navigate, replaceRoute, useEntry, type Route } from "../../state/router";
 import { openInTab } from "../../state/tabs";
 import { Avatar, Img, Verified } from "../../ui/common";
@@ -29,6 +32,20 @@ type Option = {
 
 const glyph = (name: IconName) => <span className="cmd-glyph"><Icon name={name} size={18} /></span>;
 const viewers = (n: number) => t(`${fmtCompact(n)} watching`, `${fmtCompact(n)} izliyor`);
+
+/** A pasted Kick address: what it is, and the browser as the other way. */
+function linkOptions(target: KickTarget): Option[] {
+  const group = t("Kick link", "Kick bağlantısı");
+  const [icon, name]: [IconName, string] =
+    target.kind === "clip" ? ["clip", t("Play this clip", "Bu klibi oynat")]
+    : target.kind === "vod" ? ["play", t(`Play this broadcast from ${target.slug}`, `${target.slug} kanalının bu yayınını oynat`)]
+    : target.route.name === "channel" ? ["play", t(`Open ${target.route.slug}`, `${target.route.slug} kanalını aç`)]
+    : [pageOf(target.route)[0], t(`Open ${pageOf(target.route)[1]}`, `Aç: ${pageOf(target.route)[1]}`)];
+  return [
+    { id: "link", group, lead: glyph(icon), name, route: target.kind === "page" ? target.route : undefined, run: () => openKick(target) },
+    { id: "link:browser", group, lead: glyph("external"), name: t("Open in browser", "Tarayıcıda aç"), run: () => openExternal(target.url) },
+  ];
+}
 
 /** Where you are, shown in the field until you type. */
 function Here({ route }: { route: Route }) {
@@ -65,11 +82,14 @@ export function CommandBar() {
     setOpen(false);
   }
   const text = q.trim();
+  const link = useMemo(() => parseKickLink(text), [text]);
 
   useEffect(() => {
+    // An address is opened, not searched for.
+    if (link) return;
     const id = window.setTimeout(() => setAsked(text), 200);
     return () => window.clearTimeout(id);
-  }, [text]);
+  }, [text, link]);
 
   // The search page shows its results as you type, and keeps the query for Back.
   const shown = searching ? route.q ?? "" : null;
@@ -89,10 +109,11 @@ export function CommandBar() {
   const recent = useStore(library, (s) => s.recent);
   const visible = useVisible();
   const slug = route.name === "channel" ? route.slug : null;
-  const active = open && !searching;
+  const active = open && (!searching || !!link);
 
   const options = useMemo((): Option[] => {
     if (!active) return [];
+    if (link) return linkOptions(link);
     const channel = (c: ChannelRef, group: string, live: { viewers: number | null; about: string | null } | null, verified = false): Option => ({
       id: `channel:${c.slug}`,
       group,
@@ -157,7 +178,7 @@ export function CommandBar() {
         },
       },
     ];
-  }, [active, text, followed, visible, slug, pinned, recent, results]);
+  }, [active, text, link, followed, visible, slug, pinned, recent, results]);
 
   const index = Math.min(at, options.length - 1);
   useEffect(() => {
@@ -183,7 +204,7 @@ export function CommandBar() {
   };
 
   let group = "";
-  const label = t("Search channels, categories and commands", "Kanal, kategori ve komut ara");
+  const label = t("Search, run a command or paste a Kick link", "Ara, komut çalıştır ya da Kick bağlantısı yapıştır");
   return (
     <div className="cmd" data-open={active ? "" : undefined} role="search"
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
@@ -210,6 +231,15 @@ export function CommandBar() {
           onFocus={() => { setOpen(true); setAt(0); }}
           onClick={() => setOpen(true)}
           onChange={(e) => { setQ(e.target.value); setAt(0); setOpen(true); }}
+          onPaste={(e) => {
+            // A pasted address has one meaning; nothing is left to choose.
+            const target = parseKickLink(e.clipboardData.getData("text/plain"));
+            if (!target) return;
+            e.preventDefault();
+            leave();
+            setQ("");
+            openKick(target);
+          }}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing) return;
             if (e.key === "Escape") {
@@ -217,7 +247,7 @@ export function CommandBar() {
               e.stopPropagation();
               if (q) setQ("");
               else leave();
-            } else if (searching) {
+            } else if (searching && !link) {
               if (e.key !== "Enter") return;
               e.preventDefault();
               const top = results?.channels[0];
@@ -270,8 +300,8 @@ export function CommandBar() {
                 </div>
               );
             })}
-            {text.length >= 2 && !results && !found.error && <p className="cmd-note">{t("Searching Kick…", "Kick'te aranıyor…")}</p>}
-            {text.length >= 2 && !results && found.error && <p className="cmd-note">{t("Kick didn't answer the search. Your channels and commands still work.", "Kick aramaya yanıt vermedi. Kanalların ve komutlar çalışmaya devam ediyor.")}</p>}
+            {text.length >= 2 && !link && !results && !found.error && <p className="cmd-note">{t("Searching Kick…", "Kick'te aranıyor…")}</p>}
+            {text.length >= 2 && !link && !results && found.error && <p className="cmd-note">{t("Kick didn't answer the search. Your channels and commands still work.", "Kick aramaya yanıt vermedi. Kanalların ve komutlar çalışmaya devam ediyor.")}</p>}
           </div>
           <footer>
             <span><kbd>↑</kbd><kbd>↓</kbd>{t("choose", "seç")}</span>

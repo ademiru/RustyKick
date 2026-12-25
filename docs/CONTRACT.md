@@ -77,6 +77,9 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `vod_source` | `{ channelId, id }` | `VodSource`. Kick serves a VOD's playlist per channel, so the channel id is required |
 | `channel_clips` | `{ slug, sort: "view" \| "date", time: "day" \| "week" \| "month" \| "all" }` | `Clip[]` |
 | `clip_source` | `{ id }` | `ClipSource` |
+| `clip_get` | `{ id }` | `Clip`, for a clip known only by its address |
+| `vod_get` | `{ slug, id }` | `Vod` for the id in a kick.com address. Older broadcasts have another id there than `vod_source` takes; the start time joins the two. `notFound` once Kick no longer lists it |
+| `link_take` | `{}` | `string \| null`: the `kickflex:` or kick.com address KickFlex was started with, once. `link:open` announces one that arrives while it runs. Any web page can send one, so it may only open pages and play videos |
 | `livestreams` | `{ category?: string /* slug */, language?: string /* comma-separated codes */, cursor?: string }` | `Page<LiveCard>`, sorted by viewers, top first; 24 a page, 100 within a category. Kick ignores any other filter, so viewer range, age, title and the rest run in `src/browse` |
 | `channel_user` | `{ slug, username }` | `ChannelUser`: account age, follow date and sub months in that channel |
 | `chat_rules` | `{ slug }` | `string`, empty when the channel has none |
@@ -117,7 +120,7 @@ type FollowedChannel = { slug: string; name: string; avatar: string | null; live
 | `ad_status` | `{}` | `AdStatus { optedIn, blocked, remaining, max, periodSeconds }` for your own channel |
 | `ad_break` | `{ slug, id /* UUID */, seconds: 7 \| 15 }` | `null` once Kick takes the request. Kick always uses your own channel, so another `slug` is refused. Never retried |
 | `channel_about` | `{ slug }` | `{panels: ChannelPanel[], gifters: GiftBoard[]}`: the About panels in the streamer's order and the sub gift leaderboards that are switched on (`week`, `month`, `all`) |
-| `chat_send` | `{ channelId, content, replyTo?: string /* parent message id */ }` | `null` |
+| `chat_send` | `{ channelId, content, clientRef /* UUID */, replyTo?: string /* parent message id */ }` | `null` once Kick takes it, which doesn't mean it is shown. The message comes back with the same `clientRef`, or `chat:withheld` does. Never retried |
 | `chat_identity` | `{ channelId, userId }` | `ChatIdentity { color, badges: { key, selected, channel, badge }[] }`: your name color and the badges you may wear in this chat |
 | `chat_identity_set` | `{ channelId, userId, color: "#RRGGBB" \| null, badges: string[] }` | The `ChatIdentity` Kick accepted. Kept per channel. One request when the identity was read before. Replaces the whole choice with badge `key`s you have, at most four of the channel's and four others; `null` keeps the color |
 | `moderate` | `{ slug, username, action: "timeout" \| "ban" \| "unban", minutes: number \| null, reason: string \| null }` | `null` once Kick accepts the change: a single write, with Kick checking the role and the target. Main window only. Timeout requires 1–10,080 whole minutes; otherwise `minutes` is `null`. Optional single-line reason (up to 255 characters) for timeout or ban. Unban lifts either restriction and takes no reason. Never retry an unconfirmed action automatically. |
@@ -139,7 +142,8 @@ All realtime payloads carry `channelId`.
 | Event | Payload |
 |---|---|
 | `chat:message` | `{ channelId, message: ChatMessage }` |
-| `chat:deleted` | `{ channelId, messageId }` |
+| `chat:deleted` | `{ channelId, messageId, automatic: boolean, rules: string[] }`: `automatic` when Kick's own moderation did it, with the rules it names |
+| `chat:withheld` | `{ channelId, clientRef }`: Kick accepted your message but kept it from the chat. Comes from `private-{userId}`, which Kick opens only to you |
 | `chat:userBanned` | `{ channelId, username, permanent, expiresAt: string \| null, minutes: number \| null, moderator: string \| null, reason: string \| null }`. Chat and the session log show the action, available details and countdown. A lift or replacement stops the previous countdown. |
 | `chat:userUnbanned` | `{ channelId, username, moderator: string \| null }` |
 | `chat:cleared` | `{ channelId }` |

@@ -219,6 +219,8 @@ export type ChatMessage = {
   badges: Badge[];
   replyTo: { id: string; user: string; text: string } | null;
   tokens: Token[];
+  /** The reference its sender's client gave it. */
+  clientRef?: string;
 };
 
 export type Emote = { id: number; name: string; src: string; subscribersOnly: boolean };
@@ -287,7 +289,10 @@ export type GrabUpdate = {
 export type EventMap = {
   "grab:update": GrabUpdate;
   "chat:message": { channelId: number; message: ChatMessage };
-  "chat:deleted": { channelId: number; messageId: string };
+  /** `automatic`: Kick's own moderation did it, for breaking `rules`. */
+  "chat:deleted": { channelId: number; messageId: string; automatic: boolean; rules: string[] };
+  /** Kick accepted your message but kept it from the chat. */
+  "chat:withheld": { channelId: number; clientRef: string };
   "chat:userBanned": {
     channelId: number;
     username: string;
@@ -306,5 +311,7 @@ export type EventMap = {
   "channel:live": { channelId: number; live: boolean };
   "channel:host": { channelId: number; target: { slug: string; name: string } };
   "auth:changed": Me | null;
+  /** An address from outside waits in `link_take`. */
+  "link:open": null;
   presence: PresenceStatus;
 };
