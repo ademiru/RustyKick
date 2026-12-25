@@ -70,7 +70,7 @@ export function Clips() {
       <PageHeader
         title={t("Clips", "Klipler")}
         meta={[me
-          ? t("From channels you follow", "Takip ettiğin kanallardan")
+          ? t(`From ${MAX_CHANNELS} channels you follow, live ones first`, `Takip ettiğin ${MAX_CHANNELS} kanaldan, önce canlı olanlar`)
           : picked.length ? t("From channels you recently watched", "Son izlediğin kanallardan") : null]}
         actions={
           <div className="segmented" role="tablist">

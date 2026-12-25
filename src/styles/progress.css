@@ -9,13 +9,14 @@
 .kick-progress button {
   height: 32px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: var(--r8);
   color: var(--accent);
   background: var(--accent-soft);
 }
 .kick-progress { min-height: 42px; flex-wrap: wrap; }
 .kick-progress .kick-points { background: none; padding-inline: 2px 8px; color: var(--t2); }
-.kick-progress .kick-manage { background: none; gap: 5px; padding-inline: 6px; }
+.kick-manage { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-size: 12.5px; font-weight: 600; }
+.kick-manage:hover { text-decoration: underline; text-underline-offset: 3px; }
 .kick-points strong { font-size: 15px; color: var(--t1); font-variant-numeric: tabular-nums; }
 .kick-points .icon:first-child { color: var(--accent); fill: currentColor; }
 .kick-progress button:hover:enabled { background: var(--s4); color: var(--t1); }
@@ -88,10 +89,9 @@
   font-weight: 600;
 }
 .kick-fact .icon { color: var(--t3); }
-.kick-fact b { padding: 0 6px; border-radius: 4px; background: var(--s3); color: var(--t1); font-size: 11.5px; }
+.kick-fact b { padding: 0 6px; border-radius: var(--r4); background: var(--s3); color: var(--t1); font-size: 11.5px; }
 .kick-fact[data-ban], .kick-fact[data-ban] .icon { color: color-mix(in srgb, var(--live), white 38%); }
 .kick-fact[data-on] { color: var(--t1); }
 .kick-fact[data-on] .icon { color: var(--accent); }
 .kick-fact + .kick-fact::before { content: ""; width: 3px; height: 3px; margin-right: 6px; border-radius: 50%; background: var(--t3); }
-
 

@@ -15,7 +15,7 @@ import { ACTIVITY_ICON, activityText, someone, withoutEmoteCodes } from "./activ
 import { ActivityTarget } from "./RequestTarget";
 import { Icon, type IconName } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
-import { BadgeRow } from "./Badges";
+import { BadgeRow, roleLabel } from "./Badges";
 import { frameOf } from "./frames";
 import { isProtected, minutesText, punish } from "./modActions";
 import { toggleUser } from "./UserCard";
@@ -84,6 +84,7 @@ export type MessageActions = {
   highlights: string[];
   times: boolean;
   badges: boolean;
+  badgeLimit: number;
   subscriberBadges: SubscriberBadge[] | undefined;
   colors: boolean;
   deleted: DeletedStyle;
@@ -235,6 +236,7 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
   const mention = isMention(m, actions.me);
   const friend = actions.friends.includes(m.user.username.toLowerCase());
 
+  const frame = frameOf(m, actions.frames);
   const quick = !!actions.onDelete && actions.modButtons !== "off";
 
   const menu = (e: React.MouseEvent<HTMLElement>) => {
@@ -294,13 +296,16 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
   );
 
   return (
-    <div className="msg" data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-frame={frameOf(m, actions.frames)} data-odd={row.odd ? "" : undefined} data-deleted={row.deleted ? "" : undefined} onContextMenu={menu}>
+    <div className="msg" data-mention={mention ? "" : undefined} data-friend={friend ? "" : undefined} data-frame={frame} data-odd={row.odd ? "" : undefined} data-deleted={row.deleted ? "" : undefined} onContextMenu={menu}>
       {m.replyTo && (
         <div className="msg-reply">
           <Icon name="reply" size={12} />
           <span className="msg-reply-user">@{m.replyTo.user}</span>
           <span className="msg-reply-text">{m.replyTo.text.replace(/\[emote:\d+:([^\]]*)\]/g, "$1")}</span>
         </div>
+      )}
+      {(frame === "moderator" || frame === "broadcaster") && (
+        <div className="msg-role"><Icon name={frame === "moderator" ? "shield" : "tv"} size={12} />{roleLabel(frame)}</div>
       )}
       {always && acts}
       <div className="msg-body">
@@ -309,7 +314,7 @@ export const MessageRow = memo(function MessageRow({ row, actions }: { row: Row;
             ? fmtClock((Date.parse(m.at) - actions.replayStart) / 1000)
             : hm.format(new Date(m.at))}</span>}
           {actions.badges && m.badges.length > 0 && (
-            <BadgeRow badges={m.badges} subscriberBadges={actions.subscriberBadges} />
+            <BadgeRow badges={m.badges} subscriberBadges={actions.subscriberBadges} limit={actions.badgeLimit} />
           )}
           {actions.replayStart !== undefined ? (
             <span className="msg-name" style={actions.colors ? { color: nameColor(m.user.color, m.user.username) } : undefined}>{m.user.username}</span>

@@ -30,7 +30,7 @@
 ## İzleme
 
 - Kanal açılınca canlı an oynar. **Baştan izle**, yayıncı kayıt tutuyorsa süren yayını en başından açar; **Canlı izle** ile geri dönersiniz.
-- Kanaldan ayrılınca yayın, sürüklenebilen mini oynatıcıda devam eder. Bunun yerine durmasını isterseniz **Ayarlar → Görünüm** bölümünden kapatın.
+- Kanaldan ayrılınca yayın, sohbetin üstündeki mini oynatıcıda devam eder ve hiçbir şeyi kapatmaz. Sürükleyip istediğiniz yere bırakabilir, iğne düğmesiyle geri koyabilirsiniz. **Ayarlar → Görünüm** bölümünden kenar çubuğunun altına alabilir veya oynatmanın durmasını seçebilirsiniz.
 - Zaman çubuğunun üzerine gelince önizleme görünür. Canlı yayında bu, yakın zamanda izlediğiniz karelerdir.
 - Yayın bittiğinde Kick aynı yayının kaydını beş dakika içinde açarsa **Kaydı izle** görünür. Yerine başka bir yayın açılmaz.
 - Geçmiş yayınlar kaldığınız yerden devam eder. **Sohbet tekrarı** oynatmayı ve sarmayı izler; yukarı kaydırıp okuduktan sonra **Videoyla eşitle** ile dönün. Kick'in arşivlediği mesajlarla sınırlıdır.
@@ -49,7 +49,8 @@ Altı yayına kadar aynı anda oynar. Bir görüntüye tıklayınca ya da `1`–
 - Mesaj kutusunun solundaki rozet düğmesi o kanaldaki **isim renginizi** ve **rozetlerinizi** belirler: en fazla dört kanal rozeti ve dört Kick rozeti. Değişiklikler hemen Kick hesabınıza kaydedilir.
 - `@isim` veya `:emote` yazın, ok tuşlarıyla seçin, `Tab` ya da `Enter` ile tamamlayın. `Ctrl+E` veya emote düğmesine sağ tıklamak favori emote'ları açar.
 - **Ayarlar → Filtreler** kelimeleri ve kullanıcıları vurgular veya gizler.
-- **Ayarlar → Sohbet → Rozet çerçeveleri** abone, VIP, moderatör ve diğer rozetlerin mesajlarını ayrı çerçevede gösterir. Başlangıçta kapalıdır.
+- **Ayarlar → Sohbet → Çerçeveli mesajlar** moderatör mesajlarını etiketli bir çerçevede gösterir; isterseniz yayıncı, VIP, abone ve diğer rozetleri de ekleyebilirsiniz. Başlangıçta kapalıdır.
+- Mesajlarda yaklaşık üç rozet görünür; kalanlar için **+2** yazısının üzerine gelin. Sayıyı **Ayarlar → Sohbet → Mesaj başına rozet** belirler.
 - Alınan ödüller, yeni ve hediye abonelikler, KICKs ve baskınlar sohbette görünür.
 - Yasaklıysanız, susturulduysanız ya da sohbet modu yüzünden yazamıyorsanız mesaj kutusu bunu kanala girer girmez söyler.
 - Kanal puanınızı yayıncının ödüllerine harcamak için oynatıcının altındaki puana tıklayın.

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api/commands";
-import type { Channel, ChannelAbout as About, ChannelPanel, Social } from "../api/types";
-import { fmtInt } from "../lib/format";
+import type { Channel, ChannelAbout as About, ChannelPanel, ChannelStanding, Social } from "../api/types";
+import { useStanding } from "../chat/role";
+import { fmtDate, fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { copyText, openExternal } from "../state/actions";
@@ -110,15 +111,75 @@ function Panel({ panel }: { panel: ChannelPanel }) {
   );
 }
 
-/** Who the streamer is, where else to find them and what they play, in one card. */
+/** "1 year 3 months", "4 months", "12 days": how long since `iso`. */
+function duration(iso: string) {
+  const from = new Date(iso);
+  const now = new Date();
+  const months = (now.getFullYear() - from.getFullYear()) * 12 + now.getMonth() - from.getMonth() - (now.getDate() < from.getDate() ? 1 : 0);
+  if (months < 1) {
+    const days = Math.max(1, Math.floor((now.getTime() - from.getTime()) / 86_400_000));
+    return t(`${days} ${days === 1 ? "day" : "days"}`, `${days} gün`);
+  }
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  const en = [y && `${y} ${y === 1 ? "year" : "years"}`, m && `${m} ${m === 1 ? "month" : "months"}`].filter(Boolean).join(" ");
+  const tr = [y && `${y} yıl`, m && `${m} ay`].filter(Boolean).join(" ");
+  return t(en, tr);
+}
+
+/** The viewer's history with this channel: since when they follow, their subscription, their gifts. */
+function Standing({ data }: { data: ChannelStanding }) {
+  const sub = data.subscription;
+  return (
+    <div className="about-you">
+      <h3>{t("You and this channel", "Sen ve bu kanal")}</h3>
+      <div>
+        {data.followingSince && (
+          <span className="kick-fact" data-tip={t(`Following since ${fmtDate(data.followingSince)}`, `${fmtDate(data.followingSince)} tarihinden beri takipte`)}>
+            <Icon name="heartFill" size={14} />
+            {t(`Following · ${duration(data.followingSince)}`, `Takipte · ${duration(data.followingSince)}`)}
+          </span>
+        )}
+        {(sub || data.subscribedMonths > 0) && (
+          <span className="kick-fact" data-on={sub ? "" : undefined}
+            data-tip={sub && data.subscriptionEnds ? t(`Ends ${fmtDate(data.subscriptionEnds)}`, `${fmtDate(data.subscriptionEnds)} tarihinde bitiyor`) : undefined}>
+            <Icon name="kick" size={14} />
+            {sub === "paid" ? t("Paid subscription", "Ücretli abonelik")
+              : sub === "gift" ? t("Gift subscription", "Hediye abonelik")
+              : sub ? t("Subscribed", "Abone")
+              : t("Former subscriber", "Eski abone")}
+            {data.subscribedMonths > 0 && <b>{t(`${data.subscribedMonths} mo`, `${data.subscribedMonths} ay`)}</b>}
+          </span>
+        )}
+        {data.giftedSubs > 0 && (
+          <span className="kick-fact">
+            <Icon name="gift" size={14} />
+            {t(`${fmtInt(data.giftedSubs)} subs gifted`, `${fmtInt(data.giftedSubs)} abonelik hediye ettin`)}
+          </span>
+        )}
+        {sub === "paid" && (
+          <button type="button" className="kick-manage" onClick={() => openExternal("https://kick.com/transactions/subscriptions")}
+            data-tip={t("Manage paid subscriptions on kick.com", "Ücretli aboneliklerini kick.com’da yönet")}>
+            {t("Manage subscriptions", "Abonelikleri yönet")}
+            <Icon name="external" size={14} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Who the streamer is, where else to find them, what they play and your history with them, in one card. */
 export function ChannelAbout({ ch }: { ch: Channel }) {
   const open = usePref("aboutOpen");
   const about = useQuery<About>(open ? `about:${ch.slug}` : null, () => api.channelAbout(ch.slug), 5 * 60_000);
+  const { data: standing } = useStanding(ch);
+  const you = !!standing && (!!standing.followingSince || !!standing.subscription || standing.subscribedMonths > 0 || standing.giftedSubs > 0);
   const tiers = [...ch.subscriberBadges].reverse();
   const panels = about.data?.panels ?? [];
   const waiting = about.loading && !about.data;
   const side = waiting || panels.length > 0;
-  const main = !!ch.bio || ch.socials.length > 0 || ch.recentCategories.length > 0 || tiers.length > 0;
+  const main = !!ch.bio || ch.socials.length > 0 || ch.recentCategories.length > 0 || tiers.length > 0 || you;
   if (!main && !side) return null;
 
   const facts = [
@@ -163,6 +224,7 @@ export function ChannelAbout({ ch }: { ch: Channel }) {
                   ))}
                 </div>
               )}
+              {you && <Standing data={standing} />}
               {ch.recentCategories.length > 0 && (
                 <div className="about-cats">
                   <h3>{t("Streams lately", "Son yayınladıkları")}</h3>

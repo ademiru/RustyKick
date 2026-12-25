@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { api, toApiError } from "../api/commands";
 import type { Channel, ChannelReward } from "../api/types";
 import { fmtDate, fmtInt } from "../lib/format";
@@ -6,7 +6,6 @@ import { t } from "../lib/i18n";
 import { ulid } from "../lib/ulid";
 import { useQuery } from "../lib/query";
 import { useStanding } from "../chat/role";
-import { openExternal } from "../state/actions";
 import { handleSessionError, signIn, useMe } from "../state/auth";
 import { useWatch } from "../state/presence";
 import { XpMeter } from "./XpMeter";
@@ -14,86 +13,34 @@ import { toast } from "../state/toasts";
 import { Button, IconButton, Skel } from "../ui/common";
 import { Icon } from "../ui/Icon";
 
-/** "1 year 3 months", "4 months", "12 days": how long since `iso`. */
-function duration(iso: string) {
-  const from = new Date(iso);
-  const now = new Date();
-  const months = (now.getFullYear() - from.getFullYear()) * 12 + now.getMonth() - from.getMonth() - (now.getDate() < from.getDate() ? 1 : 0);
-  if (months < 1) {
-    const days = Math.max(1, Math.floor((now.getTime() - from.getTime()) / 86_400_000));
-    return t(`${days} ${days === 1 ? "day" : "days"}`, `${days} gün`);
-  }
-  const y = Math.floor(months / 12);
-  const m = months % 12;
-  const en = [y && `${y} ${y === 1 ? "year" : "years"}`, m && `${m} ${m === 1 ? "month" : "months"}`].filter(Boolean).join(" ");
-  const tr = [y && `${y} yıl`, m && `${m} ay`].filter(Boolean).join(" ");
-  return t(en, tr);
-}
-
-/** The viewer's history with this channel: since when they follow, their subscription, their gifts. */
-function Standing({ channel }: { channel: Channel }) {
+/** Only what stops you here; the rest of your history with the channel is in About. */
+function BanFact({ channel }: { channel: Channel }) {
   const { data } = useStanding(channel);
   if (!data) return null;
-  const sub = data.subscription;
   const until = data.ban && !data.ban.permanent && data.ban.until ? Date.parse(data.ban.until) : null;
   const banned = !!data.ban && (data.ban.permanent || (until !== null && until > Date.now()));
-  return (
-    <>
-      {banned && (
-        <span className="kick-fact" data-ban=""
-          data-tip={data.ban!.since ? t(`Since ${fmtDate(data.ban!.since)}`, `${fmtDate(data.ban!.since)} tarihinden beri`) : undefined}>
-          <Icon name={data.ban!.permanent ? "x" : "clock"} size={14} />
-          {data.ban!.permanent ? t("Banned from chat", "Sohbette yasaklısın") : t("Timed out in chat", "Sohbette susturuldun")}
-        </span>
-      )}
-      {data.followingSince && (
-        <span className="kick-fact" data-tip={t(`Following since ${fmtDate(data.followingSince)}`, `${fmtDate(data.followingSince)} tarihinden beri takipte`)}>
-          <Icon name="heartFill" size={14} />
-          {t(`Free follow · ${duration(data.followingSince)}`, `Ücretsiz takip · ${duration(data.followingSince)}`)}
-        </span>
-      )}
-      {(sub || data.subscribedMonths > 0) && (
-        <span className="kick-fact" data-on={sub ? "" : undefined}
-          data-tip={sub && data.subscriptionEnds ? t(`Ends ${fmtDate(data.subscriptionEnds)}`, `${fmtDate(data.subscriptionEnds)} tarihinde bitiyor`) : undefined}>
-          <Icon name="kick" size={14} />
-          {sub === "paid" ? t("Paid subscription", "Ücretli abonelik")
-            : sub === "gift" ? t("Gift subscription", "Hediye abonelik")
-            : sub ? t("Subscribed", "Abone")
-            : t("Former subscriber", "Eski abone")}
-          {data.subscribedMonths > 0 && <b>{t(`${data.subscribedMonths} mo`, `${data.subscribedMonths} ay`)}</b>}
-        </span>
-      )}
-      {sub === "paid" && (
-        <button
-          type="button"
-          className="kick-manage"
-          onClick={() => openExternal("https://kick.com/transactions/subscriptions")}
-          data-tip={t("Manage paid subscriptions on kick.com", "Ücretli aboneliklerini kick.com’da yönet")}
-        >
-          {t("Manage subscriptions", "Abonelikleri yönet")}
-          <Icon name="external" size={14} />
-        </button>
-      )}
-      {data.giftedSubs > 0 && (
-        <span className="kick-fact">
-          <Icon name="gift" size={14} />
-          {t(`${fmtInt(data.giftedSubs)} subs gifted`, `${fmtInt(data.giftedSubs)} abonelik hediye etti`)}
-        </span>
-      )}
-    </>
+  return banned && (
+    <span className="kick-fact" data-ban=""
+      data-tip={data.ban!.since ? t(`Since ${fmtDate(data.ban!.since)}`, `${fmtDate(data.ban!.since)} tarihinden beri`) : undefined}>
+      <Icon name={data.ban!.permanent ? "x" : "clock"} size={14} />
+      {data.ban!.permanent ? t("Banned from chat", "Sohbette yasaklısın") : t("Timed out in chat", "Sohbette susturuldun")}
+    </span>
   );
 }
 
+const usePoints = (channel: Channel) => {
+  const me = useMe();
+  return useQuery(me ? `points:${channel.slug}:${me.id}` : null, () => api.channelPoints(channel.slug), 60_000);
+};
+
 /**
- * The streamer's channel-point rewards, opened in place under the points: a price list where
- * picking one brings up a single confirmation bar. Spending works exactly like kick.com's.
+ * The streamer's channel-point rewards: a price list where picking one brings up a single
+ * confirmation bar. Spending works exactly like kick.com's. It stands after the screenful that
+ * holds the video, so opening it never takes height from the picture.
  */
-function RewardsShelf({ channel, points, onSpent, onClose }: {
-  channel: Channel;
-  points: number | undefined;
-  onSpent: () => void;
-  onClose: () => void;
-}) {
+export function RewardsShelf({ channel, onClose }: { channel: Channel; onClose: () => void }) {
+  const { data: points, reload: onSpent } = usePoints(channel);
+  const root = useRef<HTMLElement>(null);
   const list = useQuery<ChannelReward[]>(`channel-rewards:${channel.slug}`, () => api.channelRewards(channel.slug), 2 * 60_000);
   const [picked, setPicked] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -101,6 +48,11 @@ function RewardsShelf({ channel, points, onSpent, onClose }: {
   /** Kept until Kick accepts, so a retry after a lost answer cannot pay twice. */
   const transactions = useRef(new Map<string, string>());
   const reward = list.data?.find((r) => r.id === picked) ?? null;
+  const loaded = !!list.data || !!list.error;
+  useEffect(() => {
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    root.current!.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+  }, [loaded, picked]);
   const missing = reward && points != null ? Math.max(0, reward.cost - points) : 0;
 
   const redeem = async (r: ChannelReward) => {
@@ -125,7 +77,7 @@ function RewardsShelf({ channel, points, onSpent, onClose }: {
   };
 
   return (
-    <section className="cp-shelf" aria-label={t("Channel point rewards", "Kanal puanı ödülleri")}>
+    <section ref={root} className="cp-shelf" aria-label={t("Channel point rewards", "Kanal puanı ödülleri")}>
       <header className="cp-head">
         <div>
           <h3>{t("Spend channel points", "Kanal puanı harca")}</h3>
@@ -188,42 +140,37 @@ function RewardsShelf({ channel, points, onSpent, onClose }: {
   );
 }
 
-/** Channel points, the viewer's standing, and whether watching here is earning Kick level XP. */
-export function KickProgress({ channel, live }: { channel: Channel; live: boolean }) {
+/** Channel points, whether watching here is earning Kick level XP, and the chest it fills. */
+export function KickProgress({ channel, live, shelf, onShelf }: { channel: Channel; live: boolean; shelf: boolean; onShelf: (open: boolean) => void }) {
   const me = useMe();
   const watch = useWatch();
   const here = watch.channel === channel.id && watch.live === channel.live?.id;
-  const { data, error, reload, loading } = useQuery(me ? `points:${channel.slug}:${me.id}` : null,
-    () => api.channelPoints(channel.slug), 60_000);
-  const [shelf, setShelf] = useState(false);
+  const { data, error, reload, loading } = usePoints(channel);
   if (!me && !live) return null;
 
   return (
-    <>
-      <div className="kick-progress">
-        {me && <button type="button" className="kick-points" aria-expanded={shelf}
-          onClick={() => {
-            if (!shelf) reload();
-            setShelf(!shelf);
-          }}
-          data-tip={error ? t("Points unavailable. Retry", "Puan alınamadı. Tekrar dene") : undefined}>
-          <Icon name="star" /><strong>{data == null ? (loading ? "…" : "—") : fmtInt(data)}</strong>
-          {t("Channel points", "Kanal puanı")}<Icon name="chevronDown" size={13} />
-        </button>}
-        {!live ? null : !me ? (
-          <button type="button" className="kick-signin" onClick={() => void signIn()}>
-            <Icon name="login" />
-            {t("Sign in to earn level XP", "Seviye XP'si için giriş yap")}
-          </button>
-        ) : (
-          <span className="kick-xp tnum" data-playing={here && watch.playing ? "" : undefined}
-            data-connected={here && watch.active ? "" : undefined}>
-            <XpMeter on={here} detailed />
-          </span>
-        )}
-        {me && <Standing channel={channel} />}
-      </div>
-      {me && shelf && <RewardsShelf channel={channel} points={data} onSpent={reload} onClose={() => setShelf(false)} />}
-    </>
+    <div className="kick-progress">
+      {me && <button type="button" className="kick-points" aria-expanded={shelf}
+        onClick={() => {
+          if (!shelf) reload();
+          onShelf(!shelf);
+        }}
+        data-tip={error ? t("Points unavailable. Retry", "Puan alınamadı. Tekrar dene") : undefined}>
+        <Icon name="star" /><strong>{data == null ? (loading ? "…" : "—") : fmtInt(data)}</strong>
+        {t("Channel points", "Kanal puanı")}<Icon name="chevronDown" size={13} />
+      </button>}
+      {!live ? null : !me ? (
+        <button type="button" className="kick-signin" onClick={() => void signIn()}>
+          <Icon name="login" />
+          {t("Sign in to earn level XP", "Seviye XP'si için giriş yap")}
+        </button>
+      ) : (
+        <span className="kick-xp tnum" data-playing={here && watch.playing ? "" : undefined}
+          data-connected={here && watch.active ? "" : undefined}>
+          <XpMeter on={here} detailed />
+        </span>
+      )}
+      {me && <BanFact channel={channel} />}
+    </div>
   );
 }

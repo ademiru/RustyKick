@@ -7,6 +7,7 @@ import { sourceTitle, stop, type Source } from "../state/player";
 import { navigate } from "../state/router";
 import { IconButton } from "../ui/common";
 import { Icon } from "../ui/Icon";
+import { prefs, usePref } from "../state/prefs";
 import { StatsOverlay, VideoControls } from "./VideoControls";
 
 /** Mounted only while the floating surface owns the video. */
@@ -14,6 +15,7 @@ export function PlayerBar({ source }: { source: Source }) {
   const { slug, name } = source.channel;
   const { data: channel } = useQuery<Channel>(`channel:${slug}`, () => api.channelGet(slug), 60_000);
   const following = !!channel?.following;
+  const floating = usePref("miniDock") === "float";
   const title = sourceTitle(source);
   const back = t("Back to channel", "Kanala dön");
   return (
@@ -39,6 +41,7 @@ export function PlayerBar({ source }: { source: Source }) {
           active={following}
           onClick={() => void toggleFollow(slug, name, following)}
         />
+        {floating && <IconButton variant="glyph" icon="pin" tip={t("Pin above chat", "Sohbetin üstüne sabitle")} onClick={() => prefs.set({ miniDock: "chat", chatOpen: true })} />}
         <IconButton variant="glyph" icon="x" tip={t("Close player", "Oynatıcıyı kapat")} onClick={stop} />
       </div>
       <VideoControls mini />

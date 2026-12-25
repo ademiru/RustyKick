@@ -17,7 +17,8 @@ import { playClip, playFromStart, playLive, playVod, player, sourceTitle, usePla
 import { navigate, scrollToTop } from "../state/router";
 import { enterStreamer } from "../state/view";
 import { toast } from "../state/toasts";
-import { KickProgress } from "../shell/KickProgress";
+import { KickProgress, RewardsShelf } from "../shell/KickProgress";
+import { useMe } from "../state/auth";
 import { VideoSurface } from "../shell/VideoSurface";
 import { ClipTile, LiveTile, VodTile } from "../ui/cards";
 import { Avatar, Button, Carousel, ErrorState, IconButton, Img, Section, Skel, Verified, useNow } from "../ui/common";
@@ -239,19 +240,19 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
   return (
     <div className="watch-actions">
       {ch.live && source && source.kind !== "live" && (
-        <Button className="watch-switch" onClick={() => playLive(ch)}>
-          <span className="live-dot" /> {t("Watch live", "Canlı izle")}
+        <Button className="watch-switch" aria-label={t("Watch live", "Canlı izle")} onClick={() => playLive(ch)}>
+          <span className="live-dot" /> <span>{t("Watch live", "Canlı izle")}</span>
         </Button>
       )}
       {ch.live && source?.kind === "live" && (
-        <Button className="watch-switch" icon="history" data-tip={t("Watch this broadcast from its beginning", "Bu yayını başlangıcından itibaren izle")}
+        <Button className="watch-switch" icon="history" aria-label={t("From the start", "Baştan izle")} data-tip={t("Watch this broadcast from its beginning", "Bu yayını başlangıcından itibaren izle")}
           onClick={() => void playFromStart(ch)}>
-          {t("From the start", "Baştan izle")}
+          <span>{t("From the start", "Baştan izle")}</span>
         </Button>
       )}
       {!ch.live && source?.kind === "clip" && latest && (
-        <Button className="watch-switch" icon="play" onClick={() => void playVod(ch, latest)}>
-          {t("Latest broadcast", "Son yayın")}
+        <Button className="watch-switch" icon="play" aria-label={t("Latest broadcast", "Son yayın")} onClick={() => void playVod(ch, latest)}>
+          <span>{t("Latest broadcast", "Son yayın")}</span>
         </Button>
       )}
       <Button
@@ -306,7 +307,7 @@ function HeaderActions({ ch, source, latest }: WatchProps) {
   );
 }
 
-function StreamHeader({ ch, source, latest, refresh }: WatchProps & { refresh: () => void }) {
+function StreamHeader({ ch, source, latest, refresh, shelf, onShelf }: WatchProps & { refresh: () => void; shelf: boolean; onShelf: (open: boolean) => void }) {
   const now = useNow();
   const replay = source && source.kind !== "live" ? source : null;
   const live = replay ? null : ch.live;
@@ -353,7 +354,7 @@ function StreamHeader({ ch, source, latest, refresh }: WatchProps & { refresh: (
           <HeaderActions ch={ch} source={source} latest={latest} />
         </div>
       </header>
-      <KickProgress channel={ch} live={!!live} />
+      <KickProgress channel={ch} live={!!live} shelf={shelf} onShelf={onShelf} />
     </div>
   );
 }
@@ -363,6 +364,9 @@ export function ChannelPage({ slug }: { slug: string }) {
   const ch = q.data;
   const videos = useQuery<Vod[]>(`videos:${slug}`, () => api.channelVideos(slug), 2 * 60_000);
   const source = usePlayer((s) => s.source?.channel.slug === slug ? s.source : null);
+  const me = useMe();
+  /** The channel whose point rewards are open. */
+  const [shelf, setShelf] = useState<string | null>(null);
   const autoStarted = useRef(false);
   const reload = q.reload;
 
@@ -427,9 +431,10 @@ export function ChannelPage({ slug }: { slug: string }) {
     <article className="page watch-page">
       <div className="watch-screen">
         <Stage ch={ch} source={source} latest={latest} />
-        <StreamHeader ch={ch} source={source} latest={latest} refresh={reload} />
+        <StreamHeader ch={ch} source={source} latest={latest} refresh={reload} shelf={shelf === slug} onShelf={(open) => setShelf(open ? slug : null)} />
       </div>
       <div className="watch-library">
+        {me && shelf === slug && <RewardsShelf channel={ch} onClose={() => setShelf(null)} />}
         <ChannelAbout ch={ch} />
         <Videos ch={ch} videos={videos} />
         <Clips ch={ch} />

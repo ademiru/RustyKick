@@ -46,6 +46,17 @@ export function Categories() {
           `${fmtInt(all.length)} ${t(all.length === 1 ? "category" : "categories", "kategori")}`,
           `${fmtCompact(total)} ${t(total === 1 ? "viewer" : "viewers", "izleyici")}`,
         ] : []}
+        actions={
+          <Segmented
+                label={t("Sort by", "Sıralama")}
+                value={sort}
+                options={[
+                  ["viewers", t("Viewers", "İzleyiciye göre")],
+                  ["name", t("Name", "Ada göre")],
+                ]}
+                onChange={setSort}
+              />
+        }
       />
       {cats.error && !cats.data ? (
         <ErrorState error={cats.error} onRetry={cats.reload} />
@@ -65,16 +76,6 @@ export function Categories() {
                 {t}
               </button>
             ))}
-            <span className="filterbar-fill" />
-            <Segmented
-              label={t("Sort by", "Sıralama")}
-              value={sort}
-              options={[
-                ["viewers", t("Viewers", "İzleyiciye göre")],
-                ["name", t("Name", "Ada göre")],
-              ]}
-              onChange={setSort}
-            />
           </div>
           {cats.data && list.length === 0 ? (
             <EmptyState

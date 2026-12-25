@@ -30,7 +30,7 @@
 ## Watching
 
 - Opening a channel plays the live moment. **From the start** plays the running broadcast from its beginning if the streamer keeps recordings; **Watch live** returns.
-- Leaving a channel moves the stream to a draggable mini player. Turn this off in **Settings → Appearance** to stop playback instead.
+- Leaving a channel moves the stream to a mini player above chat, where it covers nothing. Drag it out to float anywhere; its pin button puts it back. **Settings → Appearance** can also place it under the sidebar, or stop playback instead.
 - Hover over the timeline for a preview. On live streams it shows frames you watched recently.
 - When a broadcast ends, **Watch recording** appears if Kick makes that replay available within five minutes. KickFlex never opens a different broadcast in its place.
 - Past broadcasts resume where you left off. **Chat replay** follows playback and seeking; scroll up to read, then choose **Sync with video**. It depends on Kick's chat archive.
@@ -49,7 +49,8 @@ Multi-view plays up to six streams. Click a picture, or press `1`–`6`, to hear
 - The badge button left of the message field sets your **name color** and **badges** in that channel: up to four of the channel's and four of your Kick badges. Changes are saved to your Kick account at once.
 - Type `@name` or `:emote`, choose with the arrow keys and complete with `Tab` or `Enter`. `Ctrl+E` or right-clicking the emote button opens your favorite emotes.
 - **Settings → Filters** highlights or hides words and users.
-- **Settings → Chat → Badge frames** puts messages from subscribers, VIPs, moderators and others in their own frame. Off by default.
+- **Settings → Chat → Framed messages** puts moderator messages in a labelled frame, and those of the broadcaster, VIPs, subscribers and others if you pick them. Off by default.
+- A message shows about three badges; point at **+2** to see the rest. **Settings → Chat → Badges per message** changes that.
 - Redeemed rewards, new and gifted subs, KICKs and raids appear in chat.
 - If you are banned, timed out or blocked by a chat mode, the message field says so as soon as you enter.
 - Click your channel points under the player to spend them on the streamer's rewards.

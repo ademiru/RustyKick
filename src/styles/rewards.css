@@ -16,33 +16,33 @@
 [data-rarity="legendary"] { --rarity: var(--rare-legendary); }
 [data-rarity="mythic"] { --rarity: var(--rare-mythic); }
 
-.rw-head h1 {
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 800;
-}
-
-.rw-head p {
-  margin-top: 4px;
-  color: var(--t2);
-}
-
 .rw-kicker {
   color: var(--t3);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.rw-hero {
+/* Level and streak share one low strip, so the chests below are in sight on arrival. */
+.rw-card.rw-summary {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0;
+  padding-inline: 0;
 }
 
-@container island (max-width: 860px) {
-  .rw-hero { grid-template-columns: minmax(0, 1fr); }
+.rw-summary > section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding-inline: 20px;
+}
+
+.rw-summary > .rw-streak { border-left: 1px solid var(--line); }
+
+@container island (max-width: 760px) {
+  .rw-card.rw-summary { grid-template-columns: minmax(0, 1fr); row-gap: 18px; }
+  .rw-summary > .rw-streak { padding-top: 18px; border-top: 1px solid var(--line); border-left: 0; }
 }
 
 .rw-card {
@@ -63,9 +63,10 @@
   gap: 14px;
 }
 
-.rw-level-badge {
-  width: 56px;
-  height: 56px;
+.rw-level-badge.img {
+  background: none;
+  width: 52px;
+  height: 52px;
 }
 
 .rw-level-badge img {
@@ -81,9 +82,15 @@
 
 .rw-level-num {
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: 34px;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.05;
+}
+
+.rw-level-num small {
+  color: var(--t2);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .rw-level-next {
@@ -106,7 +113,7 @@
 
 .rw-bar {
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--r4);
   background: var(--s3);
   overflow: hidden;
 }
@@ -138,21 +145,7 @@
   grid-template-columns: repeat(24, 1fr);
   align-items: end;
   gap: 3px;
-  height: 64px;
-}
-
-.rw-chart[data-empty] {
-  position: relative;
-}
-
-.rw-chart[data-empty]::after {
-  content: attr(data-empty);
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--t3);
-  font-size: 12.5px;
+  height: 44px;
 }
 
 .rw-chart > span {
@@ -176,30 +169,22 @@
 
 /* ---------------------------------------------------------------- streak */
 
-.rw-streak {
-  gap: 6px;
+.rw-streak-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.rw-streak-top > div {
+  display: flex;
+  flex-direction: column;
 }
 
 .rw-streak-art {
-  position: absolute;
-  right: -8px;
-  top: -6px;
-  width: 132px;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
   pointer-events: none;
-}
-
-.rw-streak-num {
-  font-family: var(--font-display);
-  font-size: 48px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.rw-streak-num small {
-  margin-left: 4px;
-  color: var(--t2);
-  font-size: 16px;
-  font-weight: 700;
 }
 
 .rw-streak-state {
@@ -219,16 +204,16 @@
   grid-template-columns: repeat(7, 1fr);
   gap: 6px;
   margin: auto 0 0;
-  padding: 12px 0 0;
+  padding: 0;
   list-style: none;
 }
 
 .rw-streak-cells li {
   display: grid;
   place-items: center;
-  height: 34px;
-  border: 1px dashed var(--line);
-  border-radius: 8px;
+  height: 30px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r8);
   color: var(--t3);
   font-size: 12px;
   font-weight: 700;
@@ -250,7 +235,7 @@
 
 .rw-chests {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 14px;
 }
 
@@ -285,19 +270,24 @@
   place-items: center;
   width: 104px;
   height: 104px;
-  border-radius: 12px;
-  background: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r10);
+  /* Kick's chest clips are filmed on black; every chest and prize gets the same ground. */
+  background: #000;
   color: var(--accent);
   overflow: hidden;
 }
 
-.rw-chest-art video,
+.rw-chest-art video { width: 100%; height: 100%; object-fit: cover; }
+
 .rw-chest-art .img,
 .rw-chest-art img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
+
+.rw-chest-art > .img { width: 80px; height: 80px; border-radius: var(--r8); background: none; }
 
 .rw-chest-body {
   display: flex;
@@ -356,6 +346,7 @@
 
 .rw-history h3 {
   font-size: 15px;
+  font-weight: 650;
 }
 
 .rw-history ol {
@@ -378,8 +369,8 @@
   width: 52px;
   height: 52px;
   color: var(--rarity, var(--t2));
-  background: var(--s2);
-  border-radius: 10px;
+  background: #000;
+  border-radius: var(--r8);
 }
 
 .rw-history img {
@@ -445,7 +436,7 @@
   flex: none;
   width: 54px;
   height: 72px;
-  border-radius: 8px;
+  border-radius: var(--r8);
   overflow: hidden;
   background: var(--s3);
 }
@@ -477,7 +468,7 @@
   gap: 6px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r10);
   background: var(--s2);
 }
 
@@ -520,7 +511,7 @@
   gap: 8px;
   padding: 12px 8px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r12);
   background: var(--s1);
   text-align: center;
   transition: transform var(--med) var(--ease-out), border-color var(--fast) var(--ease);
@@ -533,10 +524,8 @@
 
 .rw-item small {
   color: var(--rarity, var(--t3));
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .rw-item .img {
@@ -561,10 +550,10 @@
   top: 6px;
   right: 6px;
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--r4);
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -579,9 +568,9 @@
  * columns, one quiet confirmation bar at the bottom. Nothing floats over the video or the chat.
  */
 .cp-shelf {
-  margin-top: 4px;
+  scroll-margin-block: 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r12);
   background: var(--s1);
   overflow: hidden;
   animation: drop var(--med) var(--ease-out);
@@ -619,9 +608,12 @@
 
 .cp-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
   gap: 8px;
+  max-height: min(300px, 40cqh);
   padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .cp-reward {
@@ -632,7 +624,7 @@
   min-height: 68px;
   padding: 11px 13px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--r8);
   background: var(--s2);
   text-align: left;
   transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
@@ -714,7 +706,7 @@
   height: 34px;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r8);
   background: var(--s1);
   color: var(--t1);
   font: inherit;
@@ -746,8 +738,8 @@
 .rw-watch dd { margin: 0; color: var(--t1); font-size: 20px; font-weight: 700; }
 .rw-watch-days ol { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .rw-watch-days li { display: grid; gap: 7px; justify-items: center; color: var(--t3); font-size: 12px; }
-.rw-watch-days li > span { display: flex; align-items: flex-end; width: 100%; height: 92px; border-radius: var(--r6); background: var(--s2); overflow: hidden; }
-.rw-watch-days i { width: 100%; background: var(--t4); }
+.rw-watch-days li > span { display: flex; align-items: flex-end; width: 100%; height: 92px; border-bottom: 2px solid var(--s4); }
+.rw-watch-days i { width: 100%; max-width: 44px; margin-inline: auto; border-radius: var(--r4) var(--r4) 0 0; background: var(--t4); }
 .rw-watch-days li[data-today] { color: var(--t1); font-weight: 600; }
 .rw-watch-days li[data-today] i { background: var(--accent); }
 .rw-watching { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; margin: 0; padding: 8px 8px 8px 14px; border-radius: var(--r8); background: var(--s2); color: var(--t2); font-size: 13px; line-height: 1.4; }

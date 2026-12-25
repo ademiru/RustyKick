@@ -71,12 +71,13 @@ export function StreamViewers({ card }: { card: LiveTileData }) {
   );
 }
 
-export function LiveTile({ card, now, showCategory = true }: { card: LiveTileData; now: number; showCategory?: boolean }) {
+export function LiveTile({ card, now, showCategory = true, current }: { card: LiveTileData; now: number; showCategory?: boolean; current?: boolean }) {
   const [hovered, setHovered] = useState(false);
   return (
     <button
       type="button"
       className="tile tile-live"
+      data-current={current ? "" : undefined}
       onPointerEnter={e => setHovered(e.pointerType === "mouse")}
       onPointerLeave={() => setHovered(false)}
       onClick={() => watchLive(card.slug)}
@@ -84,7 +85,6 @@ export function LiveTile({ card, now, showCategory = true }: { card: LiveTileDat
     >
       <Thumb src={card.thumbnail} ratio="video">
         {hovered && <LivePreview slug={card.slug} active />}
-        <LiveBadge />
         <span className="stream-stats">
           <StreamViewers card={card} />
           {Number.isFinite(Date.parse(card.startedAt)) && (

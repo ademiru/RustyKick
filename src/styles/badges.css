@@ -23,6 +23,16 @@
   cursor: help;
 }
 
+.chat .badge-more {
+  height: var(--badge-size);
+  padding: 0 4px;
+  border-radius: var(--r4);
+  background: var(--s3);
+  color: var(--t2);
+  font: 700 11px / var(--badge-size) var(--font);
+  cursor: help;
+}
+
 .chat .chat-badge img {
   display: block;
   width: var(--badge-size);
@@ -47,7 +57,7 @@
   background-color: var(--s3);
   font: 800 calc(var(--badge-size) * 0.55) / 1 var(--font);
   font-variant-numeric: tabular-nums;
-  border-radius: 4px;
+  border-radius: var(--r4);
 }
 
 /* Kick's static identity artwork, assets.kick.com/main/_next/static/chunks/

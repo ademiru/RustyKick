@@ -766,10 +766,10 @@ function ReplayPane({ source, overlay }: { source: ReplaySource; overlay: boolea
   const actions = useMemo<MessageActions>(() => ({
     me: me?.username ?? null, slug: channel.slug, replayStart: start,
     friends: p.chatFriends, highlights: p.chatHighlights, times: true,
-    badges: p.chatBadges, subscriberBadges: undefined, colors: p.chatColors,
+    badges: p.chatBadges, badgeLimit: p.chatBadgeLimit, subscriberBadges: undefined, colors: p.chatColors,
     deleted: p.chatDeleted, frames: p.chatFrames, modButtons: "off", modTimes: [],
     onMention: null, onReply: null, onDelete: null,
-  }), [me, channel.slug, start, p.chatFriends, p.chatHighlights, p.chatBadges, p.chatColors, p.chatDeleted, p.chatFrames]);
+  }), [me, channel.slug, start, p.chatFriends, p.chatHighlights, p.chatBadges, p.chatBadgeLimit, p.chatColors, p.chatDeleted, p.chatFrames]);
 
   return (
     <section className="chat-pane chat-replay" aria-label={channel.name}>
@@ -869,6 +869,7 @@ function ChatPane({ overlay, place, other, streamer }: { overlay: boolean; place
       highlights: p.chatHighlights,
       times: p.chatTimes,
       badges: p.chatBadges,
+      badgeLimit: p.chatBadgeLimit,
       subscriberBadges,
       colors: p.chatColors,
       deleted: p.chatDeleted,
@@ -884,7 +885,7 @@ function ChatPane({ overlay, place, other, streamer }: { overlay: boolean; place
         );
       } : null,
     }),
-    [me, moderator, target, markDeleted, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, subscriberBadges, p.chatColors, p.chatDeleted, p.chatFrames, p.modButtons, p.modTimes],
+    [me, moderator, target, markDeleted, p.chatFriends, p.chatHighlights, p.chatTimes, p.chatBadges, p.chatBadgeLimit, subscriberBadges, p.chatColors, p.chatDeleted, p.chatFrames, p.modButtons, p.modTimes],
   );
 
   if (!target) return null;

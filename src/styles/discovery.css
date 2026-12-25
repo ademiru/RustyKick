@@ -374,6 +374,14 @@
   letter-spacing: -0.01em;
 }
 
+/* Game names are long and only a few differ at the end. */
+.tile-box .tile-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
 .tile .tile-sub,
 .bubble .tile-sub {
   color: var(--t2);

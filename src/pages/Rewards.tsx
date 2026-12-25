@@ -17,7 +17,7 @@ import { prefs, usePref } from "../state/prefs";
 import { navigate } from "../state/router";
 import { toast } from "../state/toasts";
 import { useXpStats } from "../state/xpHistory";
-import { Button, EmptyState, ErrorState, Img, Section, Skel, useNow } from "../ui/common";
+import { Button, EmptyState, ErrorState, Img, PageHeader, Section, Skel, useNow } from "../ui/common";
 import { Switch } from "../ui/form";
 import { Icon } from "../ui/Icon";
 import { Page } from "./shared";
@@ -34,15 +34,20 @@ const RARITY: Record<string, () => string> = {
 };
 export const rarity = (r: string | null | undefined) => (r && RARITY[r]?.()) ?? r ?? "";
 
+/** Kick names few prizes; the kind says more than an id would. */
 export function prizeLabel(p: Prize) {
-  const kind = p.kind === "emote" ? t("Emote", "İfade") : p.kind === "badge" ? t("Badge", "Rozet") : p.kind;
-  return p.name || `${kind || t("Reward", "Ödül")} #${p.id.slice(-8)}`;
+  if (p.name) return p.name;
+  const kind = p.kind ?? (/\/emotes?\//.test(p.thumbnail ?? "") ? "emote" : null);
+  return kind === "emote" ? t("Emote", "Emote") : kind === "badge" ? t("Badge", "Rozet") : t("Reward", "Ödül");
 }
 
 const recorded = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 // ---------------------------------------------------------------- level
 
-function LevelCard() {
+/** A chart of one or two bars says less than the numbers above it. */
+const CHART_HOURS = 3;
+
+function Level() {
   const me = useMe()!;
   const level = useQuery(`level:${me.id}`, api.viewerLevel, 60_000);
   const stats = useXpStats();
@@ -52,9 +57,9 @@ function LevelCard() {
   const pct = xp + left > 0 ? (100 * xp) / (xp + left) : 0;
   const peak = Math.max(4, ...stats.hours);
   return (
-    <section className="rw-card rw-level">
+    <section className="rw-level">
       <div className="rw-level-top">
-        {d?.badge ? <Img src={d.badge} className="rw-level-badge" /> : <Skel w={56} h={56} r={12} />}
+        {d?.badge ? <Img src={d.badge} className="rw-level-badge" /> : <Skel w={52} h={52} r={12} />}
         <div>
           <span className="rw-kicker">{t("Kick level", "Kick seviyesi")}</span>
           <strong className="rw-level-num tnum">{d?.level ?? "—"}</strong>
@@ -75,14 +80,14 @@ function LevelCard() {
         <span><b className="tnum">+{fmtInt(stats.lastHour)}</b> {t("last hour", "son saat")}</span>
         <span><b className="tnum">{fmtInt(xp)}</b> / {fmtInt(xp + left)}</span>
       </div>
-      <div className="rw-chart" data-empty={stats.hours.every((v) => !v) ? t("Your XP per hour shows up here as you watch.", "İzledikçe saatlik XP'n burada görünür.") : undefined}
-        aria-label={t("XP per hour, last 24 hours", "Son 24 saatte saatlik XP")}>
-        {stats.hours.map((v, i) => (
-          <span key={i} style={{ height: `${Math.max(2, (100 * v) / peak)}%` }} data-on={v > 0 ? "" : undefined}
-            data-tip={`${v} XP · ${t(`${23 - i} h ago`, `${23 - i} sa önce`)}`} />
-        ))}
-      </div>
-      <p className="rw-note">{t("History is kept by KickFlex from its own level readings; Kick has none.", "Geçmişi KickFlex kendi okumalarından tutar; Kick vermez.")}</p>
+      {stats.hours.filter((v) => v > 0).length >= CHART_HOURS && (
+        <div className="rw-chart" aria-label={t("XP per hour, last 24 hours", "Son 24 saatte saatlik XP")}>
+          {stats.hours.map((v, i) => (
+            <span key={i} style={{ height: `${Math.max(2, (100 * v) / peak)}%` }} data-on={v > 0 ? "" : undefined}
+              data-tip={`${v} XP · ${t(`${23 - i} h ago`, `${23 - i} sa önce`)}`} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -98,15 +103,19 @@ function weekOf(s: Streak) {
   });
 }
 
-function StreakCard() {
+function StreakWeek() {
   const me = useMe()!;
   const streak = useQuery(`streak:${me.id}`, api.streak, 5 * 60_000);
   const s = streak.data;
   return (
-    <section className="rw-card rw-streak">
-      <video className="rw-streak-art" src={`${STATIC}/rewards/streaks-battery.webm`} autoPlay loop muted playsInline aria-hidden="true" />
-      <span className="rw-kicker">{t("Watch streak", "İzleme serisi")}</span>
-      <strong className="rw-streak-num tnum">{s ? s.days : "—"}<small>{t(" days", " gün")}</small></strong>
+    <section className="rw-streak">
+      <div className="rw-streak-top">
+        <video className="rw-streak-art" src={`${STATIC}/rewards/streaks-battery.webm`} autoPlay loop muted playsInline aria-hidden="true" />
+        <div>
+          <span className="rw-kicker">{t("Watch streak", "İzleme serisi")}</span>
+          <strong className="rw-level-num tnum">{s ? s.days : "—"}<small>{t(" days", " gün")}</small></strong>
+        </div>
+      </div>
       <span className="rw-streak-state" data-on={s?.claimedToday ? "" : undefined}>
         <Icon name={s?.claimedToday ? "check" : "clock"} size={14} />
         {s?.claimedToday ? t("Today counted", "Bugün sayıldı") : t("Open today's chest to keep it", "Seriyi korumak için bugünün sandığını aç")}
@@ -147,6 +156,7 @@ function WatchingNow() {
 
 function WatchCard() {
   const { days, today, week, before, channels } = useWatched();
+  const top = channels.filter((c) => c.ms >= 60_000).slice(0, TOP_CHANNELS);
   const peak = Math.max(30 * 60_000, ...days.map((d) => d.ms));
   return (
     <section className="rw-card rw-watch">
@@ -157,22 +167,22 @@ function WatchCard() {
           <div><dt>{t("Last 7 days", "Son 7 gün")}</dt><dd className="tnum">{fmtSpan(week)}</dd></div>
           {before > 0 && <div><dt>{t("7 days before", "Önceki 7 gün")}</dt><dd className="tnum">{fmtSpan(before)}</dd></div>}
         </dl>
-        <ol>
+        {days.filter((d) => d.ms > 0).length > 1 && <ol>
           {days.map(({ day, ms }, i) => (
             <li key={day} data-today={i === 6 ? "" : undefined} data-tip={fmtSpan(ms)}>
               <span><i style={{ height: `${ms ? Math.max(3, (100 * ms) / peak) : 0}%` }} /></span>
               {i === 6 ? t("Today", "Bugün") : weekday.format(new Date(`${day}T12:00`))}
             </li>
           ))}
-        </ol>
+        </ol>}
       </div>
       <div className="rw-watch-side">
         <WatchingNow />
-        {channels.length > 0 && (
+        {top.length > 0 && (
           <>
             <h3>{t("Most watched this week", "Bu hafta en çok izlediğin")}</h3>
             <ul>
-              {channels.slice(0, TOP_CHANNELS).map((c) => (
+              {top.map((c) => (
                 <li key={c.slug}><button type="button" onClick={() => navigate({ name: "channel", slug: c.slug })}><b>{c.name}</b><span className="tnum">{fmtSpan(c.ms)}</span></button></li>
               ))}
             </ul>
@@ -333,7 +343,7 @@ function DropCard({ c, onClaim, busy }: { c: DropCampaign; onClaim: (c: DropCamp
               <span className="rw-drop-name">{r.name}</span>
               <div className="rw-bar"><span style={{ width: `${Math.round(r.progress * 100)}%` }} /></div>
               <span className="rw-chest-meta tnum">
-                {r.claimed ? t("Claimed", "Alındı") : `${Math.round(r.progress * 100)}% · ${fmtSpan(r.minutes * 60_000)}`}
+                {r.claimed ? t("Claimed", "Alındı") : `${fmtSpan(r.progress * r.minutes * 60_000)} / ${fmtSpan(r.minutes * 60_000)}`}
               </span>
               {ready && (
                 <Button variant="primary" disabled={busy === r.id} onClick={() => onClaim(c, r.id)}>{t("Claim", "Al")}</Button>
@@ -427,13 +437,10 @@ export function Rewards() {
   }
   return (
     <Page>
-      <header className="rw-head">
-        <h1>{t("Rewards", "Ödüller")}</h1>
-        <p>{t("Check your Kick level, watch progress and chest results. Kick may update them at different times.", "Kick seviyeni, izleme görevlerini ve sandık sonuçlarını burada takip et. Kick bunları farklı zamanlarda güncelleyebilir.")}</p>
-      </header>
-      <div className="rw-hero">
-        <LevelCard />
-        <StreakCard />
+      <PageHeader title={t("Rewards", "Ödüller")} meta={[t("Kick may update levels, chests and drops at different times", "Kick seviye, sandık ve drop'ları farklı zamanlarda güncelleyebilir")]} />
+      <div className="rw-card rw-summary">
+        <Level />
+        <StreakWeek />
       </div>
       <Challenges key={me.id} />
       <WatchCard />

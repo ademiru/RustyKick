@@ -1,44 +1,30 @@
 import { useState } from "react";
-import type { FollowedChannel, FollowedLive } from "../api/types";
+import type { FollowedChannel } from "../api/types";
 import { SearchInput } from "../browse/FilterBar";
 import { fmtInt, uptime } from "../lib/format";
+import { prefs, usePref } from "../state/prefs";
+import { Segmented } from "../ui/form";
 import { t } from "../lib/i18n";
 import { useAuthReady, useMe } from "../state/auth";
 import { usePlayer } from "../state/player";
 import { navigate } from "../state/router";
-import { channelContext, watchLive } from "../ui/cards";
-import { Avatar, EmptyState, ErrorState, Img, PageHeader, Section, SignInState, Skel, useNow } from "../ui/common";
+import { channelContext, LiveTile, watchLive, type LiveTileData } from "../ui/cards";
+import { Avatar, EmptyState, ErrorState, PageHeader, Section, SignInState, useNow } from "../ui/common";
 import { Icon } from "../ui/Icon";
-import { KeptNotice, Page, useFollowed } from "./shared";
+import { KeptNotice, Page, TileSkeletons, useFollowed } from "./shared";
 
-/** A followed channel on air: picture on the left, everything worth knowing on the right. */
-function OnAirCard({ f, live, now, playing }: { f: FollowedChannel; live: FollowedLive; now: number; playing: boolean }) {
+/** One followed channel on air per line, for people who pick by name rather than picture. */
+function LiveRow({ card, now, current }: { card: LiveTileData; now: number; current: boolean }) {
   return (
-    <button type="button" className="air" data-current={playing ? "" : undefined} onClick={() => watchLive(f.slug)} onContextMenu={channelContext(f)}>
-      <span className="air-thumb">
-        <Img src={live.thumbnail} fallback={<span className="thumb-empty"><Icon name="tv" size={20} /></span>} />
-        <span className="air-time tnum">{uptime(live.startedAt, now)}</span>
+    <button type="button" className="live-row" data-current={current ? "" : undefined} onClick={() => watchLive(card.slug)} onContextMenu={channelContext(card)}>
+      <Avatar src={card.avatar} name={card.name} size={36} />
+      <span className="live-row-name">
+        <strong>{card.name}</strong>
+        <span>{card.category?.name ?? t("No category", "Kategori yok")}</span>
       </span>
-      <span className="air-body">
-        <span className="air-who">
-          <Avatar src={f.avatar} name={f.name} size={42} onAir />
-          <span className="air-name">
-            <strong>{f.name}</strong>
-            <span>{live.category?.name ?? t("No category", "Kategori yok")}</span>
-          </span>
-        </span>
-        <span className="air-title">{live.title}</span>
-        <span className="air-foot">
-          <span className="air-viewers tnum">
-            <Icon name="users" size={14} />
-            {fmtInt(live.viewers)} {t(live.viewers === 1 ? "viewer" : "viewers", "izleyici")}
-          </span>
-          <span className="search-go">
-            <Icon name={playing ? "volume" : "play"} size={13} />
-            {playing ? t("Watching", "İzliyorsun") : t("Watch", "İzle")}
-          </span>
-        </span>
-      </span>
+      <span className="live-row-title" data-tip={card.title || undefined}>{card.title}</span>
+      <span className="live-row-viewers tnum">{fmtInt(card.viewers)} {t(card.viewers === 1 ? "viewer" : "viewers", "izleyici")}</span>
+      <span className="live-row-time tnum" data-tip={t("Time live", "Yayın süresi")}>{uptime(card.startedAt, now)}</span>
     </button>
   );
 }
@@ -59,12 +45,13 @@ export function Following() {
   const followed = useFollowed();
   const now = useNow();
   const playing = usePlayer((s) => (s.source?.kind === "live" ? s.source.channel.slug : null));
+  const view = usePref("followView");
   const [find, setFind] = useState("");
   const list = followed.data ?? [];
   const liveCount = list.filter((f) => f.live).length;
   const query = find.trim().toLowerCase();
   const shown = query ? list.filter((f) => `${f.name} ${f.slug}`.toLowerCase().includes(query)) : list;
-  const live = shown.filter((f) => f.live);
+  const live = shown.flatMap(({ live, ...channel }) => (live ? [{ ...channel, ...live }] : []));
   const offline = shown.filter((f) => !f.live);
 
   return (
@@ -75,7 +62,13 @@ export function Following() {
           `${fmtInt(list.length)} ${t(list.length === 1 ? "channel" : "channels", "kanal")}`,
           followed.error && !liveCount ? "" : liveCount ? `${fmtInt(liveCount)} ${t("live", "canlı")}` : t("No one is live right now", "Şu an canlı yok"),
         ].filter(Boolean) : []}
-        actions={list.length > 12 && <SearchInput value={find} placeholder={t("Find a channel", "Kanal bul")} onChange={setFind} />}
+        actions={<>
+          {list.length > 12 && <SearchInput value={find} placeholder={t("Find a channel", "Kanal bul")} onChange={setFind} />}
+          {liveCount > 0 && (
+            <Segmented label={t("Layout", "Görünüm")} value={view} onChange={(followView) => prefs.set({ followView })}
+              options={[["grid", t("Grid", "Izgara")], ["list", t("List", "Liste")]]} />
+          )}
+        </>}
       />
       {me && <KeptNotice query={followed} />}
       {!ready ? null : !me ? (
@@ -86,7 +79,7 @@ export function Following() {
       ) : followed.error && !followed.data ? (
         <ErrorState error={followed.error} onRetry={followed.reload} />
       ) : followed.loading ? (
-        <div className="off-grid">{Array.from({ length: 24 }, (_, i) => <Skel key={i} w="100%" h={62} r={12} />)}</div>
+        <div className="grid grid-video"><TileSkeletons n={12} /></div>
       ) : list.length === 0 ? (
         <EmptyState
           icon="users"
@@ -103,9 +96,15 @@ export function Following() {
         <>
           {live.length > 0 && (
             <Section title={t("Live now", "Şu an canlı")}>
-              <div className="air-grid">
-                {live.map((f) => <OnAirCard key={f.slug} f={f} live={f.live!} now={now} playing={playing === f.slug} />)}
-              </div>
+              {view === "grid" ? (
+                <div className="grid grid-video">
+                  {live.map((card) => <LiveTile key={card.slug} card={card} now={now} current={playing === card.slug} />)}
+                </div>
+              ) : (
+                <div className="live-rows">
+                  {live.map((card) => <LiveRow key={card.slug} card={card} now={now} current={playing === card.slug} />)}
+                </div>
+              )}
             </Section>
           )}
           {offline.length > 0 && (

@@ -17,7 +17,7 @@
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r12);
   background: var(--s1);
   text-align: left;
   transition:
@@ -27,8 +27,8 @@
 }
 
 .search-hit:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  background: var(--touch), var(--s2);
+  border-color: var(--line-strong);
+  background: var(--s2);
 }
 
 /* Channels without a picture keep a letter in the theme's colour. */
@@ -99,10 +99,10 @@
 
 .search-live {
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--r4);
   background: var(--live);
   color: #fff;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
@@ -111,15 +111,13 @@
 .search-top.search-hit {
   gap: 22px;
   padding: 22px 26px;
-  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
-  background: var(--touch), var(--s1);
+  background: var(--s1);
 }
 
 .search-top.search-hit:hover {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-  background: var(--touch), var(--s2);
+  border-color: var(--line-strong);
+  background: var(--s2);
 }
-
 
 .search-top .search-hit-name {
   gap: 8px;
@@ -133,10 +131,8 @@
 
 .search-kicker {
   color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .search-go {
@@ -146,7 +142,7 @@
   margin-left: auto;
   height: 36px;
   padding: 0 16px;
-  border-radius: 8px;
+  border-radius: var(--r8);
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 700;
@@ -181,17 +177,7 @@
   min-height: 0;
 }
 .rail-wrap[data-compact] { width: 68px; }
-.sidebar-edge {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: -2px;
-  z-index: 6;
-  width: 6px;
-  cursor: ew-resize;
-  touch-action: none;
-}
-.sidebar-edge:is(:hover, :focus-visible, :active) { box-shadow: inset -2px 0 var(--accent); }
+
 .rail-toggle {
   display: flex;
   align-items: center;
@@ -206,7 +192,9 @@
 .rail-pin { display: flex; align-items: center; }
 .rail-pin .rk-channel { min-width: 0; flex: 1; }
 .rail-pin .reorder-grip { width: 20px; }
-.sidebar .rk-channel .avatar[data-on-air]::before { inset: -3px; border: 1px solid var(--accent); mask: none; }
+/* The ring alone says live here; the viewer count sits right beside it. */
+.sidebar .rk-channel .avatar[data-on-air]::before { inset: -3px; border: 1.5px solid var(--accent); mask: none; }
+.sidebar .rk-channel .on-air { display: none; }
 [data-compact] .sidebar :is(.rk-channel, .rk-destination, .rail-toggle, .rk-more) {
   justify-content: center;
   width: 100%;
@@ -300,11 +288,9 @@
   justify-content: space-between;
   min-height: 28px;
   margin: 0 6px 4px 10px;
-  color: var(--t2);
-  font-size: 12px;
-  font-weight: 750;
-  text-transform: uppercase;
-  letter-spacing: .045em;
+  color: var(--t3);
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .rk-count[data-ready] {
@@ -321,7 +307,7 @@
 
 .sidebar .rk-rail-toggle {
   width: calc(100% - 16px);
-  border-radius: 6px;
+  border-radius: var(--r6);
   text-align: left;
 }
 
@@ -390,6 +376,7 @@
 }
 
 .sidebar .rk-count .live-dot { width: 7px; height: 7px; }
+.sidebar .rk-channel .rk-count { color: var(--t2); }
 
 .sidebar .rk-more {
   padding-inline: 10px;

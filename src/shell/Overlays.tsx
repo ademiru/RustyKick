@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { usePlayer } from "../state/player";
-import { prefs, usePref } from "../state/prefs";
+import { prefs, usePref, VIEW_DEFAULTS, type MiniDock } from "../state/prefs";
 import { PlayerBar } from "./PlayerBar";
 import { VideoSurface } from "./VideoSurface";
 
@@ -21,14 +21,27 @@ function fit({ r, b, w }: Box, top: number): Box {
   };
 }
 
-/** Floating 16:9 player while browsing away from the stage. Drag it anywhere; its corner resizes it. */
+/** The place kept for a docked player, or null when chat or the full sidebar is not on screen. */
+function dockBox(dock: MiniDock): Box | null {
+  const host = dock === "float" ? null
+    : document.querySelector(dock === "chat" ? ".body > .chat:not([data-overlay])" : ".rail-wrap:not([data-compact])");
+  if (!host) return null;
+  const rect = host.getBoundingClientRect();
+  const body = host.parentElement!.getBoundingClientRect();
+  if (dock === "chat") return { r: innerWidth - rect.right, b: innerHeight - body.top - (rect.width * 9) / 16, w: rect.width };
+  return { r: innerWidth - rect.right + EDGE, b: innerHeight - body.bottom + EDGE, w: rect.width - 2 * EDGE };
+}
+
+/** 16:9 player while browsing away from the stage: docked above chat or under the sidebar, or dragged anywhere. */
 export function MiniPlayer() {
   const source = usePlayer((s) => s.source);
   const shown = usePlayer((s) => s.slot === "mini");
   const saved = usePref("miniBox");
   const width = usePref("miniWidth");
+  const dock = usePref("miniDock");
+  const chatSide = usePref("chatSide");
   const [live, setLive] = useState<Box | null>(null);
-  const [corner, setCorner] = useState({ right: 0, top: 0 });
+  const [corner, setCorner] = useState({ right: 0, top: 0, width: 0, slot: null as Box | null });
   const moved = useRef(false);
 
   // Follow the actual content corner as chat, navigation and window dimensions change.
@@ -37,7 +50,7 @@ export function MiniPlayer() {
     const page = document.querySelector(".island")!;
     const measure = () => {
       const rect = page.getBoundingClientRect();
-      setCorner({ right: innerWidth - rect.right, top: rect.top });
+      setCorner({ right: innerWidth - rect.right, top: rect.top, width: rect.width, slot: dockBox(dock) });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -47,11 +60,27 @@ export function MiniPlayer() {
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [shown]);
+  }, [shown, dock, chatSide]);
   useLayoutEffect(() => setLive(null), [source?.channel.slug]);
 
+  // Picked up, the player leaves its place and chat or the sidebar takes the room back.
+  const slot = shown && !live ? corner.slot : null;
+  const height = slot && Math.round((slot.w * 9) / 16);
+  useLayoutEffect(() => {
+    if (!height) return;
+    const root = document.documentElement;
+    root.dataset.miniDock = dock;
+    root.style.setProperty("--mini-h", `${height}px`);
+    return () => {
+      delete root.dataset.miniDock;
+      root.style.removeProperty("--mini-h");
+    };
+  }, [dock, height]);
+
   if (!source) return null;
-  const box = fit(live ?? { r: saved?.[0] ?? corner.right + 16, b: saved?.[1] ?? 16, w: width }, corner.top);
+  // Until it is given a size, it leaves most of a narrow page uncovered.
+  const roomy = width === VIEW_DEFAULTS.miniWidth && corner.width ? Math.min(width, corner.width * 0.42) : width;
+  const box = slot ?? fit(live ?? { r: saved?.[0] ?? corner.right + 16, b: saved?.[1] ?? 16, w: roomy }, corner.top);
 
   const start = (e: React.PointerEvent<HTMLDivElement>, resize: boolean) => {
     moved.current = false;
@@ -82,6 +111,7 @@ export function MiniPlayer() {
       window.removeEventListener("pointercancel", end);
       if (!moved.current) return;
       prefs.set(resize && !saved ? { miniWidth: Math.round(next.w) } : { miniBox: [Math.round(next.r), Math.round(next.b)], miniWidth: Math.round(next.w) });
+      if (slot) prefs.set({ miniDock: "float" });
       setLive(null);
     };
     window.addEventListener("pointermove", move);
@@ -106,7 +136,7 @@ export function MiniPlayer() {
       <VideoSurface slot="mini" compact>
         {shown && <PlayerBar source={source} />}
       </VideoSurface>
-      <div className="mini-size" onPointerDown={(e) => start(e, true)} />
+      {!slot && <div className="mini-size" onPointerDown={(e) => start(e, true)} />}
     </div>
   );
 }

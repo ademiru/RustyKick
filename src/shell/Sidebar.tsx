@@ -109,7 +109,7 @@ function ChannelRow({ channel, stream, active }: {
       </span>
       {stream && (
         <span className="rk-count" aria-label={audience ?? undefined}>
-          <LiveDot />{!stream.viewersHidden && fmtCompact(stream.viewers)}
+          {stream.viewersHidden ? <Icon name="eyeOff" size={13} /> : fmtCompact(stream.viewers)}
         </span>
       )}
     </button>

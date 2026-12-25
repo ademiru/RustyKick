@@ -216,7 +216,6 @@
 
 .watch-name .verified {
   margin: 0;
-  color: var(--accent);
 }
 
 .watch-followers,
@@ -311,7 +310,7 @@
 
 .about {
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r12);
   background: var(--s1);
   overflow: hidden;
 }
@@ -457,7 +456,7 @@
   height: 32px;
   padding: 0 12px 0 10px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r8);
   background: var(--s2);
   font-size: 13px;
   font-weight: 600;
@@ -479,6 +478,13 @@
 .social[data-platform="discord"] { --brand: #5865f2; }
 .social[data-platform="facebook"] { --brand: #1877f2; }
 
+.about-you > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .about-cats > div {
   display: flex;
   flex-wrap: wrap;
@@ -492,7 +498,7 @@
   height: 34px;
   padding: 0 12px 0 3px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r8);
   background: var(--s2);
   font-size: 13px;
   font-weight: 600;
@@ -502,7 +508,7 @@
 .about-cat .img {
   width: 21px;
   height: 28px;
-  border-radius: 5px;
+  border-radius: var(--r4);
   overflow: hidden;
   background: var(--s3);
 }
@@ -521,16 +527,14 @@
 .about-body h3 {
   margin-bottom: 8px;
   color: var(--t3);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 650;
 }
 
 /* One tidy row of equal cells, aligned with the text above it. */
 .about-tiers ol {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 46px);
+  grid-template-columns: repeat(auto-fill, 52px);
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -544,10 +548,10 @@
   gap: 3px;
   padding: 7px 0 5px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r8);
   background: var(--s2);
   color: var(--t2);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -560,7 +564,7 @@
 
 .about-panels {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 250px));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   align-items: start;
   gap: 12px;
 }
@@ -569,7 +573,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r10);
   background: var(--s2);
   overflow: hidden;
   text-align: left;
@@ -682,9 +686,8 @@ button.panel:hover .panel-host {
     flex-wrap: wrap;
   }
 
-  .watch-actions .watch-switch {
-    margin-right: auto;
-  }
+  .watch-actions .watch-switch { width: 36px; padding: 0; }
+  .watch-actions .watch-switch span:not(.live-dot) { display: none; }
 }
 
 @container island (max-width: 510px) {
@@ -771,7 +774,7 @@ button.panel:hover .panel-host {
   top: 8px;
   left: 8px;
   padding: 5px 8px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .mini .surface:is([data-awake], :has(:focus-visible)) .stats {

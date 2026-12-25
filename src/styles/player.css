@@ -165,7 +165,7 @@
 .vc-timeline[data-dragging] .slider-fill,
 .vc-timeline .slider-knob { background: var(--accent); }
 .vc-timeline[aria-disabled="true"] .slider-fill { background: var(--accent); opacity: 0.6; }
-.vc-timeline:is(:hover, [data-dragging], :focus-visible):not([aria-disabled="true"]) .slider-track { height: 7px; border-radius: 4px; }
+.vc-timeline:is(:hover, [data-dragging], :focus-visible):not([aria-disabled="true"]) .slider-track { height: 7px; border-radius: var(--r4); }
 .vc-timeline .slider-knob { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; }
 .vc-timeline .slider-bubble {
   bottom: 24px;

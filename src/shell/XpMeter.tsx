@@ -54,7 +54,7 @@ function Progress() {
   const left = REPORT_MS - since;
   return (
     <>
-      <span className="xp-earned">
+      <span className="xp-earned" data-tip={t(`Watched on this stream: ${fmtClock(played / 1000)}`, `Bu yayında izlenen: ${fmtClock(played / 1000)}`)}>
         <Ring value={active ? since / REPORT_MS : 0} />
         {total > 0 && <b className="xp-total" key={total} data-tip={xpTip(total)}>+{total} XP</b>}
         <XpFlash on={playing} />
@@ -66,7 +66,6 @@ function Progress() {
         : barren ? <span className="xp-state" data-warn="">{t("Kick is adding no XP right now", "Kick şu an XP eklemiyor")}</span>
         : left > 0 ? <span className="xp-state">{total ? t("Next XP", "Sonraki XP") : t("First XP", "İlk XP")} <b>{fmtClock(Math.ceil(left / 1000))}</b></span>
         : <span className="xp-state">{t("Checking XP", "XP kontrol ediliyor")}</span>}
-      <span className="xp-local" data-tip={t("Time played on this stream", "Bu yayında oynatılan süre")}>{t("Watched", "İzlendi")} <b>{fmtClock(played / 1000)}</b></span>
       <NextChest />
     </>
   );

@@ -22,4 +22,11 @@ KickFlex is a live-streaming client. Its visual hierarchy follows the viewer’s
 - Kick is the default: charcoal panels, lime green actions and red live indicators. OLED uses black surfaces and neutral controls. Rust uses brown panels and copper highlights. Themes change the interface, not video colors.
 - Use Segoe UI Variable, tabular numbers, compact rounded controls and clear keyboard focus. Use Kick glyphs for matching platform actions and local artwork for desktop-specific controls. Keep labels and tooltips accessible without relying on color.
 - Every panel, menu and picker is one solid surface (`--s0`, a `--line-strong` edge, 17px heading); only controls lying over a video are see-through. Tabs and choices use the shared segmented control, with 8px corners. Menu rows and buttons inside panels are at least 34px high. A picker opened from the chat box sits above its own button and stops at a readable width in a wide chat.
+- Every page starts with the shared header: a 24px title, a 13px line under it, page-wide choices on the right. Labels are in sentence case, never spaced capitals, and no text is smaller than 11px.
+- Corners come from the `--r4` to `--r12` tokens; only dots and avatars are round. Cards are flat with a neutral border; the accent marks what is current or the one main action, not every card in a list.
+- In a narrow window a row of actions drops its words before it wraps, and a floating mini player keeps to well under half of the page until it is resized.
+- The mini player rests above chat or under the sidebar in room of its own, and floats only when dragged out or when that place is not on screen.
+- Say “live” once per item: a ring and the viewer count in the sidebar, no badge on cards in a list where everything is live.
+- Nothing that opens on the channel page takes height from the picture. Channel point rewards open below the first screenful and scroll into view.
+- Leave a chart out until it has more than a bar or two to show.
 - Use menus, toasts and loading states consistent with the client. Respect reduced motion and reduced transparency. Verify the minimum 1100×680 window, typical 1440×900 desktop and 1920×1080 fullscreen.

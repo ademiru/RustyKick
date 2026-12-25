@@ -117,6 +117,20 @@ function ViewTab() {
       <Toggle k="autoTheater" label={t("Open streams in theater mode", "Yayınları sinema modunda aç")} />
       <Toggle k="miniOnLeave" label={t("Mini player when leaving a channel", "Kanaldan ayrılınca mini oynatıcı")}
         hint={t("Turn off to stop playback when you leave.", "Kapalıysa sayfadan ayrıldığında oynatma durur.")} />
+      {p.miniOnLeave && (
+        <Field label={t("Mini player position", "Mini oynatıcının yeri")} hint={t("Without room there, it moves to the corner.", "Orada yer yoksa köşeye geçer.")} stack>
+          <Segmented
+            label={t("Mini player position", "Mini oynatıcının yeri")}
+            value={p.miniDock}
+            options={[
+              ["chat", t("Above chat", "Sohbetin üstü")],
+              ["sidebar", t("Under sidebar", "Kenar çubuğunun altı")],
+              ["float", t("Floating", "Serbest")],
+            ]}
+            onChange={(miniDock) => prefs.set({ miniDock })}
+          />
+        </Field>
+      )}
       <NotificationSettings />
       <h3>{t("Display", "Ekran")}</h3>
       <Field label={t("Chat side", "Sohbetin tarafı")}>
@@ -241,6 +255,15 @@ function ChatTab() {
       <Field label={t("Width", "Genişlik")} hint={t("You can also drag the edge of the chat panel.", "Sohbetin kenarını sürükleyerek de ayarlanır.")}>
         <Range label={t("Width", "Genişlik")} value={p.chatWidth || 320} min={260} max={640} step={10} format={px} onChange={(chatWidth) => prefs.set({ chatWidth })} />
       </Field>
+      <h3>{t("Framed messages", "Çerçeveli mesajlar")}</h3>
+      <Field label={t("Moderator messages", "Moderatör mesajları")} hint={t("A labelled frame, so they are never lost in a fast chat.", "Etiketli bir çerçeve; hızlı sohbette gözden kaçmaz.")}>
+        <Switch label={t("Moderator messages", "Moderatör mesajları")} on={p.chatFrames.includes("moderator")}
+          onChange={(on) => prefs.set({ chatFrames: on ? [...p.chatFrames, "moderator"] : p.chatFrames.filter((f) => f !== "moderator") })} />
+      </Field>
+      <Field label={t("Other badges", "Diğer rozetler")} hint={t("Off until you pick a badge.", "Rozet seçmedikçe kapalıdır.")} stack>
+        <Chips label={t("Other badges", "Diğer rozetler")} values={p.chatFrames} options={FRAMES.filter((f) => f !== "moderator").map((f) => [f as string, roleLabel(f)] as const)}
+          onChange={(chatFrames) => prefs.set({ chatFrames })} />
+      </Field>
       <h3>{t("Streamer mode", "Yayıncı modu")}</h3>
       <Toggle k="streamerCards" label={t("Message cards", "Kutucuklu mesajlar")}
         hint={t("Separate messages and align names for reading at a distance. Regular chat stays unchanged.", "Uzaktan okumak için mesajları ayırır ve isimleri hizalar. Normal sohbet değişmez.")} />
@@ -251,6 +274,12 @@ function ChatTab() {
       <Toggle k="chatSync" label={t("Sync chat to video", "Sohbeti videoyla eşitle")} hint={t("Show each message when playback reaches that moment.", "Mesajlar, görüntüde o ana gelindiğinde görünür.")} />
       <Toggle k="chatTimes" label={t("Timestamps", "Saat")} />
       <Toggle k="chatBadges" label={t("Badges", "Rozetler")} />
+      {p.chatBadges && (
+        <Field label={t("Badges per message", "Mesaj başına rozet")} hint={t("The rest wait behind “+2”; point at it to see them.", "Kalanı “+2” olarak görünür; üzerine gelince adları çıkar.")}>
+          <Segmented label={t("Badges per message", "Mesaj başına rozet")} value={p.chatBadgeLimit}
+            options={[[2, "2"], [3, "3"], [0, t("All", "Hepsi")]]} onChange={(chatBadgeLimit) => prefs.set({ chatBadgeLimit })} />
+        </Field>
+      )}
       <Toggle k="chatColors" label={t("Colored usernames", "Renkli kullanıcı adları")} />
       <Toggle k="chatStripes" label={t("Alternate row colors", "Satırları tonla ayır")} />
       <Field label={t("Deleted messages", "Silinen mesajlar")}>
@@ -271,11 +300,6 @@ function ChatTab() {
       <Toggle k="chatPinned" label={t("Pinned message", "Sabitlenmiş mesaj")} />
       <Toggle k="chatGifters" label={t("Top sub gifters", "En çok abonelik hediye edenler")} />
       <Toggle k="chatComposer" label={t("Message box", "Mesaj yazma alanı")} />
-      <h3>{t("Badge frames", "Rozet çerçeveleri")}</h3>
-      <Field label={t("Frame messages from", "Mesajı çerçevede gösterilenler")} hint={t("Off until you pick a badge.", "Rozet seçmedikçe kapalıdır.")} stack>
-        <Chips label={t("Badge frames", "Rozet çerçeveleri")} values={p.chatFrames} options={FRAMES.map((f) => [f as string, roleLabel(f)] as const)}
-          onChange={(chatFrames) => prefs.set({ chatFrames })} />
-      </Field>
       <h3>{t("Moderation", "Moderasyon")}</h3>
       <Field label={t("Quick buttons on messages", "Mesajlarda hızlı düğmeler")} hint={t("Delete, time out or ban with one click. Only in channels you moderate.", "Tek tıkla sil, sustur ya da yasakla. Yalnızca moderatör olduğun kanallarda görünür.")} stack>
         <Segmented label={t("Quick buttons on messages", "Mesajlarda hızlı düğmeler")} value={p.modButtons}

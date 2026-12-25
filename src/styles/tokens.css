@@ -19,8 +19,6 @@
   --accent-ink: #10160c;
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --live: #ff4054;
-  /* The touch of the theme's own colour behind a picture. */
-  --touch: radial-gradient(90% 160% at 0% 50%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 62%);
   --mention: rgb(214 177 92 / 0.09);
   --mention-edge: rgb(214 177 92 / 0.55);
 

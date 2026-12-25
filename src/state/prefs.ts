@@ -10,6 +10,8 @@ export type Fit = "contain" | "cover";
 export type StageSize = "fit" | "wide";
 export type Density = "tight" | "normal" | "airy";
 export type DeletedStyle = "label" | "dim" | "hide";
+/** Where the small player rests: above chat, at the foot of the sidebar, or wherever it is dragged. */
+export type MiniDock = "chat" | "sidebar" | "float";
 
 const oneOf =
   <T extends string>(...values: T[]) =>
@@ -36,6 +38,7 @@ export const VIEW_DEFAULTS = {
   theaterChat: "side" as ChatInTheater,
   overlayOpacity: 0.6,
   statsOpen: false,
+  miniDock: "chat" as MiniDock,
   /** Corner player: distance from the right and bottom edges, or null for the page's corner. */
   miniBox: null as [number, number] | null,
   miniWidth: 320,
@@ -54,6 +57,8 @@ export const CHAT_DEFAULTS = {
   chatDensity: "normal" as Density,
   chatTimes: false,
   chatBadges: true,
+  /** Badges shown before "+N"; 0 = all. */
+  chatBadgeLimit: 3,
   chatColors: true,
   chatStripes: false,
   streamerCards: false,
@@ -88,6 +93,7 @@ export const CHAT_DEFAULTS = {
 };
 
 const strings = arrayOf(isStr);
+const isBox = (v: unknown): v is [number, number] | null => v === null || (arrayOf(isNum)(v) && v.length === 2);
 
 // The Kick look became the default after OLED and Rust; everyone starts on it once,
 // and a theme picked afterwards sticks.
@@ -114,6 +120,7 @@ export const prefs = createStore({
   /** Sidebar recommendations can be folded away; the setting stays. */
   suggestedOpen: load("suggestedOpen", true, isBool),
   aboutOpen: load("aboutOpen", true, isBool),
+  followView: load("followView", "grid", oneOf<"grid" | "list">("grid", "list")),
   /** Finished reward chests open by themselves. */
   autoChests: load("autoChests", true, isBool),
 
@@ -127,7 +134,9 @@ export const prefs = createStore({
   theaterChatOpen: load("theaterChatOpen", true, isBool),
   overlayOpacity: load("overlayOpacity", VIEW_DEFAULTS.overlayOpacity, between(0, 1)),
   statsOpen: load("statsOpen", VIEW_DEFAULTS.statsOpen, isBool),
-  miniBox: load("miniBox", VIEW_DEFAULTS.miniBox, (v): v is [number, number] | null => v === null || (arrayOf(isNum)(v) && v.length === 2)),
+  // Someone who already placed the player by hand keeps it there.
+  miniDock: load("miniDock", load("miniBox", null, isBox) ? "float" : VIEW_DEFAULTS.miniDock, oneOf<MiniDock>("chat", "sidebar", "float")),
+  miniBox: load("miniBox", VIEW_DEFAULTS.miniBox, isBox),
   miniWidth: load("miniWidth", VIEW_DEFAULTS.miniWidth, between(200, 3000)),
   zoom: load("zoom", VIEW_DEFAULTS.zoom, between(0, 2)),
 
@@ -139,6 +148,7 @@ export const prefs = createStore({
   chatDensity: load("chatDensity", CHAT_DEFAULTS.chatDensity, oneOf<Density>("tight", "normal", "airy")),
   chatTimes: load("chatTimes", CHAT_DEFAULTS.chatTimes, isBool),
   chatBadges: load("chatBadges", CHAT_DEFAULTS.chatBadges, isBool),
+  chatBadgeLimit: load("chatBadgeLimit", CHAT_DEFAULTS.chatBadgeLimit, between(0, 9)),
   chatColors: load("chatColors", CHAT_DEFAULTS.chatColors, isBool),
   chatStripes: load("chatStripes", CHAT_DEFAULTS.chatStripes, isBool),
   streamerCards: load("streamerCards", CHAT_DEFAULTS.streamerCards, isBool),

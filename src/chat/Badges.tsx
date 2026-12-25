@@ -1,6 +1,7 @@
 import { memo, useState } from "react";
 import type { Badge, SubscriberBadge } from "../api/types";
 import { locale, t } from "../lib/i18n";
+import { splitBadges } from "./badgeLimit";
 
 // Kick provides v1 role names but no image URLs. Their matching static artwork
 // is in badges.css. V2 badges use the individual image URL sent with the message.
@@ -70,18 +71,22 @@ function BadgeIcon({ badge, src }: { badge: Badge; src: string | undefined }) {
   );
 }
 
-type BadgeRowProps = { badges: Badge[]; subscriberBadges: SubscriberBadge[] | undefined };
+/** `limit`: how many to show before "+N"; 0 or left out shows all. */
+type BadgeRowProps = { badges: Badge[]; subscriberBadges: SubscriberBadge[] | undefined; limit?: number };
 
-export const BadgeRow = memo(function BadgeRow({ badges, subscriberBadges }: BadgeRowProps) {
+export const BadgeRow = memo(function BadgeRow({ badges, subscriberBadges, limit = 0 }: BadgeRowProps) {
+  const { shown, more } = splitBadges(badges, limit);
+  const rest = more.map(badgeLabel).join(" · ");
   return (
     <span className="msg-badges">
-      {badges.map((badge, i) => {
+      {shown.map((badge, i) => {
         // Channel tiers arrive in descending order, with gaps between milestones.
         const custom = badge.type === "subscriber"
           ? subscriberBadges?.find((tier) => tier.months <= (badge.count || 1))
           : undefined;
         return <BadgeIcon key={i} badge={badge} src={custom?.src ?? badge.src ?? undefined} />;
       })}
+      {more.length > 0 && <span className="badge-more tnum" data-tip={rest} role="img" aria-label={rest}>+{more.length}</span>}
     </span>
   );
 });
