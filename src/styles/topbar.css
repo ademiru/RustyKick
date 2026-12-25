@@ -32,6 +32,8 @@
 .tb .tb-btn:is(:hover, [aria-expanded="true"][aria-haspopup]) { background: var(--s3); color: var(--t1); }
 
 .rk-brand { display: flex; align-items: center; height: var(--tb-h); padding: 0 8px; margin-right: 12px; border-radius: var(--r8); color: var(--t1); }
+/* The bar's height is odd, so its middle falls between two pixels; drawn pixels must not. */
+.rk-brand img { position: relative; top: 0.5px; }
 
 .tb-travel { display: flex; height: var(--tb-h); border-radius: var(--r8); background: var(--s2); overflow: hidden; }
 .tb-seg { display: grid; place-items: center; width: 38px; color: var(--t2); outline-offset: -3px; transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease); }

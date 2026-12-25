@@ -10,6 +10,15 @@ export type Notes = { version: string; items: { icon: IconName; title: string; t
 /** Newest first. Every release adds its own on top; without them nothing is announced. */
 const NOTES: Notes[] = [
   {
+    version: "0.2.1",
+    items: [
+      { icon: "star", title: t("A new logo", "Yeni logo"),
+        text: t("KickFlex has its own pixel mark now, on the taskbar and in the setup. The name at the top is drawn the same way: the second K reaches out and becomes the F.", "KickFlex'in artık kendi piksel logosu var; görev çubuğunda ve kurulumda onu görürsün. Üstteki yazı da aynı dille çizildi: ikinci K kolunu uzatıp F'ye dönüşüyor.") },
+      { icon: "chat", title: t("New messages stays on top", "Yeni mesajlar düğmesi hep üstte"),
+        text: t("While you read back in chat, the message under the pointer covered the button. It no longer does.", "Sohbette geriye bakarken fareyle üstüne geldiğin mesaj bu düğmeyi örtüyordu. Artık örtmüyor.") },
+    ],
+  },
+  {
     version: "0.2.0",
     items: [
       { icon: "podcast", title: t("Podcast mode", "Podcast modu"),

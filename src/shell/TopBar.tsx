@@ -7,6 +7,7 @@ import { useGrabs } from "../state/grabs";
 import { prefs } from "../state/prefs";
 import { updates, updateNow } from "../state/updates";
 import { refresh, refreshing } from "../state/refresh";
+import wordmark from "../assets/wordmark.svg";
 import { navigate, pagesAhead, travel, useNav } from "../state/router";
 import { IconButton } from "../ui/common";
 import { Icon } from "../ui/Icon";
@@ -20,6 +21,7 @@ import { LevelButton } from "./topbar/Level";
 
 const win = getCurrentWindow();
 
+/** The name; its second K lends its arm to the F, as in the logo. It keeps its own colors in every theme. */
 function Wordmark() {
   return (
     <button
@@ -28,12 +30,7 @@ function Wordmark() {
       aria-label={t("KickFlex home", "KickFlex ana sayfa")}
       onClick={() => navigate({ name: "home" })}
     >
-      <svg width="112" height="21" viewBox="0 0 140 24" fill="currentColor" aria-hidden="true">
-        <g transform="translate(3 2) skewX(-6)">
-          <path d="M0 0h6v7l5-7h7l-7 10 7 10h-7l-5-7v7H0Zm19 0h6v20h-6Zm11 0h10v5h-7v10h7v5H30l-3-3V3Zm12 0h6v7l5-7h6l-6 10 6 10h-6l-5-7v7h-6Z" />
-          <path fill="var(--accent)" d="M63 0h14v5h-8v3h7v5h-7v7h-6Zm17 0h6v15h8v5H80Zm17 0h14v5h-8v2.5h7v5h-7V15h8v5H97Zm17 0h6l4 6 4-6h6l-7 10 7 10h-6l-4-6-4 6h-6l7-10Z" />
-        </g>
-      </svg>
+      <img src={wordmark} alt="" width={103} height={18} draggable={false} />
     </button>
   );
 }

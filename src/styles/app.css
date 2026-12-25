@@ -2628,6 +2628,8 @@ kbd {
 .chat-list {
   position: absolute;
   inset: 0;
+  /* A row that comes forward to show its buttons does so among the rows, not over what floats above them. */
+  isolation: isolate;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;

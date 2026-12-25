@@ -116,6 +116,26 @@ sealed class Scene {
         for (int i = 0; i < 5; i++) if ((bits >> (4 - i) & 1) == 1) R(x + i * k, y, k, k, c);
     }
 
+    // The app's own mark, small enough for a screen inside the picture.
+    static readonly string[] Logo = {
+        "ww.............",
+        "www............",
+        "wws............",
+        "wws..lgl.......",
+        "wws.lggggl.....",
+        "wws.gggggggl...",
+        "wwslggg.Dggggl.",
+        "wwlgggl...Dgggg",
+        "wlggggggl...ggD",
+        "wgggggggggl....",
+        "wwggwww.ggg....",
+        "wws.swww.......",
+        "wws..ws........",
+        "wws............",
+        "wws............",
+        "ss.............",
+    };
+
     // ---------------------------------------------------------------- the picture
 
     void Draw() {
@@ -267,10 +287,8 @@ sealed class Scene {
         } else if (Level < 3) {
             // The bouncing sign every old screen knew.
             R(x, y, w, h, 0x05080B);
-            int bx = Fold(tick, w - 15), by = Fold(tick * 2 / 3, h - 11);
-            int tone = new[] { Green, 0x35C9FF, 0xFFC53D, 0xB07CFF }[(tick / (w - 15) + tick * 2 / 3 / (h - 11)) % 4];
-            B(x + bx, y + by, 15, 11, tone);
-            Text(x + bx + 2, y + by + 2, "KF", Ink);
+            int bx = Fold(tick, w - 15), by = Fold(tick * 2 / 3, h - 16);
+            Sprite(x + bx, y + by, Logo, "wsglD", White, 0xA9BDD0, Green, 0xB6F51A, Leaf);
         } else if (Level == 3) {
             R(x, y, w, h, 0x07120A);
             for (int i = 0; i < Math.Min(5, since / 2 + 1); i++) R(x + 5, y + 5 + i * 4, 14 + Hash(i * 3) % 36, 1, Leaf);
