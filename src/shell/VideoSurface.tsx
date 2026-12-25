@@ -6,8 +6,6 @@ import { Button } from "../ui/common";
 import { Icon } from "../ui/Icon";
 import { Feedback, StatsOverlay, useAwake, VideoControls, wheelVolume } from "./VideoControls";
 
-const DBL_MS = 220;
-
 function StateOverlay({ compact }: { compact?: boolean }) {
   const phase = usePlayer((s) => s.phase);
   const error = usePlayer((s) => s.error);
@@ -59,9 +57,10 @@ function StateOverlay({ compact }: { compact?: boolean }) {
     );
   if (phase === "paused")
     return (
-      <div className="surface-paused" aria-hidden="true">
-        <Icon name="play" size={compact ? 18 : 28} />
-      </div>
+      <>
+        <div className="surface-paused" aria-hidden="true"><Icon name="pause" size={compact ? 18 : 28} /></div>
+        <div className="paused-chip"><Icon name="pause" size={14} />{t("Paused", "Duraklatıldı")}</div>
+      </>
     );
   if (slow)
     return <div className="surface-buffering" role="status"><i aria-hidden="true" />{phase === "loading" ? t("Loading", "Yükleniyor") : t("Buffering", "Arabelleğe alınıyor")}</div>;
@@ -85,7 +84,8 @@ export function VideoSurface({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const clickTimer = useRef(0);
+  /** Whether it was playing before the first click of a possible pair. */
+  const wasPlaying = useRef(false);
   const awake = useAwake(root);
   const ownsVideo = usePlayer(s => s.slot === slot);
   useFrameSamples(ownsVideo && !compact);
@@ -102,7 +102,6 @@ export function VideoSurface({
     return () => io.disconnect();
   }, [slot]);
   useLayoutEffect(() => (inView ? registerSlot(slot, host.current!) : undefined), [slot, inView]);
-  useEffect(() => () => window.clearTimeout(clickTimer.current), []);
 
   return (
     <div
@@ -110,12 +109,14 @@ export function VideoSurface({
       className={`surface ${className ?? ""}`}
       data-awake={awake ? "" : undefined}
       onWheel={slot === "cinema" ? wheelVolume : undefined}
-      onClick={() => {
-        window.clearTimeout(clickTimer.current);
-        clickTimer.current = window.setTimeout(togglePlay, DBL_MS);
+      // A click answers at once; when it turns out to be half of a double click, that one undoes it.
+      onClick={(e) => {
+        if (e.detail > 1) return;
+        wasPlaying.current = player.get().intent;
+        togglePlay();
       }}
       onDoubleClick={() => {
-        window.clearTimeout(clickTimer.current);
+        if (player.get().intent !== wasPlaying.current) togglePlay();
         if (slot !== "mini") void setFullscreen(!player.get().fullscreen);
       }}
     >

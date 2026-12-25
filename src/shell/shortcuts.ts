@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { closeMenu } from "../ui/Menu";
-import { player, seekBy, setFullscreen, setTheater, setVolume, showVolume, toggleMute, togglePip, togglePlay } from "../state/player";
+import { player, seekBy, seekTo, setFullscreen, setTheater, setVolume, showVolume, toggleMute, togglePip, togglePlay } from "../state/player";
 import { prefs } from "../state/prefs";
 import { openKick } from "../state/kickLinks";
 import { parseKickLink } from "../lib/kickLink";
@@ -16,7 +16,7 @@ function typing(t: EventTarget | null) {
 }
 
 /**
- * Space/K play, M mute, F fullscreen, T theater, P floating window, C chat, S screenshot, ←/→ seek (Shift: 1 s), ↑/↓ volume in theater,
+ * Space/K play, M mute, F fullscreen, T theater, P floating window, C chat, S screenshot, ←/→ seek (Shift: 1 s), J/L seek, 0–9 tenths of a recording, ↑/↓ volume in theater,
  * Ctrl+T/W new and close tab, Ctrl+Tab next tab, Ctrl+1–9 a tab, 1–6 the main stream of the multi view,
  * Ctrl+V outside a text field opens a copied Kick link, Esc leaves fullscreen/theater, Alt+←/→ and mouse back/forward navigate, Ctrl+K / "/" search, F5 refresh.
  */
@@ -117,6 +117,10 @@ export function useShortcuts(streamer: boolean) {
         // Shift for fine steps: one second instead of ten.
         const step = e.shiftKey ? 1 : 10;
         seekBy(k === "arrowleft" ? -step : step);
+      } else if (k === "j" || k === "l") {
+        seekBy(k === "j" ? -10 : 10);
+      } else if (/^\d$/.test(k) && player.get().duration && player.get().source?.kind !== "live") {
+        seekTo((player.get().duration * Number(k)) / 10);
       } else return;
       closeMenu();
     };

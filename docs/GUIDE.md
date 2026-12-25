@@ -19,9 +19,9 @@
 
 **Command bar.** Press `Ctrl+K`. It lists live channels you follow, finds channels and categories as you type, and runs commands such as `theater`, `record` or `oled`. `Ctrl+Enter` opens a result in a new tab.
 
-**Kick links.** Paste a kick.com address into the command bar or anywhere on the page (`Ctrl+V`) and the channel, clip, past broadcast or category opens at once. Kick links you click in chat and **About** open in KickFlex too; `Ctrl`+click or middle click uses a new tab, and the right-click menu offers the browser. Turn this off in **Settings → Appearance → Kick links**. In streamer mode links open in the browser.
+**Kick links.** Paste a kick.com address into the command bar or anywhere on the page (`Ctrl+V`) and the channel, clip, past broadcast or category opens at once. Kick links you click in chat and **About** open in KickFlex too; `Ctrl`+click or middle click uses a new tab, and the right-click menu offers the browser. Turn this off in **Settings → App and connection → Kick links**. In streamer mode links open in the browser.
 
-**From your browser.** Press **Settings → Appearance → Button for your browser → Copy**, then create a bookmark in your browser and paste it as the address. Clicking that bookmark on a Kick page pauses the video there and opens the page in KickFlex. `kickflex://channelname` addresses work as well.
+**From your browser.** Press **Settings → App and connection → Button for your browser → Copy**, then create a bookmark in your browser and paste it as the address. Clicking that bookmark on a Kick page pauses the video there and opens the page in KickFlex. `kickflex://channelname` addresses work as well.
 
 **Bell and level.** The bell keeps live alerts, mentions in open chats and chest prizes. The level button shows XP, streak and chests.
 
@@ -31,10 +31,16 @@
 
 **Tabs.** Middle-click or `Ctrl`+click a channel to open it in a background tab. Only the tab you are on plays.
 
+After an update, **What's new** lists the changes once. **Settings → App and connection** shows it again.
+
 ## Watching
 
 - Opening a channel plays the live moment. **From the start** plays the running broadcast from its beginning if the streamer keeps recordings; **Watch live** returns.
-- Leaving a channel moves the stream to a mini player above chat, where it covers nothing. Drag it out to float anywhere; its pin button puts it back. **Settings → Appearance** can also place it under the sidebar, or stop playback instead.
+- Leaving a channel moves the stream to a mini player above chat, where it covers nothing. Drag it out to float anywhere; its pin button puts it back. **Settings → Theater and mini** can also place it under the sidebar, or stop playback instead.
+- The gear on the player opens quality, speed for past broadcasts, live latency, a sleep timer that pauses playback, and brightness, contrast and flipping.
+- The arrow at the end of the timeline hides it; the small handle left in its place brings it back.
+- **Customize player**, beside that arrow, changes the timeline's place, look, thickness and color, the size and color of the buttons and which of them show, how dark and blurred the glass is, and how soon the controls hide. It has ready-made looks and an undo.
+- **Chat pulse**, in the same panel, raises a wave over the live timeline where chat got busy; pick its shape and height. Click a peak to go back to that moment, as far as the stream is still held. Off by default.
 - Hover over the timeline for a preview. On live streams it shows frames you watched recently.
 - When a broadcast ends, **Watch recording** appears if Kick makes that replay available within five minutes. KickFlex never opens a different broadcast in its place.
 - Past broadcasts resume where you left off. **Chat replay** follows playback and seeking; scroll up to read, then choose **Sync with video**. It depends on Kick's chat archive.
@@ -53,8 +59,8 @@ Multi-view plays up to six streams. Click a picture, or press `1`–`6`, to hear
 - The badge button left of the message field sets your **name color** and **badges** in that channel: up to four of the channel's and four of your Kick badges. Changes are saved to your Kick account at once.
 - Type `@name` or `:emote`, choose with the arrow keys and complete with `Tab` or `Enter`. `Ctrl+E` or right-clicking the emote button opens your favorite emotes.
 - **Settings → Filters** highlights or hides words and users.
-- **Settings → Chat → Framed messages** puts moderator messages in a labelled frame, and those of the broadcaster, VIPs, subscribers and others if you pick them. Off by default.
-- A message shows about three badges; point at **+2** to see the rest. **Settings → Chat → Badges per message** changes that.
+- **Settings → Mods and streamers → Framed messages** puts moderator messages in a labelled frame, and those of the broadcaster, VIPs, subscribers and others if you pick them. Off by default.
+- A message shows about three badges; point at **+2** to see the rest. **Settings → Chat look → Badges per message** changes that.
 - Redeemed rewards, new and gifted subs, KICKs and raids appear in chat.
 - If a message of yours never appears or is deleted, you still see it, with what happened: Kick blocked it, automatic moderation (with the rule, if Kick names it) or a moderator deleted it, or Kick gave no reason.
 - If you are banned, timed out or blocked by a chat mode, the message field says so as soon as you enter.
@@ -107,15 +113,17 @@ Finished chests open automatically unless you turn this off in **Rewards**. With
 
 ## Settings worth knowing
 
+Type in **Find a setting** to search all sections. **Reset section** can be undone from its notice.
+
 | Setting | What it does |
 | --- | --- |
 | **Appearance → Language** | English or Türkçe. Applying it reloads the interface and stops playback. |
 | **Appearance → Theme** | Kick, OLED or Rust. Video colors don't change. |
-| **Appearance → Quiet hours** | Mutes in-app live alerts and mention sounds. Equal start and end times mute the whole day. |
-| **Appearance** | Compact sidebar and muted live previews. |
-| **Stream → Live latency** | Try **Balanced** or **Stable** if playback stutters. |
-| **Stream → Ambient light** | Casts the video's colors around the player. Off by default. |
-| **Stream → Connection** | Compares system DNS with secure DNS. |
+| **App and connection → Quiet hours** | Mutes in-app live alerts and mention sounds. Equal start and end times mute the whole day. |
+| **Appearance** | Compact sidebar; muted live previews in the sidebar and on Home, each with its own switch. |
+| **Player → Live latency** | Try **Balanced** or **Stable** if playback stutters. |
+| **Player → Ambient light** | Casts the video's colors around the player. Off by default. |
+| **App and connection → Connection** | Compares system DNS with secure DNS. |
 
 **Secure DNS** sends hostnames to Cloudflare, with Google as backup, both when you test it and while it is on. If neither answers, system DNS is used. It covers KickFlex's new API, chat and live playback connections, not Windows, sign-in pages or direct downloads.
 
@@ -131,7 +139,8 @@ Finished chests open automatically unless you turn this off in **Rewards**. With
 | `Ctrl+Tab` `Ctrl+1`–`9` | Next tab, or pick one |
 | `Space` or `K` | Play or pause |
 | `M` | Mute |
-| `←` `→` | Seek 10 seconds, 1 second with `Shift` |
+| `←` `→` or `J` `L` | Seek 10 seconds; arrows with `Shift`, 1 second |
+| `0`–`9` | Jump to that tenth of a past broadcast or clip |
 | `T` | Theater mode |
 | `F` | Full screen |
 | `P` | Float the picture above other programs |
@@ -142,7 +151,7 @@ Finished chests open automatically unless you turn this off in **Rewards**. With
 | `1`–`6` | Choose a stream in multi-view |
 | `Esc` | Leave the current mode |
 
-Scrolling over the progress bar moves 5 seconds, or 1 with `Shift`. Live streams can seek only within the part still available to the player.
+Scrolling over the progress bar moves 5 seconds, or 1 with `Shift`; over the speaker it changes the volume. On past broadcasts, click the length to see the time left. Live streams can seek only within the part still available to the player.
 
 ## Account and data
 
@@ -162,5 +171,5 @@ The updater verifies an Ed25519 signature over the version and SHA-256 digest, a
 
 - **"Too many requests".** Kick limits requests for a few minutes at a time. KickFlex keeps trying on its own.
 - **Following is refused.** KickFlex opens the channel in an in-app window so you can confirm it there.
-- **Playback stutters.** Set **Settings → Stream → Live latency** to **Balanced** or **Stable**.
+- **Playback stutters.** Set **Settings → Player → Live latency** to **Balanced** or **Stable**.
 - Playback, chat and account actions depend on Kick's services, so a change there can interrupt a feature.

@@ -21,9 +21,9 @@ const SOCIAL: Record<Social["platform"], { icon: IconName; name: string }> = {
   facebook: { icon: "facebook", name: "Facebook" },
 };
 
-const TOKEN = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
+const TOKEN = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 
-/** Kick's free text with its links opening in the browser and e-mail addresses copied on click. */
+/** Kick's free text with its plain and `[named](…)` links clickable and e-mail addresses copied on click. */
 function RichText({ text }: { text: string }) {
   const parts: ReactNode[] = [];
   let last = 0;
@@ -31,10 +31,11 @@ function RichText({ text }: { text: string }) {
     const at = m.index;
     if (at > last) parts.push(text.slice(last, at));
     const token = m[0];
+    const url = m[2] ?? token;
     parts.push(
-      token.includes("://") ? (
-        <button key={at} type="button" className="rich-link" onClick={() => openLink(token)}>
-          {token.replace(/^https?:\/\/(www\.)?/, "")}
+      url.includes("://") ? (
+        <button key={at} type="button" className="rich-link" title={m[1] && url} onClick={() => openLink(url)}>
+          {m[1] ?? url.replace(/^https?:\/\/(www\.)?/, "")}
         </button>
       ) : (
         <button
@@ -84,31 +85,51 @@ function Bio({ text }: { text: string }) {
 
 const host = (url: string) => URL.parse(url)?.hostname.replace(/^www\./, "") ?? url;
 
+/** The streamer's own picture stands bare, as on Kick. A panel without one, or whose picture is gone, is a card. */
 function Panel({ panel }: { panel: ChannelPanel }) {
-  const body = (
-    <>
-      {panel.image && <Img src={panel.image} className="panel-art" alt={panel.title} />}
-      {(panel.title || panel.description) && (
-        <span className="panel-copy">
-          {panel.title && <strong>{panel.title}</strong>}
-          {panel.description && <span>{panel.description}</span>}
-        </span>
+  const [broken, setBroken] = useState(false);
+  const { title, description, link } = panel;
+  const image = broken ? null : panel.image;
+  if (!image && !title && !description && !link) return null;
+  const art = image && <Img src={image} className="panel-art" alt={title} onFail={() => setBroken(true)} />;
+  return (
+    <div className="panel" data-card={image ? undefined : ""}>
+      {art && link ? (
+        <button type="button" className="panel-open" title={link} aria-label={title || host(link)} onClick={() => openLink(link)}>{art}</button>
+      ) : art}
+      {(title || description) && (
+        <div className="panel-copy">
+          {title && <strong>{title}</strong>}
+          {description && <p><RichText text={description} /></p>}
+        </div>
       )}
-      {panel.link && (
-        <span className="panel-host">
-          {host(panel.link)}
-          <Icon name={opensHere(panel.link) ? "forward" : "external"} size={12} />
-        </span>
+      {!image && link && (
+        <button type="button" className="panel-host" title={link} onClick={() => openLink(link)}>
+          {host(link)}
+          <Icon name={opensHere(link) ? "forward" : "external"} size={12} />
+        </button>
       )}
-    </>
+    </div>
   );
-  const link = panel.link;
-  return link ? (
-    <button type="button" className="panel" onClick={() => openLink(link)} title={link}>
-      {body}
-    </button>
-  ) : (
-    <div className="panel">{body}</div>
+}
+
+/** Columns of their own, so a tall panel leaves no hole beside it; the streamer's order still reads across. */
+function Panels({ panels }: { panels: ChannelPanel[] | null }) {
+  const el = useRef<HTMLDivElement>(null);
+  const [count, setCount] = useState(1);
+  useLayoutEffect(() => {
+    const div = el.current!;
+    const measure = () => setCount(Math.max(1, Math.floor((div.clientWidth + 14) / 224)));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(div);
+    return () => ro.disconnect();
+  }, []);
+  const items = panels?.map((p) => <Panel key={p.id} panel={p} />) ?? [0, 1, 2].map((i) => <Skel key={i} w="100%" h={132} r={8} />);
+  return (
+    <div className="about-panels" ref={el}>
+      {Array.from({ length: count }, (_, c) => <div key={c}>{items.filter((_, i) => i % count === c)}</div>)}
+    </div>
   );
 }
 
@@ -255,13 +276,7 @@ export function ChannelAbout({ ch }: { ch: Channel }) {
             </div>
           )}
 
-          {side && (
-            <div className="about-panels">
-              {waiting
-                ? [0, 1, 2].map((i) => <Skel key={i} w="100%" h={132} r={10} />)
-                : panels.map((p) => <Panel key={p.id} panel={p} />)}
-            </div>
-          )}
+          {side && <Panels panels={waiting ? null : panels} />}
         </div>
       )}
     </section>

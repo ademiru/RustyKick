@@ -2,6 +2,7 @@ import { api } from "../api/commands";
 import type { Channel } from "../api/types";
 import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
+import { useFollowing } from "../pages/shared";
 import { toggleFollow } from "../state/follow";
 import { sourceTitle, stop, type Source } from "../state/player";
 import { navigate } from "../state/router";
@@ -14,7 +15,7 @@ import { StatsOverlay, VideoControls } from "./VideoControls";
 export function PlayerBar({ source }: { source: Source }) {
   const { slug, name } = source.channel;
   const { data: channel } = useQuery<Channel>(`channel:${slug}`, () => api.channelGet(slug), 60_000);
-  const following = !!channel?.following;
+  const following = useFollowing(channel);
   const floating = usePref("miniDock") === "float";
   const title = sourceTitle(source);
   const back = t("Back to channel", "Kanala dön");

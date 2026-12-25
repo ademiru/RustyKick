@@ -6,6 +6,7 @@ import { t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
 import { openLook, PER_SECTION, setColor, toggleBadge, useLook } from "../state/identity";
 import { ErrorState, IconButton, Skel } from "../ui/common";
+import { GlassLens } from "../ui/Glass";
 import { Icon } from "../ui/Icon";
 import { badgeLabel, BadgeRow } from "./Badges";
 import "./identity.css";
@@ -94,7 +95,7 @@ export function IdentityPanel({ me, channelId, slug, name, anchor, onClose }: {
   const art = channel?.subscriberBadges;
   const saving = !!look && look.now !== look.saved;
   return (
-    <div ref={ref} className="emote-picker identity" role="dialog" aria-label={title} tabIndex={-1} onKeyDown={(e) => {
+    <div ref={ref} className="emote-picker glass identity" role="dialog" aria-label={title} tabIndex={-1} onKeyDown={(e) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
       e.stopPropagation();
@@ -130,6 +131,7 @@ export function IdentityPanel({ me, channelId, slug, name, anchor, onClose }: {
       ) : (
         <div className="id-body" aria-busy="true"><Skel h={40} r={8} /><Skel h={84} r={8} /><Skel h={110} r={8} /></div>
       )}
+      <GlassLens />
     </div>
   );
 }

@@ -2,15 +2,16 @@ import { useEffect, useState } from "react";
 import { fmtClock, fmtInt } from "../lib/format";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
-import { hud, playbackStats, setFullscreen, setTheater, setVolume, showVolume, sourceTitle, usePlayer, type PlaybackStats } from "../state/player";
+import { hud, nudgeVolume, playbackStats, setFullscreen, setTheater, sourceTitle, usePlayer, type PlaybackStats } from "../state/player";
 import { prefs, usePref } from "../state/prefs";
+import "../state/playerLook";
 import { useCinema } from "../state/view";
 import { Avatar, IconButton } from "../ui/common";
+import { GlassLens } from "../ui/Glass";
 import { Icon } from "../ui/Icon";
-import { CaptureButtons, GrabsButton, LiveButton, PlayButton, Position, Quality, SettingsButton, SkipButtons, Timeline, ViewButtons, Volume } from "./controls";
+import { BackToLive, CaptureButtons, Duration, Elapsed, GrabsButton, LiveDelay, PlayButton, SettingsButton, SkipButton, Timeline, useBehindLive, ViewButtons, Volume } from "./controls";
+import { openPlayerLook } from "./panels";
 import { fmtBitrate, fmtSeconds, fmtSpeed, fmtVolume } from "./playbackFormat";
-
-const IDLE_MS = 2500;
 
 /** True while the pointer moves over the surface or a panel opened from it is in use. */
 export function useAwake(host: React.RefObject<HTMLElement | null>) {
@@ -30,7 +31,7 @@ export function useAwake(host: React.RefObject<HTMLElement | null>) {
     const wake = () => {
       setAwake(true);
       window.clearTimeout(timer);
-      timer = window.setTimeout(sleep, IDLE_MS);
+      timer = window.setTimeout(sleep, prefs.get().controlsHide * 1000);
     };
     const leave = () => {
       window.clearTimeout(timer);
@@ -60,6 +61,10 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
   const fullscreen = usePlayer((s) => s.fullscreen);
   const source = usePlayer((s) => s.source);
   const floating = usePlayer((s) => s.slot === "mini");
+  const behind = useBehindLive();
+  const live = source?.kind === "live";
+  const line = usePref("timelineOpen");
+  const hidden = usePref("playerHidden");
   const [expanded, setExpanded] = useState(false);
   // The scrolled-off stage stays mounted. Only the visible surface needs a playback clock.
   if (floating !== mini) return null;
@@ -67,7 +72,7 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
     <>
       {cinema && (
         <div className="vc-top" data-tauri-drag-region={fullscreen ? undefined : ""} {...own}>
-          {source && (
+          {source && !hidden.includes("title") && (
             <div className="vc-island vc-title">
               <Avatar src={source.channel.avatar} name={source.channel.name} size={26} />
               <strong>{source.channel.name}</strong>
@@ -89,17 +94,29 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
         </div>
       )}
       <div className="vc" {...own}>
-        <Timeline />
-        <div className="vc-row">
-          <PlayButton />
-          <div className="vc-island vc-sound">
-            <SkipButtons />
-            <Volume />
+        {line ? (
+          <div className="vc-island vc-line">
+            {!live ? <Elapsed /> : behind && <BackToLive />}
+            <Timeline />
+            {!live && <Duration />}
+            <span className="vc-line-tools">
+              <IconButton variant="glyph" className="vc-tune" icon="sliders" tip={t("Customize player", "Oynatıcıyı özelleştir")} data-popover-anchor="" onClick={(e) => openPlayerLook(e.currentTarget)} />
+              <IconButton variant="glyph" icon="chevronDown" tip={t("Hide the timeline", "Zaman çizgisini gizle")} onClick={() => prefs.set({ timelineOpen: false })} />
+            </span>
+            <GlassLens />
           </div>
-          {source?.kind === "live" ? <LiveButton /> : <Position />}
-          <div className="vc-island vc-right">
+        ) : (
+          <button type="button" className="vc-island vc-handle" data-tip={t("Show the timeline", "Zaman çizgisini göster")} aria-label={t("Show the timeline", "Zaman çizgisini göster")} onClick={() => prefs.set({ timelineOpen: true })}>
+            <i />
+          </button>
+        )}
+        <div className="vc-row">
+          <div className="vc-side">
+            <div className="vc-island">
+              <Volume />
+            </div>
             <div
-              className="vc-tools"
+              className="vc-island vc-tools"
               onBlur={(e) => {
                 if (!e.currentTarget.contains(e.relatedTarget)) setExpanded(false);
               }}
@@ -120,13 +137,25 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
                 onClick={() => setExpanded(!expanded)}
               />
               <div className="vc-tools-row">
-                <Quality />
                 <CaptureButtons />
                 <GrabsButton />
                 <SettingsButton />
               </div>
+              <GlassLens />
             </div>
-            <ViewButtons />
+          </div>
+          <div className="vc-island">
+            {!hidden.includes("skip") && <SkipButton back />}
+            <PlayButton />
+            {!hidden.includes("skip") && <SkipButton />}
+            <GlassLens />
+          </div>
+          <div className="vc-side">
+            <div className="vc-island vc-right">
+              {live && (!behind ? !hidden.includes("delay") && <LiveDelay /> : !line && <BackToLive />)}
+              <ViewButtons />
+              <GlassLens />
+            </div>
           </div>
         </div>
       </div>
@@ -136,9 +165,7 @@ export function VideoControls({ mini = false }: { mini?: boolean }) {
 
 /** Wheel over a window-filling video changes the volume. */
 export function wheelVolume(e: React.WheelEvent) {
-  const { volume, muted } = prefs.get();
-  setVolume((muted ? 0 : volume) + (e.deltaY < 0 ? 0.05 : -0.05));
-  showVolume();
+  nudgeVolume(e.deltaY < 0 ? 0.05 : -0.05);
 }
 
 const HUD_MS = 800;

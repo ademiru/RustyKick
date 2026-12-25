@@ -57,9 +57,13 @@ export function commands(slug: string | null): Command[] {
       () => notifications.set({ quietEnabled: !quietEnabled })),
     command("refresh", "refresh", "Refresh this page", "Bu sayfayı yenile", () => void refresh(), "F5"),
     settings("view", "Appearance", "Görünüm", "Ctrl ,"),
-    settings("stream", "Stream", "Yayın"),
-    settings("chat", "Chat", "Sohbet"),
+    settings("player", "Player", "Oynatıcı"),
+    settings("theater", "Theater and mini player", "Sinema ve mini oynatıcı"),
+    settings("chat", "Chat look", "Sohbet görünümü"),
+    settings("messages", "Messages", "Mesajlar"),
+    settings("moderation", "Mods and streamers", "Mod ve yayıncı"),
     settings("filters", "Filters", "Filtreler"),
+    settings("app", "App and connection", "Uygulama ve bağlantı"),
   );
   for (const [theme, en, tr] of [["kick", "Kick", "Kick"], ["oled", "OLED", "OLED"], ["rust", "Rust", "Pas"]] as const) {
     if (theme !== p.theme) list.push(command(`theme:${theme}`, "sliders", `Theme: ${en}`, `Tema: ${tr}`, () => prefs.set({ theme })));

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api/commands";
 import { locale, t } from "../lib/i18n";
 import { useQuery } from "../lib/query";
+import { Field } from "../ui/form";
 import { Icon } from "../ui/Icon";
 
 const fontLabel = t("Font", "Yazı tipi");
@@ -30,18 +31,15 @@ export function FontPicker({ value, onChange }: { value: string; onChange: (fami
     </button>
   );
   return (
-    <div className="font-picker">
-      <div className="field">
-        <div className="field-text">
-          <span className="field-label">{fontLabel}</span>
-        </div>
+    <>
+      <Field label={fontLabel}>
         <button type="button" className="filter font-current" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="font-name" style={value ? { fontFamily: `${JSON.stringify(value)}, var(--font)` } : undefined}>
             {value || appFont}
           </span>
           <Icon name="chevronDown" size={12} />
         </button>
-      </div>
+      </Field>
       {open && (
         <div className="font-box">
           <label className="tool-search">
@@ -62,6 +60,6 @@ export function FontPicker({ value, onChange }: { value: string; onChange: (fami
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

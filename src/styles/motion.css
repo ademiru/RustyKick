@@ -70,7 +70,7 @@
   animation: rise var(--slow) var(--ease-out);
 }
 
-.settings .settings-body {
+.set-body {
   animation: fade var(--med) var(--ease);
 }
 
@@ -177,20 +177,6 @@
   background: var(--s3);
 }
 
-.panel-art img {
-  transition: transform var(--slow) var(--ease-out);
-}
-
-button.panel:hover .panel-art img {
-  transform: scale(1.04);
-}
-
-button.panel {
-  transition:
-    border-color var(--fast) var(--ease),
-    transform var(--med) var(--ease-out);
-}
-
 /* ---------------------------------------------------------------- reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
@@ -201,9 +187,7 @@ button.panel {
 
   .live-dot { animation: none; }
 
-  button.panel:hover,
-  .about-tiers li:hover,
-  button.panel:hover .panel-art img {
+  .about-tiers li:hover {
     transform: none;
   }
 }

@@ -1,23 +1,45 @@
-/* Everything drawn over the picture. The tools float as separate islands, so the stream stays
-   visible between them; the timeline runs across the full width above. */
+/* Everything drawn over the picture is tinted glass, in islands that leave the stream visible
+   between them: the timeline in a slim one, playback in the middle, sound and tools on its left,
+   where to watch on its right. */
 
 .surface {
   --inset: 12px;
-  --hit: 36px;
+  --hit: var(--pl-hit, 36px);
   --gap: 8px;
-  --island: rgb(12 12 14 / 0.86);
+  --island: rgb(16 18 21 / var(--pl-tint, 0.36));
 }
 
+.surface :is(.vc-island, .hud, .surface-paused, .paused-chip, .surface-buffering, .stats, .mini-head) {
+  background: var(--island);
+  backdrop-filter: blur(var(--pl-blur, 10px)) var(--lens, ) saturate(1.7) brightness(0.74);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 1px rgb(255 255 255 / 0.12),
+    0 6px 20px rgb(0 0 0 / 0.28);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface { --island: #101114; }
+}
+
+/* Each pane fades on its own. A fading parent would hide the picture from the glass inside it,
+   and the blur would only appear once the fade is over. */
 .vc,
 .vc-top {
   position: absolute;
   inset-inline: var(--inset);
-  opacity: 0;
   visibility: hidden;
   cursor: default;
-  transition: opacity 150ms var(--ease), visibility 0s linear 150ms;
+  transition: visibility 0s linear 160ms;
 }
-.vc { bottom: var(--inset); }
+.surface :is(.vc-island, .mini-head) {
+  opacity: 0;
+  translate: 0 5px;
+  transition: opacity 160ms var(--ease), translate 200ms var(--ease-out), background-color var(--fast) var(--ease);
+}
+.surface :is(.vc-top > .vc-island, .mini-head) { translate: 0 -5px; }
+.vc { bottom: var(--inset); display: flex; flex-direction: column; gap: var(--gap); }
+[data-bar-place="bottom"] .vc { flex-direction: column-reverse; }
 .vc-top {
   top: var(--inset);
   display: flex;
@@ -28,9 +50,12 @@
 
 .surface[data-awake] > :is(.vc, .vc-top),
 .surface:has(:focus-visible) > :is(.vc, .vc-top) {
-  opacity: 1;
   visibility: visible;
-  transition: opacity 150ms var(--ease);
+  transition: none;
+}
+.surface:is([data-awake], :has(:focus-visible)) :is(.vc-island, .mini-head) {
+  opacity: 1;
+  translate: none;
 }
 .cinema:not([data-awake]) { cursor: none; }
 
@@ -43,29 +68,47 @@
 
 /* ---------------------------------------------------------------- islands */
 
-.vc-row,
+.vc-side,
 .vc-island,
-.vc-tools,
 .vc-tools-row,
 .pb-volume {
   display: flex;
   align-items: center;
 }
-.vc-row { gap: var(--gap); margin-top: 6px; }
+.vc-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--gap); }
+.vc-side { gap: var(--gap); }
+.vc-side:last-child { justify-content: flex-end; }
+.vc > .vc-line { gap: 12px; height: 36px; padding: 0 14px; }
+.vc-line > :has(> .vc-timeline) { flex: 1; min-width: 0; }
+.vc-line:has(> .live-btn) { padding-left: 5px; }
+.vc > .vc-line { padding-right: 5px; }
+/* The time over the line must not slip under the buttons when the line is below them. */
+.vc > .vc-line:is(:hover, :focus-within) { position: relative; z-index: 1; }
+.vc-line-tools { display: flex; flex: none; margin-left: -4px; }
+.surface .vc .vc-line-tools .ibtn-glyph { width: 26px; height: 26px; color: var(--t2); }
+.surface .vc .vc-line-tools .ibtn-glyph:hover { color: #fff; }
+.surface .vc .vc-line-tools .ibtn-glyph .icon { width: 15px; height: 15px; }
+[data-bar-look="bare"] .surface .vc-line { padding-inline: 4px 0; background: none; backdrop-filter: none; box-shadow: none; }
+[data-bar-look="bare"] .vc-line :is(.slider-track, .slider-knob) { box-shadow: 0 1px 5px rgb(0 0 0 / 0.55); }
+[data-bar-look="bare"] .vc-line :is(.vc-time, .icon) { filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.8)); }
+/* What stays where the timeline was; the area around it counts too. */
+.vc > .vc-handle { position: relative; display: grid; place-items: center; align-self: center; width: 58px; height: 16px; padding: 0; border-radius: var(--r8); }
+.vc-handle i { width: 26px; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.75); }
+.vc-handle:hover i { background: var(--pl-bar, var(--accent)); }
+.vc-handle::after { content: ""; position: absolute; inset: -12px -24px -4px; }
 .vc-island {
   flex: none;
   height: calc(var(--hit) + 8px);
   padding: 4px;
   border-radius: var(--r10);
-  background: var(--island);
   color: #fff;
   font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
 }
 .vc-island,
-.vc-tools-row { gap: 4px; }
-.vc-right { margin-left: auto; gap: 4px; }
+.vc-tools-row { gap: 2px; }
+.vc-tools { position: relative; }
 
 .surface .vc .ibtn-glyph,
 .rec-btn {
@@ -79,62 +122,75 @@
 .surface .vc .ibtn-glyph .icon { width: 20px; height: 20px; }
 .surface .vc .ibtn-glyph:hover:not(:disabled),
 .rec-btn:hover,
-.pb-quality:hover:not(:disabled) { background: rgb(255 255 255 / 0.13); }
+.pb-quality:hover { background: rgb(255 255 255 / 0.13); }
 /* An open panel is told by its colour alone: a filled tile here would outshine the play button. */
 .surface .vc .ibtn-glyph[data-active] { color: var(--accent); background: none; }
 .surface .vc .ibtn-glyph[data-active]:hover { background: rgb(255 255 255 / 0.13); }
 .surface .vc .ibtn-glyph:disabled { color: rgb(255 255 255 / 0.35); }
+
+/* A press between an island and the edge of the picture still counts, so the pointer can be
+   thrown at the edge or the corner without aiming. */
+@container surface (min-width: 721px) {
+  .vc-row :is(.ibtn, .play-btn, .rec-btn, .pb-quality) { position: relative; }
+  .vc-row :is(.ibtn, .play-btn, .rec-btn, .pb-quality)::after { content: ""; position: absolute; inset: -4px -1px calc(-4px - var(--inset)); }
+  [data-bar-place="bottom"] .vc-row :is(.ibtn, .play-btn, .rec-btn, .pb-quality)::after { bottom: -4px; }
+  .vc-right > button:last-of-type::after { right: calc(-4px - var(--inset)); }
+  .pb-volume > .ibtn::after { left: calc(-4px - var(--inset)); }
+}
 
 /* The one action that matters most. */
 .play-btn {
   display: grid;
   flex: none;
   place-items: center;
-  width: calc(var(--hit) + 8px);
-  height: calc(var(--hit) + 8px);
-  border-radius: var(--r10);
-  background: #fff;
-  color: #0b0b0d;
+  width: calc(var(--hit) + 22px);
+  height: var(--hit);
+  margin-inline: 2px;
+  border-radius: var(--r8);
+  background: var(--pl-play, var(--accent));
+  color: var(--pl-play-ink, var(--accent-ink));
   transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease);
 }
-.play-btn:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
+.play-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--pl-play, var(--accent)), white 28%); }
 .play-btn:active:not(:disabled) { transform: scale(0.95); }
-.play-btn:disabled { background: var(--island); color: rgb(255 255 255 / 0.35); }
+.play-btn:disabled { background: rgb(255 255 255 / 0.1); color: rgb(255 255 255 / 0.35); }
 
 /* ---------------------------------------------------------------- sound */
 
-.pb-volume { gap: 6px; }
-.slider-volume { flex: none; width: 88px; margin-right: 12px; }
+/* The slider comes out from under the speaker while it is needed; a wide picture has room for it. */
+.slider-volume { flex: none; width: 76px; margin-inline: 6px 12px; }
+.vc .slider-volume { transition: width var(--med) var(--ease-out), margin var(--med) var(--ease-out), opacity var(--fast) var(--ease); }
+@container surface (max-width: 1100px) {
+  .vc .pb-volume:not(:hover, :focus-within, :has([data-dragging])) .slider-volume { width: 0; margin-inline: 0; opacity: 0; }
+}
 .vc .slider-track { background: rgb(255 255 255 / 0.26); }
 .vc .slider-fill { background: #fff; }
 
 /* ---------------------------------------------------------------- live, time, quality, recording */
 
-.live-btn { gap: 8px; padding-inline: 14px; transition: background-color var(--fast) var(--ease); }
-.live-btn .live-dot { width: 8px; height: 8px; }
-.live-btn > span:last-child:not(.live-dot),
-.vc-time > span { color: var(--t3); font-weight: 550; }
-.live-btn:hover { background: rgb(34 34 38 / 0.92); }
-.live-btn[data-behind] { background: var(--accent); color: var(--accent-ink); }
-.live-btn[data-behind] .live-dot { background: currentColor; animation: none; }
-.live-btn[data-behind] > span:last-child:not(.live-dot) { color: inherit; opacity: 0.72; }
-.live-btn[data-behind]:hover { background: color-mix(in srgb, var(--accent), white 18%); }
-.vc-time { gap: 6px; padding-inline: 14px; color: var(--t3); }
-.vc-time b { color: #fff; font-weight: 650; }
+.live-delay { display: flex; align-items: center; gap: 6px; padding: 0 6px 0 9px; color: var(--t2); font-size: 12px; font-weight: 600; }
+.live-delay .live-dot { width: 7px; height: 7px; animation: none; }
+.live-btn { display: flex; flex: none; align-items: center; gap: 7px; height: 24px; padding: 0 9px; border-radius: var(--r6); background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; transition: background-color var(--fast) var(--ease); }
+.vc-right > .live-btn { margin: 0 4px; }
+.live-btn > span { opacity: 0.72; }
+.live-btn:hover { background: color-mix(in srgb, var(--accent), white 18%); }
+.vc-time { flex: none; color: var(--t2); font-size: 12.5px; font-weight: 600; }
+b.vc-time { color: #fff; font-weight: 700; }
+button.vc-time { align-self: stretch; margin-right: -14px; padding: 0 14px 0 8px; }
+button.vc-time:hover { color: #fff; }
 
 .pb-quality {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   height: var(--hit);
-  max-width: 132px;
-  padding: 0 10px;
+  padding: 0 8px 0 10px;
   border-radius: var(--r6);
   color: #fff;
   font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.pb-quality:disabled { color: rgb(255 255 255 / 0.35); }
 
 .rec-btn[data-on] {
   display: inline-flex;
@@ -153,25 +209,30 @@
 
 .vc-timeline { height: 20px; }
 .vc-timeline .slider-track {
-  height: 4px;
-  /* Mid grey with a dark hairline reads over black and white pictures alike. */
-  background: rgb(122 122 130 / 0.85);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  height: var(--pl-bar-h, 4px);
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.24);
   transition: height var(--fast) var(--ease);
 }
-.vc-timeline .slider-buffer { background: rgb(214 214 220 / 0.85); }
+/* The wave stands on the line, so the line moves down to make room for it. */
+.vc-line:has(.chat-pulse) { --pulse: var(--pl-pulse-h, 18px); --drop: calc(var(--pulse) / 2 - 4px); }
+.vc > .vc-line:has(.chat-pulse) { height: calc(var(--pulse) + 18px); }
+.vc-timeline:has(.chat-pulse) { height: calc(var(--pulse) + 12px); }
+.vc-timeline:has(.chat-pulse) > :is(.slider-track, .slider-knob) { translate: 0 var(--drop); }
+.chat-pulse { position: absolute; inset: 1px 0 auto; width: 100%; height: var(--pulse); color: var(--pl-bar, var(--accent)); pointer-events: none; }
+.vc-timeline .slider-buffer { background: rgb(255 255 255 / 0.26); }
 .vc-timeline .slider-fill,
 .vc-timeline:hover .slider-fill,
 .vc-timeline[data-dragging] .slider-fill,
-.vc-timeline .slider-knob { background: var(--accent); }
-.vc-timeline[aria-disabled="true"] .slider-fill { background: var(--accent); opacity: 0.6; }
-.vc-timeline:is(:hover, [data-dragging], :focus-visible):not([aria-disabled="true"]) .slider-track { height: 7px; border-radius: var(--r4); }
+.vc-timeline .slider-knob { background: var(--pl-bar, var(--accent)); }
+.vc-timeline[aria-disabled="true"] .slider-fill { background: var(--pl-bar, var(--accent)); opacity: 0.6; }
+.vc-timeline:is(:hover, [data-dragging], :focus-visible):not([aria-disabled="true"]) .slider-track { height: calc(var(--pl-bar-h, 4px) + 3px); }
 .vc-timeline .slider-knob { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; }
 .vc-timeline .slider-bubble {
   bottom: 24px;
   padding: 4px 8px;
   border-radius: var(--r6);
-  background: var(--island);
+  background: rgb(14 15 18 / 0.94);
   color: #fff;
   font-size: 12.5px;
   font-weight: 650;
@@ -186,10 +247,12 @@
 .vc-title > span:last-child { min-width: 0; color: var(--t3); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .vc-title .avatar { flex: none; }
 .vc-exit { gap: 8px; padding-inline: 14px; }
-.vc-exit:hover { background: rgb(34 34 38 / 0.92); }
+.surface .vc-top > .vc-exit:hover { background: rgb(60 62 68 / 0.7); }
 
 /* ---------------------------------------------------------------- what the picture itself says */
 
+/* People pause to look at the frame: the answer to the press goes away again, and only a small
+   note stays once the controls are gone. */
 .surface-paused {
   position: absolute;
   inset: 0;
@@ -199,11 +262,27 @@
   display: grid;
   place-items: center;
   border-radius: var(--r12);
-  background: var(--island);
   color: #fff;
   pointer-events: none;
-  animation: hud-in 140ms var(--ease);
+  opacity: 0;
+  animation: paused-flash 650ms var(--ease);
 }
+.paused-chip {
+  position: absolute;
+  top: var(--inset);
+  left: var(--inset);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px 0 9px;
+  border-radius: var(--r8);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 650;
+  pointer-events: none;
+}
+.surface:is([data-awake], :has(:focus-visible)) .paused-chip { display: none; }
 .surface-paused .icon { width: 32px; height: 32px; }
 
 .surface-buffering,
@@ -218,7 +297,6 @@
   gap: 10px;
   padding: 10px 14px;
   border-radius: var(--r10);
-  background: var(--island);
   color: #fff;
   font-size: 13px;
   font-weight: 650;
@@ -240,6 +318,7 @@
 .hud-seek[data-back] { left: 0; right: 60%; }
 
 @keyframes hud-in { from { opacity: 0; scale: 0.94; } }
+@keyframes paused-flash { 0% { opacity: 0; scale: 0.9; } 20%, 60% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.08; } }
 @keyframes buffer { to { rotate: 1turn; } }
 
 .stats {
@@ -249,7 +328,6 @@
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--r10);
-  background: var(--island);
   color: #fff;
   font-size: 12px;
   cursor: default;
@@ -272,22 +350,46 @@
 .stats dt { color: var(--t3); }
 .stats dd { margin: 0; font-weight: 600; }
 
-/* ---------------------------------------------------------------- narrower pictures */
+/* ---------------------------------------------------------------- the panel behind the gear */
 
-@container surface (max-width: 860px) {
-  .slider-volume { width: 64px; }
-}
+.popover.player-panel { --tint: 66%; width: 384px; }
+.pp-body { flex: 1; min-height: 0; padding: 0 10px 14px 16px; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.pp-body .set-group + .set-group { margin-top: 14px; }
+.pp-body .field { min-height: 46px; }
+.pp-body .range { width: 172px; }
+.pp-body .segmented button { padding-inline: 8px; }
+.set-group > .pp-grid, .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; padding: 5px; }
+.pp-presets { grid-template-columns: repeat(5, 1fr) !important; }
+.pp-grid button { height: 34px; border-radius: var(--r6); color: var(--t2); font-size: 13px; font-weight: 600; text-align: center; white-space: nowrap; }
+.pp-grid button:hover { background: var(--s2); color: var(--t1); }
+.pp-grid button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.pp-more { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 14px; color: var(--t2); font-weight: 550; text-align: start; }
+.pp-more:hover { color: var(--t1); }
+.pp-more .icon { transition: rotate var(--fast) var(--ease); }
+.pp-more[aria-expanded="true"] .icon { rotate: 180deg; }
+
+.pp-look { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; margin-bottom: 14px; padding: 0 14px; border-radius: var(--r8); background: rgb(255 255 255 / 0.07); font-size: 13px; font-weight: 600; text-align: start; }
+.pp-look:hover { background: rgb(255 255 255 / 0.12); }
+.pp-look .icon:last-child { margin-left: auto; color: var(--t3); }
+.swatches { display: flex; gap: 6px; }
+.swatches > * { position: relative; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); cursor: pointer; }
+.swatches > :is([aria-pressed="true"], [data-on]) { outline: 2px solid var(--t1); outline-offset: 2px; }
+.swatch-own:not([data-on]) { background: conic-gradient(#ff3b4e, #ffc53d, #53fc18, #3ea6ff, #b07cff, #ff3b4e); }
+.swatch-own:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatch-own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+/* ---------------------------------------------------------------- narrower pictures */
 
 /* The occasional tools move behind one button. */
 @container surface (max-width: 720px) {
   .vc-more { display: grid !important; }
   .vc-tools-row {
     position: absolute;
-    right: 0;
+    left: 0;
     bottom: calc(var(--hit) + 16px);
     padding: 4px;
     border-radius: var(--r10);
-    background: #121214;
+    background: rgb(14 15 18 / 0.94);
   }
   .vc-more[aria-expanded="false"] + .vc-tools-row { display: none; }
   .surface .vc .vc-more[aria-expanded="true"] { background: rgb(255 255 255 / 0.13); }
@@ -298,12 +400,19 @@
   .vc { bottom: 8px; }
   .vc-top { top: 8px; }
   .surface .vc .ibtn-glyph .icon { width: 18px; height: 18px; }
-  .vc-skip, .vc-sound .slider-volume { display: none !important; }
-  .vc-row { margin-top: 2px; }
-  .vc-island { padding: 4px; border-radius: var(--r8); font-size: 12px; }
-  .play-btn { border-radius: var(--r8); }
-  .vc-tools-row { bottom: calc(var(--hit) + 14px); }
-  .live-btn, .vc-time { padding-inline: 10px; }
+  .vc-skip, .vc .slider-volume { display: none !important; }
+  .vc-island { padding: 3px; border-radius: var(--r8); font-size: 12px; height: calc(var(--hit) + 6px); }
+  .vc > .vc-line { gap: 9px; height: 28px; padding: 0 10px; }
+  .vc-line:has(.chat-pulse) { --pulse: 12px; }
+  .vc > .vc-line:has(.chat-pulse) { height: 30px; }
+  .vc-tune { display: none !important; }
+  .vc > .vc-line { padding-right: 3px; }
+  .surface .vc .vc-line-tools .ibtn-glyph { width: 22px; height: 22px; }
+  .vc-line:has(> .live-btn) { padding-left: 4px; }
+  .live-btn { height: 18px; padding: 0 6px; border-radius: var(--r4); font-size: 11px; }
+  .vc-time { font-size: 11.5px; }
+  .play-btn { margin-inline: 0; border-radius: var(--r6); }
+  .vc-tools-row { bottom: calc(var(--hit) + 12px); }
   .surface-paused { width: 48px; height: 48px; border-radius: var(--r10); }
   .surface-paused .icon { width: 22px; height: 22px; }
   .hud-volume { inset: 48px 0 auto; }
@@ -312,12 +421,13 @@
 @container surface (max-width: 340px) {
   .vc, .vc-top { --hit: 26px; --gap: 4px; }
   .vc-island { padding: 2px; }
-  .vc-island, .play-btn { height: 30px; }
-  .play-btn { width: 30px; }
-  .live-btn, .vc-time { padding-inline: 8px; font-size: 11px; }
-  .live-btn > span:last-child:not(.live-dot), .vc-chat, .vc-right > .vc-pip { display: none !important; }
+  .vc-island { height: 30px; }
+  .vc > .vc-line { height: 24px; }
+  .play-btn { width: 40px; }
+  .live-delay > span:last-child:not(.live-dot), .vc-chat, .vc-right > .vc-pip { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .surface :is(.vc-island, .mini-head) { translate: none !important; }
   .hud, .surface-paused { animation: none; }
 }

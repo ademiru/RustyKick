@@ -1,3 +1,4 @@
+import { version } from "../../package.json";
 import { createStore, useStore } from "../lib/store";
 import { arrayOf, isBool, isNum, isStr, load, persist, save } from "../lib/storage";
 import { isDeck, PRESETS, type Deck } from "./deckLayout";
@@ -10,6 +11,8 @@ export type Fit = "contain" | "cover";
 export type StageSize = "fit" | "wide";
 export type Density = "tight" | "normal" | "airy";
 export type DeletedStyle = "label" | "dim" | "hide";
+/** Parts of the player that can be put away. */
+export type PlayerPart = "delay" | "skip" | "camera" | "record" | "chat" | "pip" | "theater" | "title";
 /** Where the small player rests: above chat, at the foot of the sidebar, or wherever it is dragged. */
 export type MiniDock = "chat" | "sidebar" | "float";
 
@@ -27,10 +30,31 @@ export const VIEW_DEFAULTS = {
   theme: "kick" as "kick" | "oled" | "rust",
   sidebarWidth: 232,
   sidebarCompact: false,
+  /** Moving pictures on Home and on stream cards. */
   livePreviews: true,
+  /** The card with a moving picture beside a hovered sidebar channel. */
+  sidebarPreviews: true,
   /** Kick addresses in chat and About open here instead of the browser. */
   kickLinksHere: true,
   ambientLight: false,
+  /** Put away, the timeline leaves a small handle in its place. */
+  timelineOpen: true,
+  barPlace: "top" as "top" | "bottom",
+  barLook: "island" as "island" | "bare",
+  barThickness: 4,
+  /** "accent" follows the theme; otherwise #rrggbb. */
+  barColor: "accent",
+  /** A wave over the live timeline shows how busy chat was at each moment. */
+  chatPulse: false,
+  pulseShape: "wave" as "wave" | "line" | "bars",
+  pulseHeight: 18,
+  controlSize: 36,
+  glassTint: 0.36,
+  glassBlur: 10,
+  playColor: "accent",
+  /** Seconds without the pointer moving before the controls go. */
+  controlsHide: 2.5,
+  playerHidden: [] as PlayerPart[],
   latency: "low" as LatencyMode,
   fit: "contain" as Fit,
   stageSize: "fit" as StageSize,
@@ -95,6 +119,7 @@ export const CHAT_DEFAULTS = {
 };
 
 const strings = arrayOf(isStr);
+const isColor = (v: unknown): v is string => v === "accent" || (isStr(v) && /^#[0-9a-f]{6}$/i.test(v));
 const isBox = (v: unknown): v is [number, number] | null => v === null || (arrayOf(isNum)(v) && v.length === 2);
 
 // The Kick look became the default after OLED and Rust; everyone starts on it once,
@@ -102,6 +127,8 @@ const isBox = (v: unknown): v is [number, number] | null => v === null || (array
 if (!load("kickDefault", false, isBool)) {
   save("theme", VIEW_DEFAULTS.theme);
   save("kickDefault", true);
+  // A first start: everything is new, so there is no update to explain.
+  save("seenVersion", version);
 }
 
 export const prefs = createStore({
@@ -109,8 +136,24 @@ export const prefs = createStore({
   sidebarWidth: load("sidebarWidth", VIEW_DEFAULTS.sidebarWidth, between(196, 340)),
   sidebarCompact: load("sidebarCompact", VIEW_DEFAULTS.sidebarCompact, isBool),
   livePreviews: load("livePreviews", VIEW_DEFAULTS.livePreviews, isBool),
+  // One switch used to cover both; whoever turned it off keeps both off.
+  sidebarPreviews: load("sidebarPreviews", load("livePreviews", VIEW_DEFAULTS.sidebarPreviews, isBool), isBool),
   kickLinksHere: load("kickLinksHere", VIEW_DEFAULTS.kickLinksHere, isBool),
   ambientLight: load("ambientLight", VIEW_DEFAULTS.ambientLight, isBool),
+  timelineOpen: load("timelineOpen", VIEW_DEFAULTS.timelineOpen, isBool),
+  barPlace: load("barPlace", VIEW_DEFAULTS.barPlace, oneOf("top", "bottom")),
+  barLook: load("barLook", VIEW_DEFAULTS.barLook, oneOf("island", "bare")),
+  barThickness: load("barThickness", VIEW_DEFAULTS.barThickness, between(2, 12)),
+  barColor: load("barColor", VIEW_DEFAULTS.barColor, isColor),
+  pulseShape: load("pulseShape", VIEW_DEFAULTS.pulseShape, oneOf("wave", "line", "bars")),
+  pulseHeight: load("pulseHeight", VIEW_DEFAULTS.pulseHeight, between(10, 40)),
+  controlSize: load("controlSize", VIEW_DEFAULTS.controlSize, between(30, 48)),
+  glassTint: load("glassTint", VIEW_DEFAULTS.glassTint, between(0, 0.95)),
+  glassBlur: load("glassBlur", VIEW_DEFAULTS.glassBlur, between(0, 24)),
+  playColor: load("playColor", VIEW_DEFAULTS.playColor, isColor),
+  controlsHide: load("controlsHide", VIEW_DEFAULTS.controlsHide, between(1, 10)),
+  playerHidden: load("playerHidden", VIEW_DEFAULTS.playerHidden, arrayOf(oneOf<PlayerPart>("delay", "skip", "camera", "record", "chat", "pip", "theater", "title"))),
+  chatPulse: load("chatPulse", VIEW_DEFAULTS.chatPulse, isBool),
   chatOpen: load("chatOpen", true, isBool),
   volume: load("volume", 0.8, between(0, 1)),
   muted: load("muted", false, isBool),
@@ -120,6 +163,7 @@ export const prefs = createStore({
   bandwidth: load("bandwidth", 20_000_000, between(1, 1e11)),
   pinSort: load("pinSort", "added", oneOf<PinSort>("added", "live", "name", "manual")),
   pinsOpen: load("pinsOpen", true, isBool),
+  followedOpen: load("followedOpen", true, isBool),
   /** Sidebar recommendations can be folded away; the setting stays. */
   suggestedOpen: load("suggestedOpen", true, isBool),
   aboutOpen: load("aboutOpen", true, isBool),

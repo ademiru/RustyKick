@@ -629,6 +629,13 @@ export function showVolume() {
   hud.set({ last: { kind: "volume", value: muted ? 0 : volume, at: Date.now() } });
 }
 
+/** A step up from silence starts at zero, not at the volume before muting. */
+export function nudgeVolume(by: number) {
+  const { volume, muted } = prefs.get();
+  setVolume((muted ? 0 : volume) + by);
+  showVolume();
+}
+
 export function seekBy(dt: number) {
   const { source, phase } = player.get();
   if (!source || phase === "error") return;

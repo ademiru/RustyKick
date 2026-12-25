@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { FramePreview } from "./FramePreview";
 
 /**
@@ -17,6 +17,7 @@ export function Slider({
   previewTime,
   step = 0.05,
   className,
+  wave,
 }: {
   value: number;
   buffered?: number;
@@ -28,6 +29,8 @@ export function Slider({
   previewTime?: (v: number) => number;
   step?: number;
   className?: string;
+  /** Drawn on top of the line; gets the position being shown. */
+  wave?: (shown: number) => ReactNode;
 }) {
   const el = useRef<HTMLDivElement | null>(null);
   const [drag, setDrag] = useState<number | null>(null);
@@ -107,6 +110,7 @@ export function Slider({
       onPointerLeave={() => setHover(null)}
       onKeyDown={key}
     >
+      {wave?.(shown)}
       <div className="slider-track">
         {buffered !== undefined && <div className="slider-buffer" />}
         <div className="slider-fill" />

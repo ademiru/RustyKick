@@ -25,7 +25,7 @@ import { Avatar, Button, Carousel, ErrorState, IconButton, Img, Section, Skel, V
 import { Icon } from "../ui/Icon";
 import { openMenu } from "../ui/Menu";
 import { ChannelAbout } from "./ChannelAbout";
-import { Page, TileSkeletons } from "./shared";
+import { Page, TileSkeletons, useFollowing } from "./shared";
 
 function useChannel(slug: string) {
   return useQuery<Ch>(
@@ -234,7 +234,7 @@ function Audience({ live, refresh }: { live: NonNullable<Ch["live"]>; refresh: (
 function HeaderActions({ ch, source, latest }: WatchProps) {
   const bell = useStore(library, (s) => s.bells.some((b) => b.slug === ch.slug));
   const together = useMulti((s) => s.list.some((c) => c.slug === ch.slug));
-  const following = !!ch.following;
+  const following = useFollowing(ch);
   const { data: standing } = useStanding(ch);
   const followLabel = following ? t("Following", "Takip ediliyor") : t("Follow", "Takip et");
   return (

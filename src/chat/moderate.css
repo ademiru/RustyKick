@@ -1,24 +1,86 @@
 .popover.usercard {
-  width: 360px;
-  padding: 16px;
+  width: 344px;
+  gap: 10px;
+  padding: 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-.usercard .usercard-head { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.usercard .usercard-name { font: 700 17px/1.35 var(--font-display); }
-.usercard-role { font-size: 12px; color: var(--t2); }
-.usercard-role[data-restricted] { color: color-mix(in srgb, var(--live), white 35%); }
-.usercard .usercard-facts { gap: 8px; font-size: 13px; }
-.usercard .usercard-facts dd { font-weight: 600; text-align: right; }
-.usercard .usercard-note { background: var(--s1); }
-.usercard .moderate { padding-top: 14px; border-top: 1px solid var(--line-strong); }
-.usercard .moderate > .field-hint { color: var(--t1); font-size: 13px; font-weight: 650; }
-.usercard .btn { height: 34px; font-size: 13px; }
+.usercard > * { flex-shrink: 0; }
 
-.usercard > * {
-  flex-shrink: 0;
+.usercard-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.usercard-head .field-text { gap: 3px; align-items: flex-start; }
+.usercard-head .ibtn { width: 34px; height: 34px; }
+.usercard-head .ibtn + .ibtn { margin-left: -8px; }
+
+.usercard-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--t1);
+  font: 700 18px/1.3 var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
+.usercard-role { color: var(--t2); font-size: 12.5px; font-weight: 600; }
+.usercard-role[data-role="owner"] { color: #ff8a91; }
+.usercard-role[data-role="moderator"] { color: #7dbbff; }
+.usercard-role[data-role="banned"] { color: color-mix(in srgb, var(--live), white 35%); }
+
+/* Four facts, two by two: what it is above, the answer below. */
+.usercard-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  border-radius: var(--r10);
+  background: var(--s2);
+}
+
+.usercard-facts > div { display: grid; align-content: center; gap: 3px; min-height: 58px; padding: 9px 13px; }
+.usercard-facts > div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+.usercard-facts > div:nth-child(2n) { border-left: 1px solid var(--line); }
+.usercard-facts > .field-hint { grid-column: 1 / -1; justify-items: start; }
+.usercard-facts dt { color: var(--t3); font-size: 12px; }
+.usercard-facts dd { margin: 0; color: var(--t1); font-size: 13.5px; font-weight: 650; }
+
+.usercard-note {
+  resize: none;
+  min-height: 38px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: var(--r10);
+  background: var(--s2);
+  line-height: 20px;
+  field-sizing: content;
+  max-height: 120px;
+}
+
+.usercard-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+.usercard-actions button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  height: 60px;
+  border-radius: var(--r10);
+  background: var(--s2);
+  color: var(--t1);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--fast) var(--ease);
+}
+
+.usercard-actions button .icon { color: var(--t2); }
+.usercard-actions button:hover { background: var(--s4); }
+.usercard-actions button:hover .icon { color: var(--t1); }
+.usercard-actions button[aria-pressed="true"] { background: var(--s5); }
+.usercard-actions button[aria-pressed="true"] .icon { color: var(--accent); }
+
+.usercard .moderate { margin-top: 2px; padding-top: 12px; border-top: 1px solid var(--line-strong); }
+.usercard .moderate > .field-hint { color: var(--t1); font-size: 13px; font-weight: 650; }
+.usercard .btn { height: 36px; font-size: 13px; }
 
 .moderate,
 .moderate-confirm {

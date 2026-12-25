@@ -105,20 +105,23 @@
   align-items: center;
   gap: 10px;
   height: 40px;
-  padding: 0 10px 0 12px;
-  border: 1px solid transparent;
-  border-radius: var(--r8);
-  background: var(--s2);
+  padding: 0 9px 0 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r10);
+  background: var(--s1);
   color: var(--t3);
   cursor: text;
   transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
-.cmd-field > .icon { flex: none; margin-left: 2px; }
-.cmd-field:hover { background: var(--s3); }
-.cmd-field:focus-within { background: var(--s1); border-color: var(--line-strong); }
+.cmd-field > .icon { flex: none; transition: color var(--fast) var(--ease); }
+.cmd-field:hover { background: var(--s2); }
+.cmd-field:is(:hover, :focus-within) > .icon { color: var(--t1); }
+/* Open, the field and its results are one surface. */
+.cmd[data-open] .cmd-field { border-bottom-color: var(--line); border-radius: var(--r10) var(--r10) 0 0; background: var(--s0); }
 .cmd-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--t1); font-size: 14px; text-overflow: ellipsis; caret-color: var(--accent); }
 .cmd-field input::placeholder { color: var(--t3); }
-.cmd-field > kbd { flex: none; }
+.cmd-keys { flex: none; display: flex; gap: 4px; }
+.cmd-keys kbd { min-width: 22px; text-align: center; }
 .cmd kbd {
   padding: 2px 6px;
   border-radius: var(--r4);
@@ -130,28 +133,22 @@
 .cmd-clear { display: grid; place-items: center; width: 30px; height: 30px; margin-right: -4px; border-radius: var(--r6); }
 .cmd-clear:hover { background: var(--s4); color: var(--t1); }
 
-.cmd-here { flex: none; display: flex; align-items: center; gap: 8px; max-width: 46%; padding-right: 12px; border-right: 1px solid var(--line-strong); line-height: 20px; }
-.cmd-here .icon { flex: none; color: var(--t2); }
-.cmd-here b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t1); font-weight: 650; }
-.cmd-here i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
-
 .cmd-drop {
   position: absolute;
-  inset: calc(100% + 6px) 0 auto;
+  inset: 100% 0 auto;
   display: flex;
   flex-direction: column;
   max-height: min(640px, calc(100vh - 80px));
   border: 1px solid var(--line-strong);
-  border-radius: var(--r12);
-  background: var(--s0);
-  box-shadow: 0 16px 40px rgb(0 0 0 / .5);
+  border-top: 0;
+  border-radius: 0 0 var(--r10) var(--r10);
   overflow: hidden;
   animation: fade var(--fast) var(--ease);
 }
 .cmd-recent { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 12px 4px; }
 .cmd-recent > span { display: flex; border-radius: var(--r6); background: var(--s2); overflow: hidden; }
 .cmd-recent button { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 6px 0 10px; color: var(--t2); font-size: 13px; }
-.cmd-recent button + button { padding: 0 9px 0 5px; color: var(--t4); }
+.cmd-recent button + button { padding: 0 9px 0 5px; color: var(--t3); }
 .cmd-recent button:hover { background: var(--s4); color: var(--t1); }
 
 .cmd-list { flex: 1; min-height: 0; padding: 4px 8px 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }

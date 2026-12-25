@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createStore, useStore } from "../lib/store";
+import { GlassLens } from "./Glass";
 import { Icon, type IconName } from "./Icon";
 
 export type MenuItem =
@@ -74,15 +75,17 @@ export function MenuHost() {
       closeMenu();
     };
     const close = () => closeMenu();
+    // Chat scrolls by itself with every message; only a list that carries the anchor away matters.
+    const scrolled = (e: Event) => {
+      if (e.target instanceof Node && e.target.contains(open.anchor)) closeMenu();
+    };
     document.addEventListener("pointerdown", down, true);
     window.addEventListener("resize", close);
-    window.addEventListener("blur", close);
-    document.addEventListener("scroll", close, true);
+    document.addEventListener("scroll", scrolled, true);
     return () => {
       document.removeEventListener("pointerdown", down, true);
       window.removeEventListener("resize", close);
-      window.removeEventListener("blur", close);
-      document.removeEventListener("scroll", close, true);
+      document.removeEventListener("scroll", scrolled, true);
     };
   }, [open]);
 
@@ -121,7 +124,7 @@ export function MenuHost() {
   return (
     <div
       ref={ref}
-      className="menu"
+      className="menu glass"
       role="menu"
       tabIndex={-1}
       onKeyDown={onKey}
@@ -160,6 +163,7 @@ export function MenuHost() {
           </button>
         );
       })}
+      <GlassLens />
     </div>
   );
 }

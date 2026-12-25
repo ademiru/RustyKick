@@ -83,8 +83,8 @@ function play(host: HTMLElement, url: string, failed: () => void) {
 }
 
 /** Place over a poster inside a positioned parent. No media nodes until the hover settles. */
-export function LivePreview({ slug, active, ambient = false }: { slug: string; active: boolean; ambient?: boolean }) {
-  const enabled = usePref("livePreviews");
+export function LivePreview({ slug, active, ambient = false, sidebar = false }: { slug: string; active: boolean; ambient?: boolean; sidebar?: boolean }) {
+  const enabled = usePref(sidebar ? "sidebarPreviews" : "livePreviews");
   const host = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = host.current;

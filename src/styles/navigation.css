@@ -178,20 +178,29 @@
 }
 .rail-wrap[data-compact] { width: 68px; }
 
+/* At the end of the Home row, which never carries a count, so it takes no row of its own. */
+.sidebar { position: relative; }
 .rail-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
-  margin-bottom: 6px;
+  position: absolute;
+  z-index: 1;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 4px;
+  border-radius: var(--r6);
   color: var(--t3);
-  font-size: 12px;
-  font-weight: 600;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
-.rail-toggle:hover { color: var(--t1); }
-.rail-pin { display: flex; align-items: center; }
-.rail-pin .rk-channel { min-width: 0; flex: 1; }
-.rail-pin .reorder-grip { width: 20px; }
+.rail-toggle:hover { background: var(--s3); color: var(--t1); }
+[data-compact] .sidebar .rail-toggle { position: static; height: 34px; margin: 0 0 4px; }
+/* The grip waits under the end of the row, so pinned rows are as wide as all others. */
+.rail-pin { position: relative; }
+.rail-pin .rk-channel { transition: background-color var(--fast) var(--ease), padding var(--fast) var(--ease); }
+.rail-pin .reorder-grip { position: absolute; top: 0; right: 2px; width: 26px; height: 100%; opacity: 0; transition: opacity var(--fast) var(--ease); }
+.rail-pin:is(:hover, :focus-within):has(.reorder-grip) .rk-channel { padding-right: 30px; }
+.rail-pin:is(:hover, :focus-within) .reorder-grip { opacity: 1; }
 /* Live is red here: a ring on the picture and a tag holding the viewer count.
    The compact rail has no room for the tag, so the picture carries a dot. */
 .sidebar .rk-channel .avatar[data-on-air]::before { inset: -3px; }
@@ -231,14 +240,10 @@
   width: 100%;
   padding-inline: 0;
 }
-[data-compact] .sidebar :is(.rk-channel-info, .rk-live, .rk-count, .rk-destination span, .reorder-grip, h2.rk-rail-heading, .rk-rail-heading .ibtn) { display: none; }
-[data-compact] .sidebar :is(.rk-rail-heading, .rk-rail-heading button, .rk-more) {
-  font-size: 0;
-  justify-content: center;
-  padding-inline: 0;
-  gap: 0;
-}
-[data-compact] .sidebar section { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+[data-compact] .sidebar :is(.rk-channel-info, .rk-live, .rk-count, .rk-destination span, .rk-more span, .reorder-grip, .rk-rail-heading[data-open], .rk-rail-heading :is(.ibtn, span)) { display: none; }
+[data-compact] .sidebar .rk-rail-heading button:not(.ibtn) { justify-content: center; padding: 0; }
+[data-compact] .rail-pin .rk-channel { padding-inline: 0 !important; }
+[data-compact] .sidebar section { margin-top: 8px; padding-top: 8px; }
 .rail-preview {
   position: fixed;
   z-index: 75;
@@ -272,6 +277,13 @@
 .sidebar::-webkit-scrollbar { width: 6px; }
 .sidebar::-webkit-scrollbar-thumb { border-width: 1px; }
 
+/* One set of columns for the whole panel: pictures and icons share the first, names start on
+   one line, counts and actions end on another. */
+.sidebar {
+  --rail-pad: 10px;
+  --rail-pic: 32px;
+  --rail-gap: 10px;
+}
 .sidebar .rk-destinations {
   display: grid;
   gap: 2px;
@@ -287,13 +299,13 @@
 }
 
 .sidebar .rk-destination {
-  gap: 12px;
-  padding: 0 12px;
+  gap: var(--rail-gap);
+  padding: 0 var(--rail-pad);
   height: 40px;
   font-weight: 600;
 }
 
-.sidebar .rk-destination > .icon { color: var(--t2); }
+.sidebar .rk-destination > .icon { flex: none; width: var(--rail-pic); color: var(--t2); }
 .sidebar .rk-destination > .rk-count { margin-left: auto; }
 
 .sidebar :is(.rk-destination, button.rk-channel):hover {
@@ -311,18 +323,29 @@
   color: inherit;
 }
 
-.sidebar section { margin-top: 20px; }
+.sidebar section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 
-.sidebar .rk-rail-heading {
+.sidebar .rk-rail-heading { display: flex; align-items: center; margin-bottom: 2px; padding-right: 4px; }
+.sidebar .rk-rail-heading button:not(.ibtn) {
   display: flex;
+  flex: 1;
   align-items: center;
-  justify-content: space-between;
-  min-height: 28px;
-  margin: 0 6px 4px 10px;
-  color: var(--t3);
-  font-size: 13px;
+  gap: 6px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--rail-pad);
+  border-radius: var(--r6);
+  color: var(--t2);
+  font-size: 12.5px;
   font-weight: 650;
+  text-align: left;
 }
+.sidebar .rk-rail-heading button:not(.ibtn):hover { color: var(--t1); }
+.sidebar .rk-rail-heading .ibtn { width: 32px; height: 32px; color: var(--t3); }
+.sidebar .rk-rail-heading .ibtn:hover { color: var(--t1); }
+.sidebar .rk-rail-heading button > .icon { transition: rotate var(--fast) var(--ease); }
+.sidebar .rk-rail-heading button:not(.ibtn) > .icon { color: var(--t3); }
+.sidebar .rk-rail-heading button[aria-expanded="false"] > .icon { rotate: -90deg; }
 
 .rk-count[data-ready] {
   color: var(--accent);
@@ -336,41 +359,10 @@
   animation: xp-beat 2s var(--ease) infinite;
 }
 
-.sidebar .rk-rail-toggle {
-  width: calc(100% - 16px);
-  border-radius: var(--r6);
-  text-align: left;
-}
-
-.sidebar .rk-rail-toggle:hover {
-  color: var(--t1);
-}
-
-.sidebar .rk-rail-toggle .icon {
-  transition: transform 0.15s;
-}
-
-.sidebar .rk-rail-toggle[aria-expanded="false"] .icon {
-  transform: rotate(-90deg);
-}
-
-.sidebar .rk-rail-heading button:not(.ibtn),
-.sidebar .rk-more {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  text-transform: inherit;
-  letter-spacing: inherit;
-}
-
-.sidebar .rk-rail-heading button:hover,
-.sidebar .rk-more:hover { color: var(--t1); }
-
 .sidebar .rk-channel {
-  gap: 9px;
-  height: 50px;
-  padding: 0 9px;
+  gap: var(--rail-gap);
+  height: 48px;
+  padding: 0 var(--rail-pad);
 }
 
 .sidebar .rk-channel[aria-current] { background: var(--s3); }
@@ -409,10 +401,18 @@
 .sidebar .rk-count .live-dot { width: 7px; height: 7px; }
 
 .sidebar .rk-more {
-  padding-inline: 10px;
-  color: var(--accent);
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: var(--rail-gap);
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--rail-pad);
+  border-radius: var(--r8);
+  color: var(--t3);
+  font-size: 12.5px;
   font-weight: 600;
 }
+.sidebar .rk-more:hover { background: var(--s3); color: var(--t1); }
+.sidebar .rk-more > .icon { flex: none; width: var(--rail-pic); transition: rotate var(--fast) var(--ease); }
 
-.sidebar .rk-more[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.sidebar .rk-more[aria-expanded="true"] .icon { rotate: 180deg; }

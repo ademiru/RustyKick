@@ -565,76 +565,95 @@
 }
 
 .about-panels {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  align-items: start;
-  gap: 12px;
-}
-
-.panel {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.about-panels > div {
+  display: grid;
+  flex: 1;
+  gap: 14px;
+  min-width: 0;
+}
+
+.panel[data-card] {
+  position: relative;
   border: 1px solid var(--line);
-  border-radius: var(--r10);
+  border-radius: var(--r8);
   background: var(--s2);
-  overflow: hidden;
-  text-align: left;
 }
 
-button.panel {
-  transition: border-color 0.12s, transform 0.12s;
-}
-
-button.panel:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  transform: translateY(-2px);
-}
-
-.panel-art {
+.panel-open {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 7;
-  background: var(--s3, var(--s1));
+  border-radius: var(--r8);
+  transition: filter var(--fast) var(--ease);
 }
 
-.panel-art img {
+.panel-open:hover { filter: brightness(1.12); }
+
+/* The picture keeps its own shape; the ratio only holds room until it arrives. */
+.panel-art {
   width: 100%;
-  height: 100%;
-  object-fit: contain;
+  border-radius: var(--r8);
 }
+
+.panel-art[data-state="loading"] { aspect-ratio: 16 / 7; }
+.panel-art[data-state="ok"] { background: none; }
+.panel-art[data-state="ok"] img { display: block; height: auto; }
 
 .panel-copy {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 4px;
-  padding: 10px 12px 0;
+  padding-top: 8px;
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.5;
+  user-select: text;
 }
 
-.panel-copy strong {
-  font-size: 14px;
-}
+.panel[data-card] .panel-copy { padding: 12px; }
 
-.panel-copy > span {
+.panel-copy strong { font-size: 14px; }
+
+.panel-copy p {
   color: var(--t2);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
+.panel-copy .rich-link {
+  position: relative;
+  z-index: 1;
+  display: inline;
+  text-align: left;
+}
+
+/* In a narrow column the copy icon would fall onto a line of its own; the tooltip says it. */
+.panel-copy .rich-link .icon { display: none; }
+
 .panel-host {
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-top: auto;
-  padding: 10px 12px;
+  width: 100%;
+  padding: 12px;
   color: var(--t3);
   font-size: 12px;
 }
 
-button.panel:hover .panel-host {
-  color: var(--accent);
+.panel-copy + .panel-host { padding-top: 0; }
+
+/* The whole card opens the link. */
+.panel-host::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
+
+.panel-host:hover { color: var(--accent); }
 
 @container island (max-width: 760px) {
   .about-body {
@@ -709,7 +728,6 @@ button.panel:hover .panel-host {
   height: calc(var(--hit) + 6px);
   padding: 3px 3px 3px 12px;
   border-radius: var(--r8);
-  background: var(--island);
   cursor: grab;
 }
 

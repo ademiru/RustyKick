@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../../api/commands";
-import type { Channel, SearchResult } from "../../api/types";
+import type { SearchResult } from "../../api/types";
 import { fmtCompact } from "../../lib/format";
 import { t } from "../../lib/i18n";
 import { parseKickLink, type KickTarget } from "../../lib/kickLink";
@@ -13,6 +13,7 @@ import { openKick } from "../../state/kickLinks";
 import { navigate, replaceRoute, useEntry, type Route } from "../../state/router";
 import { openInTab } from "../../state/tabs";
 import { Avatar, Img, Verified } from "../../ui/common";
+import { GlassLens } from "../../ui/Glass";
 import { Icon, type IconName } from "../../ui/Icon";
 import { pageOf } from "../pages";
 import { commands } from "./commands";
@@ -45,23 +46,6 @@ function linkOptions(target: KickTarget): Option[] {
     { id: "link", group, lead: glyph(icon), name, route: target.kind === "page" ? target.route : undefined, run: () => openKick(target) },
     { id: "link:browser", group, lead: glyph("external"), name: t("Open in browser", "Tarayıcıda aç"), run: () => openExternal(target.url) },
   ];
-}
-
-/** Where you are, shown in the field until you type. */
-function Here({ route }: { route: Route }) {
-  const slug = route.name === "channel" ? route.slug : null;
-  const { data } = useQuery<Channel>(slug ? `channel:${slug}` : null, () => api.channelGet(slug!), 5 * 60_000);
-  if (route.name !== "channel") {
-    const [icon, name] = pageOf(route);
-    return <span className="cmd-here"><Icon name={icon} size={16} /><b>{name}</b></span>;
-  }
-  return (
-    <span className="cmd-here" data-live={data?.live ? "" : undefined}>
-      <Avatar src={data?.avatar ?? null} name={data?.name ?? route.slug} size={22} />
-      <b>{data?.name ?? route.slug}</b>
-      {data?.live && <i aria-label={t("Live", "Canlı")} />}
-    </span>
-  );
 }
 
 export function CommandBar() {
@@ -213,7 +197,7 @@ export function CommandBar() {
         e.preventDefault();
         input.current?.focus();
       }}>
-        {active || searching || text ? <Icon name="search" size={18} /> : <Here route={route} />}
+        <Icon name="search" size={18} />
         <input
           id="global-search"
           ref={input}
@@ -225,7 +209,7 @@ export function CommandBar() {
           aria-controls="cmd-list"
           aria-autocomplete="list"
           aria-activedescendant={active && options[index] ? `cmd-${index}` : undefined}
-          placeholder={active || searching ? label : t("Search or run a command", "Ara veya komut çalıştır")}
+          placeholder={active ? label : t("Search channels and categories", "Kanal veya kategori ara")}
           autoComplete="off"
           spellCheck={false}
           onFocus={() => { setOpen(true); setAt(0); }}
@@ -267,10 +251,10 @@ export function CommandBar() {
           <button type="button" className="cmd-clear" aria-label={t("Clear search", "Aramayı temizle")} onClick={() => { setQ(""); input.current?.focus(); }}>
             <Icon name="x" size={15} />
           </button>
-        ) : !active && <kbd>Ctrl K</kbd>}
+        ) : !active && <span className="cmd-keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>K</kbd></span>}
       </div>
       {active && (
-        <div className="cmd-drop" onPointerDown={(e) => e.preventDefault()}>
+        <div className="cmd-drop glass" onPointerDown={(e) => e.preventDefault()}>
           {!text && searches.length > 0 && (
             <div className="cmd-recent" aria-label={t("Recent searches", "Son aramalar")}>
               {searches.slice(0, 5).map((s) => (
@@ -309,6 +293,7 @@ export function CommandBar() {
             <span><kbd>Ctrl Enter</kbd>{t("in a new tab", "yeni sekmede")}</span>
             <span><kbd>Esc</kbd>{t("close", "kapat")}</span>
           </footer>
+          <GlassLens flush />
         </div>
       )}
     </div>

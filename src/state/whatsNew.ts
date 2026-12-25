@@ -1,0 +1,38 @@
+import { version } from "../../package.json";
+import { t } from "../lib/i18n";
+import { isStr, load, save } from "../lib/storage";
+import { createStore } from "../lib/store";
+import { unseenNotes } from "../lib/unseenNotes";
+import type { IconName } from "../ui/Icon";
+
+export type Notes = { version: string; items: { icon: IconName; title: string; text: string }[] };
+
+/** Newest first. Every release adds its own on top; without them nothing is announced. */
+const NOTES: Notes[] = [
+  {
+    version: "0.1.20",
+    items: [
+      { icon: "play", title: t("A new player", "Yeni oynatıcı"),
+        text: t("Controls float in separate pieces of glass with play in the middle. A click pauses at once, and a paused picture stays clear.", "Denetimler ayrı cam adacıklarda, oynat düğmesi ortada. Tıklayınca video hemen durur, durdurduğun kare açık kalır.") },
+      { icon: "sliders", title: t("Make it yours", "Kendine göre ayarla"),
+        text: t("The button at the end of the timeline changes its place and color, the size of the buttons, which of them show, and the glass. The arrow beside it hides the timeline.", "Zaman çizgisinin ucundaki düğmeyle çizginin yerini ve rengini, düğmelerin boyunu, hangilerinin görüneceğini ve camı değiştir. Yanındaki ok çizgiyi gizler.") },
+      { icon: "stats", title: t("Chat pulse", "Sohbet nabzı"),
+        text: t("Turn it on in the same panel: a wave rises on the live timeline where chat got busy. Click it to go back.", "Aynı panelden aç: sohbet hareketlenince canlı çizgide bir dalga yükselir. Tıklayıp o ana dön.") },
+      { icon: "clock", title: t("Sleep timer", "Uyku zamanlayıcısı"),
+        text: t("The gear on the player can pause it after 15 minutes to 2 hours.", "Oynatıcıdaki dişliden 15 dakika ile 2 saat arasında seç, süre dolunca video durur.") },
+      { icon: "sidebar", title: t("A tidier sidebar", "Derli toplu sol panel"),
+        text: t("Everything lines up, every group folds, and previews no longer close before they load.", "Her şey aynı hizada, bütün gruplar katlanıyor. Önizlemeler artık yüklenmeden kapanmıyor.") },
+      { icon: "settings", title: t("New settings, search and profile card", "Yeni ayarlar, arama ve profil kartı"),
+        text: t("Settings can be searched and reset by section. Menus stay open until you close them.", "Ayarlarda arama yapabilir, bölümleri tek tek sıfırlayabilirsin. Menüler sen kapatana kadar açık kalır.") },
+    ],
+  },
+];
+
+export const appVersion = version;
+export const whatsNew = createStore({ open: unseenNotes(NOTES, version, load("seenVersion", "", isStr)) });
+
+export const showWhatsNew = () => whatsNew.set({ open: NOTES.slice(0, 1) });
+export function closeWhatsNew() {
+  save("seenVersion", version);
+  whatsNew.set({ open: [] });
+}

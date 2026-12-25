@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { LivePreview } from "../ui/LivePreview";
 import { ReorderHandle } from "../ui/ReorderHandle";
@@ -59,18 +59,18 @@ function ChannelRow({ channel, stream, active }: {
   stream: Stream | null | undefined;
   active: boolean;
 }) {
-  const previews = usePref("livePreviews");
+  const previews = usePref("sidebarPreviews");
+  const row = useRef<HTMLButtonElement>(null);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const preview = stream && previews && !active;
   useEffect(() => {
     if (!anchor) return;
-    const clear = () => setAnchor(null);
-    document.addEventListener("scroll", clear, true);
-    window.addEventListener("blur", clear);
-    return () => {
-      document.removeEventListener("scroll", clear, true);
-      window.removeEventListener("blur", clear);
+    // Chat scrolls by itself with every message; only the sidebar moves the row.
+    const scrolled = (e: Event) => {
+      if (e.target instanceof Node && e.target.contains(row.current)) setAnchor(null);
     };
+    document.addEventListener("scroll", scrolled, true);
+    return () => document.removeEventListener("scroll", scrolled, true);
   }, [anchor]);
   const subtitle = stream ? stream.category?.name || stream.title : stream === null ? t("Offline", "Çevrimdışı") : null;
   const audience = stream && (stream.viewersHidden
@@ -78,6 +78,7 @@ function ChannelRow({ channel, stream, active }: {
     : `${fmtInt(stream.viewers)} ${t(stream.viewers === 1 ? "viewer" : "viewers", "izleyici")}`);
   return (
     <button
+      ref={row}
       type="button"
       className="rk-channel"
       data-offline={stream === null ? "" : undefined}
@@ -91,7 +92,7 @@ function ChannelRow({ channel, stream, active }: {
       onClick={() => navigate({ name: "channel", slug: channel.slug })}
       onContextMenu={channelContext(channel)}
     >
-      <Avatar src={channel.avatar} name={channel.name} size={34} onAir={!!stream} />
+      <Avatar src={channel.avatar} name={channel.name} size={32} onAir={!!stream} />
       {anchor && preview && createPortal(
         <div className="rail-preview" aria-hidden="true" style={{
           left: Math.min(anchor.right + 14, innerWidth - 286),
@@ -99,7 +100,7 @@ function ChannelRow({ channel, stream, active }: {
         }}>
           <div>
             {stream.thumbnail && <img src={stream.thumbnail} alt="" />}
-            <LivePreview slug={channel.slug} active />
+            <LivePreview slug={channel.slug} active sidebar />
           </div>
           <strong>{channel.name} · {audience}</strong>
           <span>{stream.title}</span>
@@ -125,6 +126,19 @@ const SORT_LABEL: Record<PinSort, string> = {
   name: t("By name", "Ada göre"),
 };
 
+/** Every group is headed the same way: its name folds it, an action may wait at the end. */
+function Heading({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children?: ReactNode }) {
+  return (
+    <div className="rk-rail-heading" data-open={open ? "" : undefined}>
+      <button type="button" aria-expanded={open} aria-label={title} onClick={onToggle} data-tip={open ? undefined : title} data-tip-side="right">
+        <span>{title}</span>
+        <Icon name="chevronDown" size={12} />
+      </button>
+      {children}
+    </div>
+  );
+}
+
 function Pinned({ pinned, open, activeSlug }: { pinned: ChannelRef[]; open: boolean; activeSlug: string | null }) {
   const live = useStore(liveStatus, (s) => s.map);
   const sort = useStore(prefs, (s) => s.pinSort);
@@ -145,13 +159,8 @@ function Pinned({ pinned, open, activeSlug }: { pinned: ChannelRef[]; open: bool
   }, [live, open, order, pinned, sort]);
   return (
     <section>
-      <div className="rk-rail-heading">
-        <button type="button" aria-expanded={open} onClick={() => prefs.set({ pinsOpen: !open })}>
-          <Icon name="pin" size={15} />
-          {t("Pinned", "Sabitlenenler")}
-          <Icon name={open ? "chevronDown" : "chevronRight"} size={14} />
-        </button>
-        <IconButton
+      <Heading title={t("Pinned", "Sabitlenenler")} open={open} onToggle={() => prefs.set({ pinsOpen: !open })}>
+        {open && pinned.length > 1 && <IconButton
           variant="glyph"
           icon="sort"
           tip={t("Sort", "Sırala")}
@@ -164,8 +173,8 @@ function Pinned({ pinned, open, activeSlug }: { pinned: ChannelRef[]; open: bool
               onSelect: () => prefs.set({ pinSort: k }),
             })),
           )}
-        />
-      </div>
+        />}
+      </Heading>
       {open && list.map((channel, i) => {
         const info = live[channel.slug];
         return (
@@ -189,42 +198,34 @@ function LiveGroup({ title, rows, activeSlug, loading, retry, limit, collapsed, 
   loading: boolean;
   retry?: () => void;
   limit: number;
-  /** Given together with `onCollapse`, the heading folds the group away. */
-  collapsed?: boolean;
-  onCollapse?: () => void;
+  collapsed: boolean;
+  onCollapse: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   // A folded group keeps its heading: it is the only way to unfold it again.
   if (!rows.length && !loading && !retry && !collapsed) return null;
   return (
     <section aria-busy={loading}>
-      {onCollapse ? (
-        <button type="button" className="rk-rail-heading rk-rail-toggle" aria-expanded={!collapsed} onClick={onCollapse}>
-          {title}
-          <Icon name="chevronDown" size={14} />
-        </button>
-      ) : (
-        <h2 className="rk-rail-heading">{title}</h2>
-      )}
+      <Heading title={title} open={!collapsed} onToggle={onCollapse} />
       {collapsed ? null : <>
       {loading && [0, 1, 2].map((i) => (
         <div key={i} className="rk-channel" aria-hidden="true">
-          <Skel w={34} h={34} r={17} />
+          <Skel w={32} h={32} r={16} />
           <span className="rk-channel-info"><Skel w="66%" h={12} /><Skel w="48%" h={9} /></span>
         </div>
       ))}
       {!rows.length && retry && (
         <button type="button" className="rk-more" onClick={retry}>
-          <Icon name="refresh" size={15} />{t("Try again", "Tekrar dene")}
+          <Icon name="refresh" size={14} /><span>{t("Try again", "Tekrar dene")}</span>
         </button>
       )}
       {(expanded || rows.length <= limit ? rows : rows.slice(0, limit)).map(({ channel, stream }) => (
         <ChannelRow key={channel.slug} channel={channel} stream={stream} active={activeSlug === channel.slug} />
       ))}
       {rows.length > limit && (
-        <button type="button" className="rk-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {expanded ? t("Show less", "Daha az göster") : t("Show more", "Daha fazla göster")}
-          <Icon name="chevronDown" size={15} />
+        <button type="button" className="rk-more" aria-expanded={expanded} aria-label={expanded ? t("Show less", "Daha az göster") : t("Show more", "Daha fazla göster")} onClick={() => setExpanded(!expanded)}>
+          <Icon name="chevronDown" size={14} />
+          <span>{expanded ? t("Show less", "Daha az göster") : t(`${rows.length - limit} more live`, `${rows.length - limit} canlı kanal daha`)}</span>
         </button>
       )}
       </>}
@@ -241,6 +242,7 @@ export function Sidebar() {
   const visible = useVisible();
   const followed = useFollowed();
   const suggestedOpen = useStore(prefs, (s) => s.suggestedOpen);
+  const followedOpen = useStore(prefs, (s) => s.followedOpen);
   const { claimable } = useRewards();
   // Same language choice and page as the home page; nothing is fetched while folded away.
   const popular = useDiscoveryStreams(suggestedOpen);
@@ -281,9 +283,8 @@ export function Sidebar() {
     <nav className="sidebar" lang={locale} aria-label={t("Navigation", "Gezinme")}>
       <button type="button" className="rail-toggle" onClick={() => prefs.set({ sidebarCompact: !compact })}
         aria-label={compact ? t("Expand sidebar", "Kenar çubuğunu genişlet") : t("Compact sidebar", "Dar kenar çubuğu")}
-        data-tip={compact ? t("Expand sidebar", "Kenar çubuğunu genişlet") : undefined} data-tip-side="right">
-        <Icon name={compact ? "forward" : "back"} size={16} />
-        {!compact && t("Compact sidebar", "Dar kenar çubuğu")}
+        data-tip={compact ? t("Expand sidebar", "Kenar çubuğunu genişlet") : t("Compact sidebar", "Dar kenar çubuğu")} data-tip-side="right">
+        <Icon name={compact ? "forward" : "back"} size={14} />
       </button>
       <div className="rk-destinations">
         <NavItem icon="home" label={t("Home", "Ana sayfa")} to={{ name: "home" }} active={route.name === "home"} />
@@ -302,6 +303,8 @@ export function Sidebar() {
         loading={followed.loading}
         retry={followed.error && !followed.data ? followed.reload : undefined}
         limit={5}
+        collapsed={!followedOpen}
+        onCollapse={() => prefs.set({ followedOpen: !followedOpen })}
       />
       <LiveGroup
         title={t("Suggested channels", "Önerilen kanallar")}

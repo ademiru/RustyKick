@@ -22,11 +22,13 @@ export function Img({
   alt = "",
   className,
   fallback,
+  onFail,
 }: {
   src: string | null;
   alt?: string;
   className?: string;
   fallback?: ReactNode;
+  onFail?: () => void;
 }) {
   const [state, setState] = useState<"loading" | "ok" | "err">(src ? "loading" : "err");
   const [prevSrc, setPrevSrc] = useState(src);
@@ -44,7 +46,10 @@ export function Img({
           decoding="async"
           loading="lazy"
           onLoad={() => setState("ok")}
-          onError={() => setState("err")}
+          onError={() => {
+            setState("err");
+            onFail?.();
+          }}
         />
       )}
       {state === "err" && fallback}

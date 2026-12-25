@@ -1,10 +1,27 @@
-import { useState, type ReactNode } from "react";
-import { t } from "../lib/i18n";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { locale, t } from "../lib/i18n";
 import { Slider } from "../shell/Slider";
 import { Icon } from "./Icon";
 
+/** What the viewer looks for in a list of settings, in lower case; empty shows everything. */
+export const FieldSearch = createContext("");
+const matches = (text: string, find: string) => text.toLocaleLowerCase(locale).includes(find);
+
+/** Settings that belong together. Its own name finds all of them. */
+export function Group({ title, children }: { title: string; children: ReactNode }) {
+  const find = useContext(FieldSearch);
+  return (
+    <section className="set-group">
+      <h3>{title}</h3>
+      <div><FieldSearch.Provider value={find && matches(title, find) ? "" : find}>{children}</FieldSearch.Provider></div>
+    </section>
+  );
+}
+
 /** One setting: name, optional one-line explanation, control on the right. */
 export function Field({ label, hint, children, stack }: { label: string; hint?: string; children: ReactNode; stack?: boolean }) {
+  const find = useContext(FieldSearch);
+  if (find && !matches(`${label} ${hint ?? ""}`, find)) return null;
   return (
     <div className="field" data-stack={stack ? "" : undefined}>
       <div className="field-text">

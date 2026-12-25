@@ -19,9 +19,9 @@
 
 **Komut çubuğu.** `Ctrl+K` ile açılır. Takip ettiğiniz canlı kanalları listeler, yazdıkça kanal ve kategori bulur, `sinema`, `kayıt` veya `oled` gibi komutları çalıştırır. `Ctrl+Enter` sonucu yeni sekmede açar.
 
-**Kick bağlantıları.** Bir kick.com adresini komut çubuğuna veya sayfaya yapıştırın (`Ctrl+V`): kanal, klip, geçmiş yayın veya kategori hemen açılır. Sohbette ve **Hakkında** bölümünde tıkladığınız Kick bağlantıları da KickFlex'te açılır; `Ctrl` ile veya orta tıklama yeni sekmede açar, sağ tık menüsünde tarayıcı seçeneği vardır. **Ayarlar → Görünüm → Kick bağlantıları** ile kapatabilirsiniz. Yayıncı modunda bağlantılar tarayıcıda açılır.
+**Kick bağlantıları.** Bir kick.com adresini komut çubuğuna veya sayfaya yapıştırın (`Ctrl+V`): kanal, klip, geçmiş yayın veya kategori hemen açılır. Sohbette ve **Hakkında** bölümünde tıkladığınız Kick bağlantıları da KickFlex'te açılır; `Ctrl` ile veya orta tıklama yeni sekmede açar, sağ tık menüsünde tarayıcı seçeneği vardır. **Ayarlar → Uygulama ve bağlantı → Kick bağlantıları** ile kapatabilirsiniz. Yayıncı modunda bağlantılar tarayıcıda açılır.
 
-**Tarayıcıdan KickFlex'e.** **Ayarlar → Görünüm → Tarayıcın için düğme → Kopyala**'ya basın, tarayıcınızda yeni bir yer imi oluşturup adresine yapıştırın. Bir Kick sayfasındayken bu yer imine tıklayınca oradaki video durur ve sayfa KickFlex'te açılır. `kickflex://kanaladi` adresleri de çalışır.
+**Tarayıcıdan KickFlex'e.** **Ayarlar → Uygulama ve bağlantı → Tarayıcın için düğme → Kopyala**'ya basın, tarayıcınızda yeni bir yer imi oluşturup adresine yapıştırın. Bir Kick sayfasındayken bu yer imine tıklayınca oradaki video durur ve sayfa KickFlex'te açılır. `kickflex://kanaladi` adresleri de çalışır.
 
 **Zil ve seviye.** Zil; yayın bildirimlerini, açık sohbetlerde sizden bahsedilen mesajları ve sandık ödüllerini saklar. Seviye düğmesi XP'yi, seriyi ve sandıkları gösterir.
 
@@ -31,10 +31,16 @@
 
 **Sekmeler.** Bir kanala orta tıklayın ya da `Ctrl` ile tıklayın; arka planda yeni sekmede açılır. Yalnızca bulunduğunuz sekme oynar.
 
+Güncellemeden sonra **Yenilikler** penceresi değişiklikleri bir kez gösterir. **Ayarlar → Uygulama ve bağlantı** bölümünden yeniden açılır.
+
 ## İzleme
 
 - Kanal açılınca canlı an oynar. **Baştan izle**, yayıncı kayıt tutuyorsa süren yayını en başından açar; **Canlı izle** ile geri dönersiniz.
-- Kanaldan ayrılınca yayın, sohbetin üstündeki mini oynatıcıda devam eder ve hiçbir şeyi kapatmaz. Sürükleyip istediğiniz yere bırakabilir, iğne düğmesiyle geri koyabilirsiniz. **Ayarlar → Görünüm** bölümünden kenar çubuğunun altına alabilir veya oynatmanın durmasını seçebilirsiniz.
+- Kanaldan ayrılınca yayın, sohbetin üstündeki mini oynatıcıda devam eder ve hiçbir şeyi kapatmaz. Sürükleyip istediğiniz yere bırakabilir, iğne düğmesiyle geri koyabilirsiniz. **Ayarlar → Sinema ve mini** bölümünden kenar çubuğunun altına alabilir veya oynatmanın durmasını seçebilirsiniz.
+- Oynatıcıdaki dişli; kaliteyi, geçmiş yayınlarda hızı, canlı gecikmesini, oynatmayı duraklatan uyku zamanlayıcısını, parlaklığı, kontrastı ve çevirmeyi açar.
+- Zaman çizgisinin ucundaki ok çizgiyi gizler; yerinde kalan küçük tutamaç geri getirir.
+- Okun yanındaki **Oynatıcıyı özelleştir**; çizginin yerini, görünüşünü, kalınlığını ve rengini, düğmelerin boyunu, rengini ve hangilerinin görüneceğini, camın koyuluğunu ve bulanıklığını, denetimlerin ne kadar sonra gizleneceğini değiştirir. Hazır görünümler ve geri alma vardır.
+- Aynı paneldeki **Sohbet nabzı**, canlı yayında sohbetin hareketlendiği yerde bir dalga yükseltir; biçimi ve yüksekliği seçilir. Yayın hâlâ bellekteyse bir tepeye tıklayıp o ana dönebilirsiniz. Başlangıçta kapalıdır.
 - Zaman çubuğunun üzerine gelince önizleme görünür. Canlı yayında bu, yakın zamanda izlediğiniz karelerdir.
 - Yayın bittiğinde Kick aynı yayının kaydını beş dakika içinde açarsa **Kaydı izle** görünür. Yerine başka bir yayın açılmaz.
 - Geçmiş yayınlar kaldığınız yerden devam eder. **Sohbet tekrarı** oynatmayı ve sarmayı izler; yukarı kaydırıp okuduktan sonra **Videoyla eşitle** ile dönün. Kick'in arşivlediği mesajlarla sınırlıdır.
@@ -53,8 +59,8 @@ Altı yayına kadar aynı anda oynar. Bir görüntüye tıklayınca ya da `1`–
 - Mesaj kutusunun solundaki rozet düğmesi o kanaldaki **isim renginizi** ve **rozetlerinizi** belirler: en fazla dört kanal rozeti ve dört Kick rozeti. Değişiklikler hemen Kick hesabınıza kaydedilir.
 - `@isim` veya `:emote` yazın, ok tuşlarıyla seçin, `Tab` ya da `Enter` ile tamamlayın. `Ctrl+E` veya emote düğmesine sağ tıklamak favori emote'ları açar.
 - **Ayarlar → Filtreler** kelimeleri ve kullanıcıları vurgular veya gizler.
-- **Ayarlar → Sohbet → Çerçeveli mesajlar** moderatör mesajlarını etiketli bir çerçevede gösterir; isterseniz yayıncı, VIP, abone ve diğer rozetleri de ekleyebilirsiniz. Başlangıçta kapalıdır.
-- Mesajlarda yaklaşık üç rozet görünür; kalanlar için **+2** yazısının üzerine gelin. Sayıyı **Ayarlar → Sohbet → Mesaj başına rozet** belirler.
+- **Ayarlar → Mod ve yayıncı → Çerçeveli mesajlar** moderatör mesajlarını etiketli bir çerçevede gösterir; isterseniz yayıncı, VIP, abone ve diğer rozetleri de ekleyebilirsiniz. Başlangıçta kapalıdır.
+- Mesajlarda yaklaşık üç rozet görünür; kalanlar için **+2** yazısının üzerine gelin. Sayıyı **Ayarlar → Sohbet görünümü → Mesaj başına rozet** belirler.
 - Alınan ödüller, yeni ve hediye abonelikler, KICKs ve baskınlar sohbette görünür.
 - Yazdığınız mesaj sohbete düşmezse ya da silinirse size görünmeye devam eder; altında ne olduğu yazar: Kick engelledi, otomatik moderasyon (Kick bildirirse kuralıyla) ya da bir moderatör sildi, veya Kick neden bildirmedi.
 - Yasaklıysanız, susturulduysanız ya da sohbet modu yüzünden yazamıyorsanız mesaj kutusu bunu kanala girer girmez söyler.
@@ -109,15 +115,17 @@ Kendiliğinden açma kapalıysa dolan her sandık için **Sandığı aç** düğ
 
 ## Bilinmesi gereken ayarlar
 
+**Ayar bul** kutusu bütün bölümlerde arar. **Bölümü sıfırla** işlemini çıkan bildirimden geri alabilirsiniz.
+
 | Ayar | Ne yapar |
 | --- | --- |
 | **Görünüm → Dil** | English veya Türkçe. Uygulanınca arayüz yeniden yüklenir ve oynatma durur. |
 | **Görünüm → Tema** | Kick, OLED veya Pas. Videonun renkleri değişmez. |
-| **Görünüm → Sessiz saatler** | Uygulama içi yayın bildirimlerini ve bahsetme seslerini susturur. Başlangıç ve bitiş aynıysa tüm gün sessizdir. |
-| **Görünüm** | Dar kenar çubuğu ve sessiz yayın önizlemeleri. |
-| **Yayın → Canlı gecikmesi** | Yayın takılıyorsa **Dengeli** veya **Kararlı** seçin. |
-| **Yayın → Ortam aydınlatması** | Videonun renklerini oynatıcının çevresine yansıtır. Başlangıçta kapalıdır. |
-| **Yayın → Bağlantı** | Sistem DNS'i ile güvenli DNS'i karşılaştırır. |
+| **Uygulama ve bağlantı → Sessiz saatler** | Uygulama içi yayın bildirimlerini ve bahsetme seslerini susturur. Başlangıç ve bitiş aynıysa tüm gün sessizdir. |
+| **Görünüm** | Dar kenar çubuğu; kenar çubuğunda ve ana sayfada ayrı ayrı açılıp kapanan sessiz yayın önizlemeleri. |
+| **Oynatıcı → Canlı gecikmesi** | Yayın takılıyorsa **Dengeli** veya **Kararlı** seçin. |
+| **Oynatıcı → Ortam aydınlatması** | Videonun renklerini oynatıcının çevresine yansıtır. Başlangıçta kapalıdır. |
+| **Uygulama ve bağlantı → Bağlantı** | Sistem DNS'i ile güvenli DNS'i karşılaştırır. |
 
 **Güvenli DNS** açıkken ve test sırasında sunucu adları Cloudflare'a, gerekirse Google'a gönderilir. İkisi de yanıt vermezse sistem DNS'i kullanılır. KickFlex'in yeni API, sohbet ve canlı yayın bağlantılarını kapsar; Windows'u, giriş sayfalarını ve doğrudan indirmeleri kapsamaz.
 
@@ -133,7 +141,8 @@ Kendiliğinden açma kapalıysa dolan her sandık için **Sandığı aç** düğ
 | `Ctrl+Tab` `Ctrl+1`–`9` | Sonraki sekme veya seçilen sekme |
 | `Boşluk` veya `K` | Oynat ya da duraklat |
 | `M` | Sesi kapat veya aç |
-| `←` `→` | 10 saniye, `Shift` ile 1 saniye sar |
+| `←` `→` veya `J` `L` | 10 saniye sar; oklarla `Shift` 1 saniye |
+| `0`–`9` | Geçmiş yayında veya klipte o onda birlik noktaya git |
 | `T` | Sinema modu |
 | `F` | Tam ekran |
 | `P` | Görüntüyü diğer programların üstünde yüzdür |
@@ -144,7 +153,7 @@ Kendiliğinden açma kapalıysa dolan her sandık için **Sandığı aç** düğ
 | `1`–`6` | Çoklu izlemede yayın seç |
 | `Esc` | Geçerli moddan çık |
 
-İlerleme çubuğu üzerinde tekerlek 5 saniye, `Shift` ile 1 saniye sarar. Canlı yayında yalnızca oynatıcıda hâlâ erişilebilen bölüme dönebilirsiniz.
+İlerleme çubuğu üzerinde tekerlek 5 saniye, `Shift` ile 1 saniye sarar; hoparlörün üzerinde sesi değiştirir. Geçmiş yayında toplam süreye tıklayınca kalan süre görünür. Canlı yayında yalnızca oynatıcıda hâlâ erişilebilen bölüme dönebilirsiniz.
 
 ## Hesap ve veriler
 
@@ -164,5 +173,5 @@ Güncelleyici, sürüm ve SHA-256 özetine ait Ed25519 imzasını doğrular; yal
 
 - **"Çok fazla istek".** Kick istekleri birkaç dakikalığına sınırlar. KickFlex kendiliğinden denemeye devam eder.
 - **Takip reddediliyor.** KickFlex, onaylayabilmeniz için kanalı uygulama içindeki bir pencerede açar.
-- **Yayın takılıyor.** **Ayarlar → Yayın → Canlı gecikmesi** altında **Dengeli** veya **Kararlı** seçin.
+- **Yayın takılıyor.** **Ayarlar → Oynatıcı → Canlı gecikmesi** altında **Dengeli** veya **Kararlı** seçin.
 - Oynatma, sohbet ve hesap işlemleri Kick'in hizmetlerine bağlıdır; oradaki bir değişiklik bir özelliği kesintiye uğratabilir.

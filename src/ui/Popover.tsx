@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { GlassLens } from "./Glass";
 
 /**
  * Floating panel next to `anchor`. Given an element it follows that element while the page
@@ -13,6 +14,7 @@ export function Popover({
   label,
   side = "top",
   align = "start",
+  maxHeight,
 }: {
   anchor: DOMRect | HTMLElement;
   onClose: () => void;
@@ -20,8 +22,9 @@ export function Popover({
   className?: string;
   label: string;
   side?: "top" | "left" | "bottom";
-  /** Which edge a panel below its anchor shares with it. */
-  align?: "start" | "end";
+  /** Which edge a panel below its anchor shares with it; `center` stands over its middle. */
+  align?: "start" | "end" | "center";
+  maxHeight?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
@@ -33,7 +36,7 @@ export function Popover({
       const at = anchor instanceof Element ? anchor.getBoundingClientRect() : anchor;
       const w = el.offsetWidth;
       const h = el.offsetHeight;
-      let x = side === "left" ? at.left - w - 8 : side === "bottom" && align === "start" ? at.left : at.right - w;
+      let x = side === "left" ? at.left - w - 8 : align === "center" ? (at.left + at.right - w) / 2 : side === "bottom" && align === "start" ? at.left : at.right - w;
       let y = side === "left" ? at.top - 8 : side === "bottom" ? at.bottom + 6 : at.top - h - 10;
       if (side === "top" && y < 8) y = at.bottom + 8;
       if (side === "left" && x < 8) x = at.right + 8;
@@ -81,12 +84,13 @@ export function Popover({
   return createPortal(
     <div
       ref={ref}
-      className={`popover ${className ?? ""}`}
+      className={`popover glass ${className ?? ""}`}
       role="dialog"
       aria-label={label}
-      style={pos ? { left: pos.x, top: pos.y } : { visibility: "hidden" }}
+      style={pos ? { left: pos.x, top: pos.y, maxHeight } : { visibility: "hidden", maxHeight }}
     >
       {children}
+      <GlassLens />
     </div>,
     document.body,
   );

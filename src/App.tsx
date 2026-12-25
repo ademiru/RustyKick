@@ -30,6 +30,7 @@ import { useNetworkWarnings } from "./shell/NetworkSettings";
 import { ChestDrop } from "./shell/ChestDrop";
 import { PanelHost } from "./shell/SettingsPanel";
 import { useShortcuts } from "./shell/shortcuts";
+import { WhatsNewHost } from "./shell/WhatsNew";
 import { VideoSurface } from "./shell/VideoSurface";
 import { Sidebar } from "./shell/Sidebar";
 import { TopBar } from "./shell/TopBar";
@@ -150,6 +151,7 @@ export default function App() {
       <TooltipHost />
       <ToastHost />
       <ChestDrop />
+      <WhatsNewHost />
     </div>
   );
 }

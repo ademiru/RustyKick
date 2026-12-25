@@ -6,7 +6,7 @@ import { updateQueryData, useQuery } from "../lib/query";
 import { player, togglePlay, usePlayer } from "../state/player";
 import { toast, toastError } from "../state/toasts";
 import { Button } from "../ui/common";
-import { Field, Switch } from "../ui/form";
+import { Field, Group, Switch } from "../ui/form";
 import { panels } from "./panels";
 
 const verdicts = {
@@ -26,7 +26,7 @@ function warn() {
   lastWarning = performance.now();
   toast(t("Trouble connecting to Kick?", "Kick bağlantısında sorun mu var?"), {
     label: t("Check connection", "Bağlantıyı kontrol et"),
-    run: () => panels.set({ open: { type: "settings", tab: "stream", anchor: new DOMRect(innerWidth - 14, 52, 0, 0) } }),
+    run: () => panels.set({ open: { type: "settings", tab: "app", anchor: new DOMRect(innerWidth - 14, 52, 0, 0) } }),
   }, 12000);
 }
 
@@ -69,8 +69,7 @@ export function NetworkSettings() {
     } catch (e) { toastError(e, t("Couldn't save DNS setting", "DNS ayarı kaydedilemedi")); }
     finally { setBusy(false); }
   };
-  return <>
-    <h3>{t("Connection", "Bağlantı")}</h3>
+  return <Group title={t("Connection", "Bağlantı")}>
     <Field label={label} hint={t("KickFlex only. Checks and secure lookups use Cloudflare, then Google. If both fail, lookups use system DNS.", "Yalnızca KickFlex. Test ve güvenli sorgular önce Cloudflare, sonra Google kullanır. İkisi de yanıt vermezse sistem DNS’ine dönülür.")}>
       {dns.data != null && <Switch label={label} on={dns.data} onChange={change} />}
     </Field>
@@ -84,5 +83,5 @@ export function NetworkSettings() {
         <span>{t("System", "Sistem")}: {status(h.system)} · {t("Secure", "Güvenli")}: {status(h.secure)}</span>
       </div>)}
     </div>}
-  </>;
+  </Group>;
 }

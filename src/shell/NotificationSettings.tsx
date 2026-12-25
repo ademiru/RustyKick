@@ -3,7 +3,7 @@ import { useStore } from "../lib/store";
 import { notifications, notificationsQuiet } from "../state/notifications";
 import { isClockTime } from "../state/quietHours";
 import { toast } from "../state/toasts";
-import { Field, Switch } from "../ui/form";
+import { Field, Group, Switch } from "../ui/form";
 
 function testNotification() {
   toast(notificationsQuiet()
@@ -15,13 +15,12 @@ export function NotificationSettings() {
   const { quietEnabled, quietStart, quietEnd } = useStore(notifications, (s) => s);
   const label = t("Quiet hours", "Sessiz saatler");
   return (
-    <>
-      <h3>{t("Notifications", "Bildirimler")}</h3>
+    <Group title={t("Notifications", "Bildirimler")}>
       <Field label={label} hint={t("Mute live alerts and mention sounds.", "Yayın bildirimlerini ve bahsetme seslerini sustur.")}>
         <Switch label={label} on={quietEnabled} onChange={(quietEnabled) => notifications.set({ quietEnabled })} />
       </Field>
       {quietEnabled && (
-        <Field stack label={t("Local time", "Yerel saat")} hint={quietStart === quietEnd ? t("Muted all day", "Tüm gün sessiz") : undefined}>
+        <Field label={t("Local time", "Yerel saat")} hint={quietStart === quietEnd ? t("Muted all day", "Tüm gün sessiz") : undefined}>
           <input className="btn btn-secondary tnum" type="time" aria-label={t("Quiet hours start", "Sessiz saatlerin başlangıcı")}
             value={quietStart} onChange={({ target }) => {
               if (isClockTime(target.value)) notifications.set({ quietStart: target.value });
@@ -33,9 +32,9 @@ export function NotificationSettings() {
             }} />
         </Field>
       )}
-      <button type="button" className="btn btn-secondary" onClick={testNotification}>
-        {t("Test notification", "Bildirimi dene")}
-      </button>
-    </>
+      <Field label={t("Test notification", "Deneme bildirimi")}>
+        <button type="button" className="btn btn-secondary" onClick={testNotification}>{t("Show", "Göster")}</button>
+      </Field>
+    </Group>
   );
 }

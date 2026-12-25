@@ -4,6 +4,7 @@ import type { ApiError } from "../api/commands";
 import { t } from "../lib/i18n";
 import { arrayOf, isNum, load, save } from "../lib/storage";
 import { ErrorState, Skel } from "../ui/common";
+import { GlassLens } from "../ui/Glass";
 import { Icon } from "../ui/Icon";
 
 const favoritesLabel = t("Favorites", "Favoriler");
@@ -78,7 +79,7 @@ export function EmotePicker({ sets, error, onRetry, onPick, onClose, anchor, ini
   }
 
   return (
-    <div ref={ref} className="emote-picker" role="dialog" aria-label={t("Choose an emote", "Emote seç")} onKeyDown={e => {
+    <div ref={ref} className="emote-picker glass" role="dialog" aria-label={t("Choose an emote", "Emote seç")} onKeyDown={e => {
       if (e.key === "Escape") {
         e.stopPropagation();
         onClose();
@@ -133,6 +134,7 @@ export function EmotePicker({ sets, error, onRetry, onPick, onClose, anchor, ini
           </section>
         ))}
       </div>
+      <GlassLens />
     </div>
   );
 }

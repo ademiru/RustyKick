@@ -176,7 +176,8 @@
   max-width: calc(100% - 16px);
   padding: 4px 10px 4px 5px;
   border-radius: var(--r8);
-  background: var(--glass-video);
+  background: rgb(16 18 21 / 0.36);
+  backdrop-filter: blur(10px) saturate(1.7) brightness(0.74);
   color: #fff;
   font-size: 13px;
   line-height: 1.4;
@@ -204,7 +205,8 @@
   gap: 2px;
   padding: 3px 5px;
   border-radius: var(--r8);
-  background: var(--glass-video);
+  background: rgb(16 18 21 / 0.36);
+  backdrop-filter: blur(10px) saturate(1.7) brightness(0.74);
   color: #fff;
   cursor: default;
 }

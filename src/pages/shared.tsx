@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { api } from "../api/commands";
-import type { FollowedChannel } from "../api/types";
+import type { Channel, FollowedChannel } from "../api/types";
 import { fmtAgo } from "../lib/format";
 import { t } from "../lib/i18n";
 import { keepOnDisk, useQuery, type Query } from "../lib/query";
@@ -48,6 +48,12 @@ export function useFollowed(): Query<FollowedChannel[]> {
       }),
     60_000,
   );
+}
+
+/** Kick sometimes leaves the answer out of a channel; the followed list then knows it. */
+export function useFollowing(channel: Pick<Channel, "slug" | "following"> | null | undefined): boolean {
+  const { data } = useFollowed();
+  return channel?.following ?? !!data?.some((f) => f.slug === channel?.slug);
 }
 
 export function TileSkeletons({ n, box }: { n: number; box?: boolean }) {

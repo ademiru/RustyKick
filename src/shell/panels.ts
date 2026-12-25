@@ -1,9 +1,11 @@
 import { createStore } from "../lib/store";
 
-export type SettingsTab = "stream" | "view" | "chat" | "filters";
+export type SettingsTab = "view" | "player" | "theater" | "chat" | "messages" | "moderation" | "filters" | "app";
 export type Panel =
   | { type: "settings"; tab: SettingsTab; anchor: DOMRect }
   | { type: "grabs"; anchor: DOMRect }
+  | { type: "player"; anchor: DOMRect }
+  | { type: "playerLook"; anchor: DOMRect }
   | { type: "user"; username: string; slug: string; anchor: DOMRect };
 
 /** At most one floating panel is open. */
@@ -14,6 +16,16 @@ export const closePanel = () => panels.set({ open: null });
 export function openSettings(el: HTMLElement, tab: SettingsTab) {
   if (panels.get().open?.type === "settings") closePanel();
   else panels.set({ open: { type: "settings", tab, anchor: el.getBoundingClientRect() } });
+}
+
+export function openPlayerPanel(el: HTMLElement) {
+  if (panels.get().open?.type === "player") closePanel();
+  else panels.set({ open: { type: "player", anchor: el.getBoundingClientRect() } });
+}
+
+export function openPlayerLook(el: HTMLElement) {
+  if (panels.get().open?.type === "playerLook") closePanel();
+  else panels.set({ open: { type: "playerLook", anchor: el.getBoundingClientRect() } });
 }
 
 export function openGrabs(el: HTMLElement) {
