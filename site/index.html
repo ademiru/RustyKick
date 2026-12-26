@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KickFlex: Kick on your desktop</title>
+<meta name="description" content="A Windows app for watching Kick: streams, chat, clips and past broadcasts in one window, with multi-view, podcast mode, recording and a streamer desk.">
+<meta name="theme-color" content="#0c1116">
+<meta property="og:type" content="website">
+<meta property="og:title" content="KickFlex: Kick on your desktop">
+<meta property="og:description" content="Streams, chat, clips and past broadcasts in one window, with tools Kick's website doesn't have.">
+<meta property="og:url" content="https://ademiru.github.io/kickflex/">
+<meta property="og:image" content="https://ademiru.github.io/kickflex/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ademiru.github.io/kickflex/">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="pixel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip px" href="#inside" data-t="skip">Skip to the app</a>
+
+<main>
+  <section class="story" id="top">
+    <div class="stage">
+      <div class="room">
+        <canvas id="room" role="img" aria-label="A streamer's room at night, drawn in pixels. It comes to life as you scroll." data-t-label="room"></canvas>
+        <a class="version px" id="version" href="https://github.com/ademiru/kickflex/releases/latest" hidden></a>
+        <div class="corner">
+          <button class="chip px" id="language" type="button" aria-label="Türkçe" lang="tr">TR</button>
+          <a class="chip px" lang="en" href="https://github.com/ademiru/kickflex">GitHub</a>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="steps">
+          <article data-on>
+            <h1 class="px" data-t="h0">Kick, on your desktop</h1>
+            <p data-t="p0">Streams, chat, clips and past broadcasts in one window, with tools Kick's website doesn't have. Free, for Windows.</p>
+          </article>
+          <article>
+            <h2 class="px" data-t="h1">Late? Start from the start</h2>
+            <p data-t="p1">Play a live stream from its first minute, go back and forth, then return to live with one click. Browse on and it keeps playing in the corner.</p>
+          </article>
+          <article>
+            <h2 class="px" data-t="h2">Six streams, one screen</h2>
+            <p data-t="p2">Multi-view plays up to six streams together. Click one and the sound and chat move to it.</p>
+          </article>
+          <article>
+            <h2 class="px" data-t="h3">Chat goes wild, you get a star</h2>
+            <p data-t="p3">When chat suddenly speeds up, that moment is kept behind the star on the player. Click it to watch it again.</p>
+          </article>
+          <article>
+            <h2 class="px" data-t="h4">Lights off, sound on</h2>
+            <p data-t="p4">Podcast mode drops the picture and plays only the sound, on about 97% less data than 1080p. The small card can float over your desktop.</p>
+          </article>
+          <article>
+            <h2 class="px" data-t="h5">Going live yourself?</h2>
+            <p data-t="p5">Streamer mode puts chat, follows, subs, song requests and moderation on one desk. Arrange the panels your way.</p>
+          </article>
+        </div>
+        <div class="act">
+          <a class="btn px" data-download href="https://github.com/ademiru/kickflex/releases/latest/download/RustyKick-Setup.exe" data-t="get">Download</a>
+          <nav class="blocks" aria-label="Tour" data-t-label="tour"></nav>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="inside" id="inside">
+    <h2 class="px" data-t="insideH">Inside the app</h2>
+    <div class="tabs" role="tablist" aria-label="Screens" data-t-label="screens">
+      <button class="tab px" role="tab" id="tab-watch" aria-controls="shot" aria-selected="true" data-shot="watch" data-t="tabWatch" type="button">Channel</button>
+      <button class="tab px" role="tab" id="tab-multi" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="multi" data-t="tabMulti" type="button">Multi-view</button>
+      <button class="tab px" role="tab" id="tab-podcast" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="podcast" data-t="tabPodcast" type="button">Podcast</button>
+      <button class="tab px" role="tab" id="tab-streamer" aria-controls="shot" aria-selected="false" tabindex="-1" data-shot="streamer" data-t="tabStreamer" type="button">Streamer mode</button>
+    </div>
+    <figure class="shot" id="shot" role="tabpanel" aria-labelledby="tab-watch">
+      <div class="glass"><img id="picture" src="shots/watch.en.webp" width="1368" height="844" alt="" loading="lazy"></div>
+      <figcaption id="caption"></figcaption>
+    </figure>
+  </section>
+
+  <section class="keys">
+    <h2 class="px" data-t="keysH">Hands on the keyboard</h2>
+    <p class="lead" data-t="keysP">These work while you watch. Try them here, the caps listen.</p>
+    <ul class="caps">
+      <li><kbd class="px" data-key="ctrl+k">Ctrl K</kbd><span data-t="kSearch">Jump to a channel, category or command</span></li>
+      <li><kbd class="px" data-key="p">P</kbd><span data-t="kPop">Float the picture over other programs</span></li>
+      <li><kbd class="px" data-key="a">A</kbd><span data-t="kPodcast">Sound only, podcast mode</span></li>
+      <li><kbd class="px" data-key="t">T</kbd><span data-t="kTheater">Theater mode</span></li>
+      <li><kbd class="px" data-key="s">S</kbd><span data-t="kFrame">Save the current frame as a PNG</span></li>
+      <li><kbd class="px" data-key="c">C</kbd><span data-t="kChat">Show or hide chat</span></li>
+      <li><kbd class="px" data-key="m">M</kbd><span data-t="kMute">Mute</span></li>
+      <li><kbd class="px" data-key="f">F</kbd><span data-t="kFull">Full screen</span></li>
+    </ul>
+  </section>
+
+  <section class="more">
+    <h2 class="px" data-t="moreH">Also in the box</h2>
+    <dl>
+      <div><dt data-t="m1">Record and download</dt><dd data-t="m1d">Record a live stream, keep clips and past broadcasts as files.</dd></div>
+      <div><dt data-t="m2">Pick up where you left off</dt><dd data-t="m2d">Past broadcasts remember your place, and that day's chat runs along with the video.</dd></div>
+      <div><dt data-t="m3">Find what you like</dt><dd data-t="m3d">Filter by language, viewers, time live or words in the title. Small channels have their own shelf.</dd></div>
+      <div><dt data-t="m4">Chat by your rules</dt><dd data-t="m4d">Highlight or hide words and people. Choose your name color and badges for each channel.</dd></div>
+      <div><dt data-t="m5">Moderate in one click</dt><dd data-t="m5d">Delete, time out or ban, with an Undo. The slash commands you know work too.</dd></div>
+      <div><dt data-t="m6">Your player</dt><dd data-t="m6d">Move the timeline, change its color, choose which buttons show. Three themes for the rest.</dd></div>
+    </dl>
+  </section>
+
+  <section class="install" id="download">
+    <h2 class="px" data-t="installH">Move in</h2>
+    <div class="ways">
+      <div>
+        <h3 class="px" data-t="setupH">Setup</h3>
+        <p data-t="setupP">The one to take. Installs for your Windows account only and adds shortcuts to the desktop and Start menu.</p>
+        <a class="btn px" data-download href="https://github.com/ademiru/kickflex/releases/latest/download/RustyKick-Setup.exe"><span data-t="get">Download</span></a>
+        <small class="size" data-size="RustyKick-Setup.exe"></small>
+      </div>
+      <div>
+        <h3 class="px" data-t="portableH">Portable</h3>
+        <p data-t="portableP">A single file, no setup. Keep it in a folder you can write to, so it can update itself.</p>
+        <a class="btn quiet px" href="https://github.com/ademiru/kickflex/releases/latest/download/RustyKick.exe"><span data-t="get">Download</span></a>
+        <small class="size" data-size="RustyKick.exe"></small>
+      </div>
+    </div>
+    <ul class="facts">
+      <li data-t="f1">Needs 64-bit Windows and Microsoft's WebView2, which Windows 11 already has.</li>
+      <li data-t="f2">The files still carry the project's old name, RustyKick.</li>
+      <li data-t="f3">They aren't signed with a Windows certificate, so SmartScreen may warn you the first time. Choose “More info”, then “Run anyway”.</li>
+      <li data-t="f4">You can watch and read chat without an account. If you sign in, your session stays on your computer.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="floor"><canvas id="floor" aria-hidden="true"></canvas></div>
+  <div class="foot">
+    <p data-t="foot">KickFlex is an independent project, not an official Kick app.</p>
+    <nav>
+      <a id="guide" href="https://github.com/ademiru/kickflex/blob/main/docs/GUIDE.md" data-t="guide">Guide</a>
+      <a href="https://github.com/ademiru/kickflex/releases" data-t="releases">Releases</a>
+      <a href="https://github.com/ademiru/kickflex/issues" data-t="issues">Report a problem</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="scene.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
